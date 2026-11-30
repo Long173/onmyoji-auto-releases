@@ -396,7 +396,8 @@ def build_zip(path: Path, exe: bytes = b"new exe", dll: bytes = b"new dll") -> P
     return path
 
 
-def run_swap(tmp_path: Path, appdir: Path, staged: Path, pid: int = DEAD_PID):
+def run_swap(tmp_path: Path, appdir: Path, staged: Path, pid: int = DEAD_PID,
+             env: Optional[dict] = None):
     """Run the helper, with the final relaunch stubbed out.
 
     A PowerShell *function* shadows the cmdlet of the same name, so dot-sourcing
@@ -425,10 +426,30 @@ def run_swap(tmp_path: Path, appdir: Path, staged: Path, pid: int = DEAD_PID):
         ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
          "-File", str(wrapper)],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
-        timeout=120,
+        timeout=120, env=env,
     )
     launched = marker.read_text(encoding="utf-8").strip() if marker.exists() else ""
     return done, launched
+
+
+PWSH7_MODULES = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "PowerShell" / "7" / "Modules"
+
+
+@windows_only
+@pytest.mark.skipif(not PWSH7_MODULES.is_dir(), reason="needs PowerShell 7 installed")
+def test_the_swap_works_when_powershell_7_modules_leak_in(tmp_path):
+    """Windows PowerShell started under a PowerShell 7 parent inherits 7's module
+    folder. Expand-Archive then loaded 7's Archive module, hit a .NET Core-only
+    overload, and rolled every swap back — on GitHub's runners, whose steps run
+    under pwsh, for 3.35 and 3.36."""
+    appdir = build_install(tmp_path)
+    staged = build_zip(appdir / updater.STAGED_NAME)
+    env = dict(os.environ)
+    env["PSModulePath"] = str(PWSH7_MODULES) + os.pathsep + env.get("PSModulePath", "")
+
+    done, _launched = run_swap(tmp_path, appdir, staged, env=env)
+
+    assert (appdir / "Onmyoji Tool.exe").read_bytes() == b"new exe", _output(done, appdir)
 
 
 def _output(done, appdir: Optional[Path] = None) -> str:

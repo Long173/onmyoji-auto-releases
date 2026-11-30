@@ -311,7 +311,16 @@ try {{
             Remove-Item -LiteralPath $dir -Recurse -Force
         }}
     }}
-    Expand-Archive -LiteralPath $zip -DestinationPath $stage -Force
+    # .NET directly, not Expand-Archive. That cmdlet resolves through
+    # PSModulePath, and a Windows PowerShell started from a PowerShell 7 parent
+    # inherits PowerShell 7's module folder: it then loads the 7 copy of the
+    # Archive module, which calls a .NET Core-only ExtractToDirectory overload
+    # and fails with "Cannot find an overload ... argument count: 3". Measured
+    # on GitHub's runners (CI steps run under pwsh), where it rolled back every
+    # swap. The two-argument overload exists in both runtimes; the stage folder
+    # was just removed, so there is nothing to overwrite.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $stage)
 
     # The archive carries one top folder ("Onmyoji Tool\\"); take what is inside
     # it. Tolerate an archive packed without that wrapper, too.
