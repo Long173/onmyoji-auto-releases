@@ -68,6 +68,8 @@ DEFAULT_MANIFEST_URL = ""
 TIMEOUT_SECONDS = 30
 CHUNK = 256 * 1024
 STAGED_NAME = "update.zip"
+# Where the swap helper records why an update failed, inside the app's logs\n# folder. It runs after the app has quit, so nothing else can report it.
+SWAP_ERROR_LOG = "update-error.log"
 USER_AGENT = "OnmyojiTool-Updater"
 
 # Deliberately *not* `latest.json`.
@@ -336,6 +338,16 @@ try {{
     Remove-Item -LiteralPath $zip -Force
     Start-Process -FilePath $target
 }} catch {{
+    # The app has already quit, so this file is the only place the reason can
+    # go. Best effort: failing to write it must not stop the rollback below.
+    $failure = $_
+    try {{
+        $logs = Join-Path $appdir 'logs'
+        New-Item -ItemType Directory -Path $logs -Force | Out-Null
+        $when = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
+        Add-Content -LiteralPath (Join-Path $logs {error_log}) -Encoding UTF8 -Value (
+            "[$when] Cap nhat that bai: " + ($failure | Out-String) + $failure.ScriptStackTrace)
+    }} catch {{ }}
     # Unconditional: the backup folder is created before anything is moved into
     # it, so failing on the very first entry still leaves an empty one behind.
     if (Test-Path -LiteralPath $backup) {{
@@ -377,6 +389,7 @@ def write_swap_script(target: Path, staged: Path, pid: int,
             appdir=_quote(target.parent),
             staged=_quote(staged),
             pid=pid,
+            error_log=_quote(Path(SWAP_ERROR_LOG)),
         ),
         encoding="utf-8-sig",  # PowerShell wants the BOM to read UTF-8 reliably
     )

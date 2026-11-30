@@ -13,6 +13,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import Optional
 
 import pytest
 
@@ -430,9 +431,14 @@ def run_swap(tmp_path: Path, appdir: Path, staged: Path, pid: int = DEAD_PID):
     return done, launched
 
 
-def _output(done) -> str:
-    """What PowerShell said, for an assertion message."""
-    return "exit %s\nstdout:\n%s\nstderr:\n%s" % (done.returncode, done.stdout, done.stderr)
+def _output(done, appdir: Optional[Path] = None) -> str:
+    """What PowerShell said, and why the helper gave up if it did, for an
+    assertion message. The exit code says little: see the corrupt-archive test."""
+    said = "exit %s\nstdout:\n%s\nstderr:\n%s" % (done.returncode, done.stdout, done.stderr)
+    log = appdir / "logs" / updater.SWAP_ERROR_LOG if appdir is not None else None
+    if log is not None and log.exists():
+        said += "\nupdate-error.log:\n" + log.read_text(encoding="utf-8-sig")
+    return said
 
 
 @windows_only
@@ -442,9 +448,9 @@ def test_the_swap_replaces_the_build(tmp_path):
 
     done, launched = run_swap(tmp_path, appdir, staged)
 
-    assert done.returncode == 0, _output(done)
-    assert (appdir / "Onmyoji Tool.exe").read_bytes() == b"new exe", _output(done)
-    assert (appdir / "_internal" / "python312.dll").read_bytes() == b"new dll", _output(done)
+    assert done.returncode == 0, _output(done, appdir)
+    assert (appdir / "Onmyoji Tool.exe").read_bytes() == b"new exe", _output(done, appdir)
+    assert (appdir / "_internal" / "python312.dll").read_bytes() == b"new dll", _output(done, appdir)
     assert launched.endswith("Onmyoji Tool.exe"), "the app was not started again"
 
 
@@ -468,8 +474,8 @@ def test_the_swap_tidies_up_after_itself(tmp_path):
 
     done, _launched = run_swap(tmp_path, appdir, staged)
 
-    assert done.returncode == 0, _output(done)
-    assert not staged.exists(), "the archive was left behind\n" + _output(done)
+    assert done.returncode == 0, _output(done, appdir)
+    assert not staged.exists(), "the archive was left behind\n" + _output(done, appdir)
     assert not (appdir / ".update-stage").exists()
     assert not (appdir / ".update-backup").exists()
 
@@ -492,6 +498,24 @@ def test_a_corrupt_archive_leaves_the_old_build_running(tmp_path):
     # through that. Nothing reads the code in production anyway — by the time
     # the helper runs, the app that launched it has already quit.
     assert staged.exists(), "the download was thrown away, so it cannot be retried"
+
+
+@windows_only
+def test_a_failed_swap_says_why_in_the_logs_folder(tmp_path):
+    """The helper runs after the app has quit, so nothing else can report its
+    error. Without this a failed update left no trace at all — on CI or on a
+    user's machine — beyond the old version still being there."""
+    appdir = build_install(tmp_path)
+    staged = appdir / updater.STAGED_NAME
+    staged.write_bytes(b"this is not a zip file")
+
+    run_swap(tmp_path, appdir, staged)
+
+    log = appdir / "logs" / updater.SWAP_ERROR_LOG
+    assert log.exists(), "the failure left no record"
+    text = log.read_text(encoding="utf-8")
+    assert "Expand-Archive" in text or "zip" in text.lower(), text
+    assert (appdir / "logs" / "run.log").read_text(encoding="utf-8") == "dong nhat ky cu"
 
 
 @windows_only
