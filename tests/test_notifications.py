@@ -130,6 +130,90 @@ def test_the_toggle_still_gates_the_finish_notice(captured):
     assert sent == [], "it notified even though the toggle is off"
 
 
+def test_souls_reaching_its_chosen_count_always_notifies(captured):
+    """Somebody who sets "Dừng sau 50" and walks away needs to hear it is done,
+    toggle or not. Souls only ever finishes by reaching that count; Stop is
+    not a finish, so this never fires on a run the user ended themselves."""
+    dashboard, sent = captured
+    dashboard._manager.set_app_option("notify_on_finish", False)
+    dashboard._manager.select(101, "souls")
+
+    dashboard._on_session_finished("Xong 50 trận phụ bản ngự hồn.", 101)
+
+    assert len(sent) == 1, "souls finished its battles without a notification"
+    title, body, kind = sent[0]
+    assert "hoàn thành" in title
+    assert "50 trận" in body
+    assert kind == notifications.INFO
+
+
+def _souls_on_both_windows(dashboard):
+    dashboard._manager.set_app_option("notify_on_finish", False)
+    for hwnd in (101, 102):
+        dashboard._manager.select(hwnd, "souls")
+        dashboard._manager.start(hwnd)
+
+
+def test_two_souls_windows_finishing_together_send_one_notification(captured):
+    """A co-op party is two windows finishing seconds apart (19:37:23 and
+    19:37:25 live); that is one run to whoever is waiting, so one toast."""
+    dashboard, sent = captured
+    _souls_on_both_windows(dashboard)
+
+    dashboard._on_session_finished("Xong 50 trận phụ bản ngự hồn.", 101)
+    assert sent == [], "announced while the other window was still playing"
+
+    dashboard._on_session_finished("Xong 50 trận phụ bản ngự hồn.", 102)
+    assert len(sent) == 1
+    assert "50 trận" in sent[0][1] and "2 cửa sổ" in sent[0][1]
+
+
+def test_a_late_duplicate_finish_is_not_announced_again(captured):
+    """If the second window's finish arrives after the first was already
+    announced (its worker gone before its callback landed), stay quiet."""
+    dashboard, sent = captured
+    _souls_on_both_windows(dashboard)
+    dashboard._manager.get(102).status = "idle"   # as sync_status leaves it
+
+    dashboard._on_session_finished("Xong 50 trận phụ bản ngự hồn.", 101)
+    dashboard._on_session_finished("Xong 50 trận phụ bản ngự hồn.", 102)
+
+    assert len(sent) == 1, "one co-op run announced twice"
+
+
+def test_a_window_stopped_by_hand_does_not_hold_the_notification_back(captured):
+    dashboard, sent = captured
+    _souls_on_both_windows(dashboard)
+    dashboard._manager.stop(102)
+
+    dashboard._on_session_finished("Xong 50 trận phụ bản ngự hồn.", 101)
+
+    assert len(sent) == 1
+    assert "cửa sổ" not in sent[0][1], "a single finished window was counted as several"
+
+
+def test_a_waiting_announcement_goes_out_when_the_other_window_stops(captured):
+    """One window done, the other still "playing" — stuck, say — and then
+    stopped by hand. The finished one must still be announced."""
+    dashboard, sent = captured
+    _souls_on_both_windows(dashboard)
+    dashboard._on_session_finished("Xong 50 trận phụ bản ngự hồn.", 101)
+    assert sent == []
+
+    dashboard._manager.stop(102)
+    dashboard._refresh()
+
+    assert len(sent) == 1
+    assert "50 trận" in sent[0][1]
+
+
+def test_only_tasks_that_announce_their_finish_skip_the_toggle():
+    import tasks
+
+    announcing = {spec.id for spec in tasks.TASKS if spec.announces_finish}
+    assert announcing == {"souls"}
+
+
 def test_a_finished_run_announces_once_and_stops(captured):
     """One task, one notification. An earlier version chained to the next task
     in a queue and sent a second "moving on" toast; there is no next task."""

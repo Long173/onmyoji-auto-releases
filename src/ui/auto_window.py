@@ -6,8 +6,9 @@ in :mod:`tasks`; each page builds itself from that registry.
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from PyQt5 import QtCore, QtGui, QtWidgets
 
@@ -22,6 +23,7 @@ import updater
 import features
 from auto import window_scanner
 from auto.manager import SessionManager
+from auto import session as session_module
 from auto.session import GameSession
 import hotkeys
 from ui import app_icon, notifications, preview, primitives, snapshot_dialog
@@ -57,6 +59,11 @@ DESIGN_MINIMUM = (1120, 700)
 WINDOW_WIDTH = 1340
 WINDOW_HEIGHT = 900
 REFRESH_MS = 1000
+# A task that announces its finish (Souls) is announced once per run, not once
+# per window: a co-op party is several windows finishing seconds apart. Within
+# this long of an announcement, a further finish of the same task is taken as
+# part of the run already announced.
+ANNOUNCE_GROUP_SECONDS = 60.0
 # A running window's frame is already in hand, so its thumbnail costs nothing.
 # An idle one needs a real GDI grab per card, so those refresh every other tick.
 PREVIEW_EVERY_N_TICKS = 2
@@ -149,6 +156,10 @@ class AutoWindow(FramelessWindow):
         self._notifier = notifications.Notifier(self)
         self._page = HOME
         self._tick = 0
+        # Per announcing task: windows finished but not yet announced, and when
+        # the last announcement went out. See _announce_when_all_done.
+        self._finished_unannounced: Dict[str, Tuple[int, str]] = {}
+        self._announced_at: Dict[str, float] = {}
         self._force_close = False
         # Set only while the tray's own Thoát is running, so closeEvent knows
         # this close is meant to be a close. Declared here rather than reached
@@ -1049,10 +1060,51 @@ class AutoWindow(FramelessWindow):
         session = self._manager.get(hwnd)
         if session is None:
             return
-        session.mark_finished(message)
-        if self._notifies():
+        task_id = session.mark_finished(message)
+        spec = tasks.get(task_id) if task_id else None
+        if spec is not None and spec.announces_finish:
+            self._announce_when_all_done(spec.id, message)
+        elif self._notifies():
             self._notifier.notify("%s — hoàn thành" % theme.APP_NAME, message)
         self._rebuild()
+
+    def _announce_when_all_done(self, task_id: str, message: str) -> None:
+        """One notification per run of a task that always announces its finish.
+
+        Waits for the last window still playing that task, then names how many
+        finished. Judged by each session's status rather than by its worker
+        thread: a window whose finish callback is still on its way reads as
+        RUNNING here, where a dead thread would have read as idle and let both
+        windows announce, or neither.
+        """
+        finished = self._finished_unannounced.get(task_id, (0, ""))[0] + 1
+        self._finished_unannounced[task_id] = (finished, message)
+        self._announce_if_nobody_is_playing(task_id)
+
+    def _announce_pending_finishes(self) -> None:
+        """Send any announcement still waiting on a window that has since
+        stopped, failed or closed without finishing — called on every tick."""
+        for task_id in list(self._finished_unannounced):
+            self._announce_if_nobody_is_playing(task_id)
+
+    def _announce_if_nobody_is_playing(self, task_id: str) -> None:
+        still_playing = [
+            s for s in self._manager.sessions_for(task_id)
+            if s.status in (session_module.RUNNING, session_module.PAUSED)
+        ]
+        if still_playing:
+            return
+        finished, message = self._finished_unannounced.pop(task_id)
+        now = time.monotonic()
+        last = self._announced_at.get(task_id)
+        if last is not None and now - last < ANNOUNCE_GROUP_SECONDS:
+            logger.info("Finish of %s already announced %.0fs ago", task_id, now - last)
+            return
+        self._announced_at[task_id] = now
+        body = message
+        if finished > 1:
+            body = "%s (%d cửa sổ)." % (message.rstrip("."), finished)
+        self._notifier.notify("%s — hoàn thành" % theme.APP_NAME, body)
 
     def _on_session_failed(self, message: str, hwnd: int) -> None:
         session = self._manager.get(hwnd)
@@ -1190,6 +1242,7 @@ class AutoWindow(FramelessWindow):
         self._tick += 1
         self._manager.sync()
         self._say_goodbye_to_closed_windows()
+        self._announce_pending_finishes()
         self._warn_about_minimised_games()
         # The header carries one button whose meaning follows the running state,
         # so it has to be repainted on the tick as well as on a page change.

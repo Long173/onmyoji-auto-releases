@@ -211,6 +211,11 @@ class TaskSpec:
     # rather than shipped: a video in the bundle would add tens of MB to every
     # download, and a link can be re-recorded without a release.
     video: str = ""
+    # True for a task that only ever finishes by reaching a target the user set
+    # (Souls: "Dừng sau N"). Its finish is announced whatever the app-wide
+    # "Thông báo khi xong" says — whoever set the count and walked away is
+    # waiting to hear it is done. Stop is not a finish, so never announced.
+    announces_finish: bool = False
 
     @property
     def is_available(self) -> bool:
@@ -321,7 +326,8 @@ APP_FIELD_NOTES = {
                      "chặn mọi tác vụ tới khi được trả lời, nên auto luôn trả "
                      "lời thay bạn.",
     "notify_on_finish": "Hiện thông báo của Windows khi một cửa sổ chạy xong "
-                        "tác vụ.",
+                        "tác vụ. Phụ bản ngự hồn đánh đủ số trận đã chọn thì "
+                        "luôn báo, kể cả khi tắt mục này.",
     "start_with_windows": "Bật máy là app tự chạy sẵn dưới khay, không hiện "
                           "cửa sổ. Không tự bắt đầu tác vụ nào — chỉ sẵn ở đó "
                           "để bạn mở lên dùng. Ghi vào mục Startup của Windows "
@@ -707,6 +713,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         fields=SOULS_FIELDS,
         build=build_souls_dungeon,
         video="https://youtu.be/TF_BSg7yK6c",
+        announces_finish=True,
     ),
     TaskSpec(
         id="duel",
