@@ -4,7 +4,7 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
-## 3.36
+## 3.37
 
 - Giảm dung lượng bản cài.
 - Ngự hồn báo khi chạy xong.
