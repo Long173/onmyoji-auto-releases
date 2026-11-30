@@ -409,7 +409,12 @@ def run_swap(tmp_path: Path, appdir: Path, staged: Path, pid: int = DEAD_PID):
     )
     marker = tmp_path / "launched.txt"
     wrapper = tmp_path / "wrapper.ps1"
+    # 'Stop' so a helper that cannot even load (refused by antivirus, say)
+    # fails the run. Without it the dot-source error was swallowed and the
+    # wrapper exited 0 having done nothing: on CI that read as "the swap ran
+    # and left the old build", with no hint of why.
     wrapper.write_text(
+        "$ErrorActionPreference = 'Stop'\n"
         "function Start-Process { param([string]$FilePath) "
         "Add-Content -LiteralPath '%s' -Value $FilePath }\n. '%s'\n"
         % (marker, script),
@@ -425,6 +430,11 @@ def run_swap(tmp_path: Path, appdir: Path, staged: Path, pid: int = DEAD_PID):
     return done, launched
 
 
+def _output(done) -> str:
+    """What PowerShell said, for an assertion message."""
+    return "exit %s\nstdout:\n%s\nstderr:\n%s" % (done.returncode, done.stdout, done.stderr)
+
+
 @windows_only
 def test_the_swap_replaces_the_build(tmp_path):
     appdir = build_install(tmp_path)
@@ -432,9 +442,9 @@ def test_the_swap_replaces_the_build(tmp_path):
 
     done, launched = run_swap(tmp_path, appdir, staged)
 
-    assert done.returncode == 0, done.stderr or done.stdout
-    assert (appdir / "Onmyoji Tool.exe").read_bytes() == b"new exe"
-    assert (appdir / "_internal" / "python312.dll").read_bytes() == b"new dll"
+    assert done.returncode == 0, _output(done)
+    assert (appdir / "Onmyoji Tool.exe").read_bytes() == b"new exe", _output(done)
+    assert (appdir / "_internal" / "python312.dll").read_bytes() == b"new dll", _output(done)
     assert launched.endswith("Onmyoji Tool.exe"), "the app was not started again"
 
 
@@ -456,9 +466,10 @@ def test_the_swap_tidies_up_after_itself(tmp_path):
     appdir = build_install(tmp_path)
     staged = build_zip(appdir / updater.STAGED_NAME)
 
-    run_swap(tmp_path, appdir, staged)
+    done, _launched = run_swap(tmp_path, appdir, staged)
 
-    assert not staged.exists(), "the archive was left behind"
+    assert done.returncode == 0, _output(done)
+    assert not staged.exists(), "the archive was left behind\n" + _output(done)
     assert not (appdir / ".update-stage").exists()
     assert not (appdir / ".update-backup").exists()
 
