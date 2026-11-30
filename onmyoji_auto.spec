@@ -61,22 +61,13 @@ datas = [
 # who gets a copy also gets the terms, and a .zip handed around in a chat group
 # is exactly the case that rule is for — the copy on the releases page is no use
 # to somebody who was handed the file by a friend.
-# OpenCV's video writer goes through its FFMPEG backend, and that backend lives
-# in a DLL PyInstaller does not pick up on its own. Without it `cv2.VideoWriter`
-# simply refuses to open and recording fails in the packaged build while working
-# perfectly from source — measured: mp4v, XVID and MJPG all report backend
-# "FFMPEG", so there is no codec that avoids it.
-#
-# It costs about 28.6 MB of the download, which is the price of the feature.
+# OpenCV's video writer (the recorder, mp4v) goes through its FFMPEG backend,
+# which lives in opencv_videoio_ffmpeg*.dll. PyInstaller's cv2 hook now bundles
+# it into `cv2/` by itself, and it loads from there — measured on a probe build
+# (2026-11-30): backend "FFMPEG" with the DLL only in cv2/. This spec used to add
+# a second copy at the bundle root, 27 MB for nothing; it is now only checked
+# for, after Analysis, and added to cv2/ if the hook ever stops doing so.
 binaries = []
-_cv2_dir = Path(cv2.__file__).parent if (cv2 := __import__("cv2")) else None
-if _cv2_dir is not None:
-    for dll in sorted(_cv2_dir.glob("opencv_videoio_ffmpeg*.dll")):
-        binaries.append((str(dll), "."))
-        print("[spec] bundling %s (%.1f MB)" % (dll.name, dll.stat().st_size / 1e6))
-if not binaries:
-    print("[spec] WARNING: no opencv_videoio_ffmpeg dll found — recording will "
-          "not work in this build")
 
 if (ROOT / "LICENSE").is_file():
     datas.append((str(ROOT / "LICENSE"), "."))
@@ -172,6 +163,61 @@ a = Analysis(
 # D: drive in every install.
 a.datas = [entry for entry in a.datas
            if not entry[0].replace("\\", "/").endswith("DemonParade/rarity.where")]
+
+# ── trimming what the app never loads ──────────────────────────────────────
+#
+# The UI is plain QtWidgets: no OpenGL, no QML, no Qt translations (every
+# string is our own), and QtNetwork only for the single-instance local socket,
+# never SSL. PyQt5's hooks ship all of these anyway — about 45 MB:
+#
+# * opengl32sw.dll (Mesa software GL), d3dcompiler_47 / libGLESv2 / libEGL
+#   (ANGLE): only loaded when something asks Qt for an OpenGL context.
+# * the qwebgl platform plugin, the one thing pulling in Qt5Quick, Qt5Qml,
+#   Qt5QmlModels and Qt5WebSockets. Windows uses qwindows.
+# * Qt's own .qm translations, and Qt's OpenSSL 1.1 (Python's urllib brings
+#   its own libssl-3 for the update check).
+#
+# Matched on the bundled destination, lower-cased, with forward slashes.
+UNUSED_QT = (
+    "pyqt5/qt5/bin/opengl32sw.dll",
+    "pyqt5/qt5/bin/d3dcompiler_47.dll",
+    "pyqt5/qt5/bin/libglesv2.dll",
+    "pyqt5/qt5/bin/libegl.dll",
+    "pyqt5/qt5/plugins/platforms/qwebgl.dll",
+    "pyqt5/qt5/bin/qt5quick.dll",
+    "pyqt5/qt5/bin/qt5qml.dll",
+    "pyqt5/qt5/bin/qt5qmlmodels.dll",
+    "pyqt5/qt5/bin/qt5websockets.dll",
+    "pyqt5/qt5/bin/libcrypto-1_1-x64.dll",
+    "pyqt5/qt5/bin/libssl-1_1-x64.dll",
+    "pyqt5/qt5/translations/",
+)
+
+
+def _unused(entry) -> bool:
+    destination = entry[0].replace("\\", "/").lower()
+    return any(destination == name or (name.endswith("/") and destination.startswith(name))
+               for name in UNUSED_QT)
+
+
+_before = sum(os.path.getsize(e[1]) for e in a.binaries + a.datas if os.path.isfile(e[1]))
+a.binaries = [e for e in a.binaries if not _unused(e)]
+a.datas = [e for e in a.datas if not _unused(e)]
+
+# The recorder's FFMPEG backend must still be in the build, in cv2/.
+_ffmpeg = [e for e in a.binaries
+           if os.path.basename(e[0]).lower().startswith("opencv_videoio_ffmpeg")]
+if not _ffmpeg:
+    _cv2_dir = Path(__import__("cv2").__file__).parent
+    for dll in sorted(_cv2_dir.glob("opencv_videoio_ffmpeg*.dll")):
+        a.binaries.append(("cv2/" + dll.name, str(dll), "BINARY"))
+        _ffmpeg.append(dll)
+if not _ffmpeg:
+    print("[spec] WARNING: no opencv_videoio_ffmpeg dll found — recording will "
+          "not work in this build")
+
+_after = sum(os.path.getsize(e[1]) for e in a.binaries + a.datas if os.path.isfile(e[1]))
+print("[spec] trimmed %.1f MB of unused Qt parts" % ((_before - _after) / 1e6))
 
 pyz = PYZ(a.pure)
 

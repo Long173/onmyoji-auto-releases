@@ -33,7 +33,7 @@ python -m pytest tests -q                  # full suite; needs no game and no ne
 python -m pytest tests/test_realm_raid.py -q
 python -m pytest tests/test_realm_raid.py::test_name -q
 
-pyinstaller onmyoji_auto.spec --noconfirm  # -> dist/Onmyoji Tool/  (one-dir, ~245 MB)
+pyinstaller onmyoji_auto.spec --noconfirm  # -> dist/Onmyoji Tool/  (one-dir, ~200 MB)
 python tools/export_icon.py                # regenerate assets/icon.ico first if missing
 python tools/publish_release.py 3.16 --notes "..." [--upload]
 ```

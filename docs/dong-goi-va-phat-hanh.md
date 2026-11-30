@@ -14,7 +14,7 @@ python tools/export_icon.py          # nếu chưa có assets/icon.ico
 pyinstaller onmyoji_auto.spec --noconfirm
 ```
 
-Ra `dist/Onmyoji Tool/` — **một thư mục, 245 MB, 1895 file**:
+Ra `dist/Onmyoji Tool/` — **một thư mục, 200 MB, 457 file**:
 
 ```text
 Onmyoji Tool\
@@ -22,7 +22,14 @@ Onmyoji Tool\
     _internal\           thư viện, font, ảnh mẫu, dữ liệu wiki
 ```
 
-`tools/publish_release.py` nén thư mục này thành `.zip` (~103 MB) để phát hành.
+`tools/publish_release.py` nén thư mục này thành `.zip` (~82 MB) để phát hành.
+
+Từ sau 3.35 spec bỏ bớt những phần app không bao giờ nạp, khoảng 72 MB: bản thứ hai của
+`opencv_videoio_ffmpeg` (hook cv2 của PyInstaller đã tự đặt một bản vào `cv2/`, và quay video
+chạy được từ đó), OpenGL phần mềm và ANGLE, plugin `qwebgl` cùng Qt Quick/QML kéo theo nó,
+bản dịch của Qt, và OpenSSL 1.1 của Qt (cập nhật dùng OpenSSL 3 của Python). Danh sách nằm ở
+`UNUSED_QT` trong spec. Nếu sau này giao diện dùng OpenGL, QML hay bản dịch Qt thì phải bỏ
+mục tương ứng khỏi danh sách đó.
 
 (Tên file spec vẫn là `onmyoji_auto.spec` — chỉ exe mang tên mới.)
 
