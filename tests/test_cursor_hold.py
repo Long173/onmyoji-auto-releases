@@ -133,6 +133,21 @@ def test_a_cursor_really_on_the_game_still_holds(covered):
     assert a_control().withholding_clicks() is True
 
 
+def test_a_cursor_on_the_screen_edge_of_a_parked_game_does_not_hold(covered, monkeypatch):
+    """A parked game keeps one invisible pixel on the leftmost monitor (see
+    auto/parking.py). The hit test answers "the game" there, but nobody is
+    touching it — holding off would stall the very run parking keeps going."""
+    import game_control
+
+    covered(GAME)
+    right = game_control.PARKED_OVERLAP_PX
+    monkeypatch.setattr("game_control.win32gui.GetWindowRect",
+                        lambda hwnd: (right - 1138, 17, right, 689))
+    monkeypatch.setattr("game_control.win32api.GetSystemMetrics", lambda index: 0)
+
+    assert a_control().withholding_clicks() is False
+
+
 def test_a_cursor_on_a_child_of_the_game_still_holds(covered, monkeypatch):
     """WindowFromPoint answers with the deepest window at the point, which for
     a game that hosts a render child is not the handle the app holds."""

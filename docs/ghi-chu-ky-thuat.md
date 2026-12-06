@@ -16,6 +16,48 @@ hình. `GameControl._read_image` đọc bytes bằng Python rồi đưa qua `cv2
 `PostMessage(WM_LBUTTON*)` nên chuột thật không di chuyển và cửa sổ không cần
 focus.
 
+**Thu nhỏ game thì tool "đỗ" nó ra ngoài màn hình** (`auto/parking.py`). Cửa sổ
+thu nhỏ không có vùng client: game ngừng vẽ, chụp lỗi, tác vụ đứng chờ. Người
+dùng chỉ bấm dấu trừ trên chính cửa sổ game, nên trong vòng 250 ms tool mở lại
+cửa sổ đó **ngay sát mép trái màn hình ngoài cùng bên trái**. Đo ngày
+06/12/2026: ở ngoài màn hình (hoặc trong suốt hoàn toàn) game vẫn vẽ,
+PrintWindow vẫn ra khung hình động đủ 1122×633. Những điều đã đo và không được
+đổi:
+
+- `SetWindowPlacement` mở lại cửa sổ thu nhỏ **mà không cướp focus**;
+  `ShowWindow(SW_RESTORE/SW_SHOWNOACTIVATE)` thì có cướp.
+- Windows kéo vị trí trong placement về một màn hình, nên phải mở ở chỗ cũ rồi
+  mới `SetWindowPos` ra ngoài. Trong lúc đó cửa sổ được làm trong suốt
+  (`WS_EX_LAYERED`, alpha 0) để không loé lên; cả bước mất khoảng 100 ms.
+- **Chừa đúng 1 px trên màn hình** (`PARK_OVERLAP`). Pixel đó thuộc viền resize
+  vô hình của khung cửa sổ (7 px ở 100%) nên không thấy gì. Đỗ hẳn ra ngoài mọi
+  màn hình thì taskbar **bỏ qua** cú bấm đầu vào nút game: bản ghi WinEvent
+  06/12/2026 cho thấy taskbar nhận focus còn game không nhận được gì, phải bấm
+  lần hai. Chạm mép màn hình thì cú bấm đầu có tác dụng ngay.
+- Đỗ ra ngoài chứ không để trong suốt tại chỗ: cửa sổ trong suốt vẫn chặn click
+  vào thứ bên dưới, và chuột lướt qua vẫn làm tool dừng chờ.
+
+Lấy lại: bấm nút game trên taskbar. Hai điều cú bấm đó có thể làm, đều đã gặp:
+
+- đưa lên trước **popup con của game** (`Win32Window0title`, ô 30×30 trên thanh
+  tiêu đề), không phải cửa sổ game — taskbar kích hoạt "popup active cuối cùng"
+  của cửa sổ chủ. Vì vậy "game đang ở trước" được hỏi ở **chủ gốc** của cửa sổ
+  foreground (`parking.foreground_window`), không hỏi riêng cửa sổ foreground.
+  Bản đầu chỉ so cửa sổ foreground với cửa sổ game nên không bao giờ thấy cú
+  bấm;
+- **thu nhỏ** game, khi shell vẫn coi game là cửa sổ active. Game đang đỗ không
+  thể bị thu nhỏ bằng cách nào khác (dấu trừ của nó ở ngoài màn hình), nên đỗ
+  mà thấy thu nhỏ → mở ra ở chỗ cũ, đưa lên trước. Kiểm tra này đứng trước
+  kiểm tra foreground.
+
+Đã thử và **không** giúp: đợi hiệu ứng thu nhỏ chạy xong (0,5 giây) rồi mới đỗ;
+gọi `ITaskbarList.ActivateTab` lên cửa sổ đang active sau khi đỗ.
+
+Tác vụ xong/dừng, hoặc thoát tool → về chỗ cũ ở trạng thái thu nhỏ, đúng như
+người dùng để. Danh sách đang đỗ được ghi vào `parked_windows` trong cài đặt;
+tool crash thì lần mở sau đưa chúng về. Thông báo "game đang thu nhỏ nên tác vụ
+đang chờ" chỉ còn dành cho cửa sổ không đỗ được (`Parking.stuck`).
+
 **Cache khung hình.** Một vòng quét so tới 14 template; trước đây mỗi lần so là
 một lần chụp. Với nhiều cửa sổ, chi phí đó nhân lên. Giờ mỗi vòng chụp một lần,
 ảnh xám suy ra từ ảnh màu, và cache bị huỷ sau mỗi click hoặc mỗi lần chờ — để

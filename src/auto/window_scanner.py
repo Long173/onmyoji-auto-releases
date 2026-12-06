@@ -287,9 +287,9 @@ def open_if_minimised(hwnd: int, timeout: float = OPEN_TIMEOUT_SECONDS) -> bool:
     **This pulls the window to the front.** Both SW_RESTORE and
     SW_SHOWNOACTIVATE were measured and neither leaves the focus alone —
     un-minimising activates, and "no activate" applies to showing a hidden
-    window, not to restoring an iconic one. There is no quiet version of this,
-    so it is only done when the user has asked for the window by pressing Bắt
-    đầu on it.
+    window, not to restoring an iconic one. ``SetWindowPlacement`` *is* quiet,
+    and `auto.parking.park` uses it to open a window off-screen; this is now
+    only the fallback for a window that could not be parked.
     """
     if not is_minimised(hwnd):
         return True

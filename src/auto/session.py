@@ -19,7 +19,8 @@ from typing import Any, Callable, Dict, Optional
 
 import realm_raid
 import tasks
-from auto.window_scanner import GameWindow, is_alive, open_if_minimised
+from auto import parking
+from auto.window_scanner import GameWindow, is_alive, is_minimised, open_if_minimised
 from adb_control import open_control
 from game_control import CaptureError, GameControl
 
@@ -53,6 +54,9 @@ class GameSession:
         # after stop(), when is_running can no longer answer it.
         self._was_running = False
         self._control: Optional[GameControl] = None
+        # Where the window sat before `start` parked it off-screen; taken over
+        # (and cleared) by `parking.Parking.tick`.
+        self.parked_home: Optional[parking.Home] = None
         # Which task the live worker is running. Not always the selected one:
         # the selection can be changed while a worker runs, and the stats below
         # belong to the task that produced them.
@@ -215,7 +219,14 @@ class GameSession:
         # window the user wants; being minimised is a state the app can undo
         # for them, and the first version of this — which explained the problem
         # and made them fix it by hand — was answering a request with homework.
-        opened = open_if_minimised(self.hwnd)
+        #
+        # Parked off-screen rather than brought to the front: a window the user
+        # minimised was put out of their way, and it can run there unseen (see
+        # auto/parking.py). The dashboard's Parking adopts `parked_home` and
+        # brings the window back when it is clicked on or the task ends.
+        # Restoring to the front stays the fallback.
+        self.parked_home = parking.park(self.hwnd) if is_minimised(self.hwnd) else None
+        opened = self.parked_home is not None or open_if_minimised(self.hwnd)
         if not self.window.is_emulator:
             # An emulator's screen is its own resolution, set in the emulator;
             # there is no window here to size.

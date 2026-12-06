@@ -13,7 +13,8 @@ Bách khoa Thức thần / Ngự hồn / Hiệu ứng đã tắt từ bản 3.19
 web làm đầy đủ dữ liệu hơn, nên tool chỉ tập trung vào phần auto.
 
 Bot chạy **nền**: không chiếm chuột, không cần cửa sổ game ở foreground. Bạn vẫn
-dùng máy bình thường trong lúc nó chạy.
+dùng máy bình thường trong lúc nó chạy. Thu nhỏ cửa sổ game (dấu trừ) thì auto
+vẫn chạy tiếp; bấm vào game trên taskbar là nó hiện lại.
 
 Giao diện dựng theo bộ design **Classical** (Claude Design): nền tối, accent
 vàng đồng, chữ serif Cormorant Garamond + Lora, nhãn IBM Plex Mono.

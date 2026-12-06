@@ -37,6 +37,12 @@ CLICK_HOLD_MS_RANGE = (40, 100)
 _pause_while_hovering = True
 
 
+# How much of a window parked off-screen stays on the leftmost monitor — see
+# auto/parking.py, which owns the reason. Declared here because the hover
+# check needs it and this module sits below ``auto/``.
+PARKED_OVERLAP_PX = 1
+
+
 def set_pause_while_hovering(on: bool) -> None:
     """Turn the courtesy pause on or off for every window at once."""
     global _pause_while_hovering
@@ -754,7 +760,18 @@ class GameControl:
             root = win32gui.GetAncestor(under, win32con.GA_ROOT) or under
         except Exception:          # noqa: BLE001 - pre-2000 Windows lacks it
             root = under
-        return root == self.hwnd
+        if root != self.hwnd:
+            return False
+        # A window parked off-screen (auto/parking.py) keeps one pixel of its
+        # invisible border on the leftmost monitor; a cursor resting on that
+        # screen edge is not the player touching the game.
+        try:
+            with dpi.window_space(self.hwnd):
+                right = win32gui.GetWindowRect(self.hwnd)[2]
+                left_edge = win32api.GetSystemMetrics(win32con.SM_XVIRTUALSCREEN)
+        except Exception:          # noqa: BLE001 - unmeasurable: trust the hit test
+            return True
+        return right > left_edge + PARKED_OVERLAP_PX
 
     def withholding_clicks(self) -> bool:
         """Whether a click right now would be held back.

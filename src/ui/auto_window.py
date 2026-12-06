@@ -21,7 +21,7 @@ import tasks
 import theme
 import updater
 import features
-from auto import window_scanner
+from auto import parking, window_scanner
 from auto.manager import SessionManager
 from auto import session as session_module
 from auto.session import GameSession
@@ -59,6 +59,14 @@ DESIGN_MINIMUM = (1120, 700)
 WINDOW_WIDTH = 1340
 WINDOW_HEIGHT = 900
 REFRESH_MS = 1000
+# How often running windows are checked for having been minimised (to park
+# them off-screen) or clicked back to (to bring them home). Fast, because
+# until it is parked a minimised game is not running, and until it is brought
+# home a window clicked on the taskbar shows nothing. Two Win32 queries a
+# window, so it costs nothing.
+PARK_MS = 250
+# Where the parked windows are written down, so a crash cannot strand one.
+PARKED_KEY = "parked_windows"
 # A task that announces its finish (Souls) is announced once per run, not once
 # per window: a co-op party is several windows finishing seconds apart. Within
 # this long of an announcement, a further finish of the same task is taken as
@@ -143,6 +151,8 @@ class AutoWindow(FramelessWindow):
         self._settings = app_settings.open_store()
         self._migrate_legacy_settings()
         self._manager = SessionManager(self._load_configs(), self._load_app_config())
+        self._parking = parking.Parking(lambda: self._manager.sessions,
+                                        self._remember_parked)
         # Read once at startup and then on every change: unlike a task's
         # settings, this one is consulted at click time, so it needs no restart.
         game_control.set_pause_while_hovering(
@@ -199,6 +209,12 @@ class AutoWindow(FramelessWindow):
         self._timer.setInterval(REFRESH_MS)
         self._timer.timeout.connect(self._refresh)
         self._timer.start()
+
+        self._parking.recover(parking.decode(self._settings.value(PARKED_KEY)))
+        self._park_timer = QtCore.QTimer(self)
+        self._park_timer.setInterval(PARK_MS)
+        self._park_timer.timeout.connect(self._parking.tick)
+        self._park_timer.start()
 
         QtCore.QTimer.singleShot(0, self._on_scan)
         # After the window is up, so a slow network never delays the first paint.
@@ -829,13 +845,15 @@ class AutoWindow(FramelessWindow):
         once a second, which is the program describing its own plumbing rather
         than answering "why has nothing happened for ten minutes".
 
-        The window is deliberately not restored. Somebody who minimised the
-        game mid-run wanted the screen; taking it back would be the app
-        arguing with them. Pressing Bắt đầu is a request to run and does open
-        it — see `GameSession.start`.
+        Normally never seen: a running window that is minimised is parked
+        off-screen within a quarter of a second and keeps going (see
+        auto/parking.py). This is what is left for a window that could not be
+        parked. It is deliberately not brought to the front — somebody who
+        minimised the game wanted the screen.
         """
         running = {s.hwnd for s in self._manager.sessions if s.is_running}
-        minimised = {h for h in running if window_scanner.is_minimised(h)}
+        minimised = {h for h in running if h in self._parking.stuck
+                     and window_scanner.is_minimised(h)}
         fresh, self._told_minimised = minimised_to_announce(
             running, minimised, getattr(self, "_told_minimised", set()))
         for hwnd in fresh:
@@ -849,6 +867,12 @@ class AutoWindow(FramelessWindow):
                 "lên là nó chạy tiếp." % title,
                 notifications.WARNING,
             )
+
+    def _remember_parked(self, homes) -> None:
+        if homes:
+            self._settings.setValue(PARKED_KEY, parking.encode(homes))
+        else:
+            self._settings.remove(PARKED_KEY)
 
     def _say_goodbye_to_closed_windows(self) -> None:
         """Drop cards whose game has been closed, announcing the ones at work.
@@ -1375,10 +1399,14 @@ class AutoWindow(FramelessWindow):
         # .mp4 that will not play, and the writer lives on the recorder's thread.
         self._stop_all_recordings()
         self._timer.stop()
+        self._park_timer.stop()
         self._release_hotkey()
         self._update_banner.stop()
         self._notifier.close()
         self._manager.shutdown()
+        # After the workers have stopped, so none is mid-capture; minimised,
+        # because that is how the user left them.
+        self._parking.release_all()
         if self._wiki is not None:
             self._wiki.shutdown()
         super().closeEvent(event)

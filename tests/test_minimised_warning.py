@@ -82,10 +82,29 @@ def test_the_dashboard_says_it_once(dashboard, monkeypatch):
     dashboard._manager.start(101, None, None)
 
     for _ in range(3):
+        dashboard._parking.tick()      # conftest's park fails, so it stays put
         dashboard._warn_about_minimised_games()
 
     assert len(said) == 1, "said it %d times" % len(said)
     assert "thu nhỏ" in said[0]
+
+
+def test_a_parked_window_is_not_warned_about(dashboard, monkeypatch):
+    """12:07:40 on 2026-12-06: the taskbar click minimised a parked window
+    and the warning went out, though parking was already handling it."""
+    from auto import parking
+    said = []
+    monkeypatch.setattr(dashboard._notifier, "notify",
+                        lambda title, body, *a, **k: said.append(body))
+    monkeypatch.setattr("ui.auto_window.window_scanner.is_minimised",
+                        lambda hwnd: hwnd == 101)
+    monkeypatch.setattr(parking, "park", lambda hwnd: (0, 0))
+    dashboard._manager.start(101, None, None)
+
+    dashboard._parking.tick()
+    dashboard._warn_about_minimised_games()
+
+    assert said == []
 
 
 def test_a_minimised_window_is_not_captured(monkeypatch):

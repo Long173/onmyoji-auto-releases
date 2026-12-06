@@ -311,6 +311,18 @@ def dashboard(qt_app, monkeypatch):
     # start path down with them.
     monkeypatch.setattr(session_module, "open_if_minimised",
                         lambda hwnd, timeout=None: True)
+    # The dashboard parks minimised running windows on a timer; on invented
+    # hwnds nothing is minimised, and nothing real may ever be moved.
+    from auto import parking as parking_module
+    monkeypatch.setattr(session_module, "is_minimised", lambda hwnd: False)
+    monkeypatch.setattr(parking_module.window_scanner, "is_minimised",
+                        lambda hwnd: False)
+    monkeypatch.setattr(parking_module, "park", lambda hwnd: None)
+    monkeypatch.setattr(parking_module, "unpark",
+                        lambda hwnd, home, minimise: None)
+    monkeypatch.setattr(parking_module, "is_offscreen", lambda hwnd: False)
+    monkeypatch.setattr(parking_module, "show_home", lambda hwnd, home: None)
+    monkeypatch.setattr(parking_module, "foreground_window", lambda: 0)
 
     # Every implemented task, not just the raid. A real worker here captures a
     # window that is not there, fails, and calls back into Qt from its own
