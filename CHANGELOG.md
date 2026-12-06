@@ -4,6 +4,12 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.38
+
+- Thu nhỏ cửa sổ game vẫn auto tiếp; bấm vào game trên taskbar để hiện lại.
+
+---
+
 ## 3.37
 
 - Giảm dung lượng bản cài.
