@@ -323,6 +323,82 @@ def test_choosing_a_task_takes_the_window_off_its_old_page(dashboard):
     assert dashboard._manager.get(101).selected == UNBUILT
 
 
+# A running window keeps reporting its running task, so assigning it elsewhere
+# used to change only the hidden selection: the button was pressed, the window
+# stayed on its old page, and nothing said why. Reported against "Gán thêm cửa
+# sổ" on a window that was busy with another task.
+
+
+@pytest.fixture
+def busy_raid(dashboard):
+    """Window 101 running the raid; returns the questions the switch asked."""
+    dashboard._on_select(101, RAID)
+    dashboard._on_start(101)
+    asked = []
+    dashboard._confirm_switch = lambda session, spec: asked.append(
+        (session.hwnd, session.task_id, spec.id)) or True
+    return asked
+
+
+def test_moving_a_running_window_asks_first(dashboard, busy_raid):
+    dashboard._on_select(101, BEANS)
+
+    assert busy_raid == [(101, RAID, BEANS)]
+
+
+def test_agreeing_stops_the_run_and_moves_the_window(dashboard, busy_raid):
+    dashboard._show_page(BEANS)
+
+    dashboard._on_select(101, BEANS)
+
+    session = dashboard._manager.get(101)
+    assert not session.is_running
+    assert session.task_id == BEANS
+    assert 101 in dashboard._views[BEANS]._cards
+
+
+def test_refusing_leaves_the_run_alone(dashboard, busy_raid):
+    dashboard._confirm_switch = lambda session, spec: False
+
+    dashboard._on_select(101, BEANS)
+
+    session = dashboard._manager.get(101)
+    assert session.is_running
+    assert session.task_id == RAID
+    assert session.selected == RAID, "a refused switch must not linger as the next start"
+
+
+def test_the_question_names_both_tasks_and_enter_keeps_the_run(dashboard, monkeypatch):
+    """The real dialog, closed the way a stray Enter would close it."""
+    dashboard._on_select(101, RAID)
+    dashboard._on_start(101)
+    shown = {}
+
+    def press_enter(box):
+        shown["text"] = box.text() + " " + box.informativeText()
+        box.defaultButton().click()
+        return 0
+
+    monkeypatch.setattr(QtWidgets.QMessageBox, "exec_", press_enter)
+
+    agreed = dashboard._confirm_switch(dashboard._manager.get(101), tasks.get(BEANS))
+
+    assert not agreed
+    assert tasks.get(RAID).name in shown["text"]
+    assert tasks.get(BEANS).name in shown["text"]
+    assert "陰陽師Onmyoji" in shown["text"]
+
+
+def test_an_idle_window_moves_without_a_question(dashboard):
+    asked = []
+    dashboard._confirm_switch = lambda session, spec: asked.append(spec) or True
+
+    dashboard._on_select(101, BEANS)
+
+    assert asked == []
+    assert dashboard._manager.get(101).task_id == BEANS
+
+
 def test_the_choice_is_written_where_the_next_launch_will_find_it(dashboard, relaunched):
     """Kept by window title, because handles change every launch."""
     dashboard._on_select(101, UNBUILT)

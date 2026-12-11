@@ -943,9 +943,41 @@ class AutoWindow(FramelessWindow):
         self._refresh()
 
     def _on_select(self, hwnd: int, task_id: str) -> None:
+        """Move a window onto a task.
+
+        A running window has to be stopped to move. Without that, only the
+        hidden selection changed: the window went on reporting its running
+        task, stayed on the old page, and the button seemed to do nothing.
+        """
+        session = self._manager.get(hwnd)
+        spec = tasks.get(task_id)
+        if (session is not None and spec is not None and session.is_running
+                and session.task_id != task_id):
+            if not self._confirm_switch(session, spec):
+                return
+            logger.info("Stopping 0x%08x to move it to %s", hwnd, task_id)
+            self._manager.stop(hwnd)
         self._manager.select(hwnd, task_id)
         self._remember(hwnd)
         self._rebuild()
+
+    def _confirm_switch(self, session, spec: tasks.TaskSpec) -> bool:
+        """Ask before stopping a run to move its window. True means go ahead."""
+        running = session.task
+        box = QtWidgets.QMessageBox(self)
+        box.setWindowTitle("Chuyển tác vụ")
+        box.setIcon(QtWidgets.QMessageBox.Warning)
+        box.setText("“%s” đang chạy %s." % (
+            session.title, running.name if running else "một tác vụ khác"))
+        box.setInformativeText(
+            "Chuyển sang %s sẽ dừng auto đang chạy trên cửa sổ này." % spec.name
+        )
+        switch = box.addButton("Dừng và chuyển", QtWidgets.QMessageBox.AcceptRole)
+        keep = box.addButton("Để nguyên", QtWidgets.QMessageBox.RejectRole)
+        # The harmless answer is the default: a stray Enter must not end a run.
+        box.setDefaultButton(keep)
+        box.exec_()
+        return box.clickedButton() is switch
 
     def _remember(self, hwnd: int) -> None:
         session = self._manager.get(hwnd)
