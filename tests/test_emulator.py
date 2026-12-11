@@ -132,6 +132,43 @@ def test_one_emulator_listed_twice_is_one_card():
     assert [d.serial for d in found] == [SERIAL]
 
 
+class SharedBootDevice(FakeDevice):
+    """Several adb names that answer with one Android's boot id, per serial."""
+
+    def __init__(self, boots, **kwargs):
+        super().__init__(online=tuple(boots),
+                         packages={s: "com.netease.onmyoji.gb" for s in boots},
+                         **kwargs)
+        self.boots = boots
+
+    def __call__(self, args, timeout):
+        rest = list(args[1:])
+        if rest[:1] == ["-s"] and rest[2:] == ["shell", adb.BOOT_ID_COMMAND]:
+            self.calls.append(rest)
+            return (self.boots[rest[1]] + "\n").encode()
+        return super().__call__(args, timeout)
+
+
+def test_one_emulator_on_several_ports_is_one_card():
+    """MuMuPlayer 6.8 answers on 16384, 5555 and 7555 — one Android, measured."""
+    device = SharedBootDevice({"127.0.0.1:16384": "boot-a",
+                               "127.0.0.1:5555": "boot-a",
+                               "127.0.0.1:7555": "boot-a"})
+
+    found = adb.Adb("adb", runner=device).discover(ports=(), probe=lambda p: False)
+
+    assert [d.serial for d in found] == ["127.0.0.1:16384"]
+
+
+def test_two_emulators_running_side_by_side_are_two_cards():
+    device = SharedBootDevice({"127.0.0.1:16384": "boot-a",
+                               "127.0.0.1:16416": "boot-b"})
+
+    found = adb.Adb("adb", runner=device).discover(ports=(), probe=lambda p: False)
+
+    assert [d.serial for d in found] == ["127.0.0.1:16384", "127.0.0.1:16416"]
+
+
 def test_offline_devices_are_not_online():
     assert adb.Adb("adb", runner=FakeDevice()).online() == [SERIAL]
 
@@ -321,6 +358,70 @@ def test_a_session_on_an_emulator_does_not_resize_a_window(monkeypatch):
 ])
 def test_a_card_is_named_after_the_emulator_that_brought_adb(path, brand):
     assert adb.brand_of(path) == brand
+
+
+# ── finding adb ─────────────────────────────────────────────────────────────
+#
+# Reported with MuMuPlayer 6.8 open and no emulator found. Two things were
+# wrong at once: it was installed on D: and keeps adb in nx_main\, where
+# nothing looked; and BlueStacks had been uninstalled while the app ran, so the
+# adb found at launch no longer existed and every scan failed on it.
+
+
+@pytest.fixture
+def no_known_installs(monkeypatch):
+    """Nothing on this machine is asked: no registry, no fixed folders, no PATH."""
+    monkeypatch.setattr(adb, "_registry_install_dirs", lambda: [])
+    monkeypatch.setattr(adb, "_uninstall_install_dirs", lambda: [])
+    monkeypatch.setattr(adb, "INSTALL_DIRS", ())
+    monkeypatch.setattr(adb.shutil, "which", lambda name: None)
+    monkeypatch.setattr(adb, "_shared", None)
+
+
+def test_adb_in_mumus_nx_main_is_found_wherever_it_was_installed(
+        tmp_path, monkeypatch, no_known_installs):
+    root = tmp_path / "Program Files" / "Netease" / "MuMuPlayer"
+    (root / "nx_main").mkdir(parents=True)
+    (root / "nx_main" / "adb.exe").write_bytes(b"")
+    monkeypatch.setattr(adb, "_uninstall_install_dirs", lambda: [str(root)])
+
+    assert adb.find_adb() == str(root / "nx_main" / "adb.exe")
+
+
+@pytest.mark.parametrize("name, location, kept", [
+    ("MuMuPlayer", r"D:\Program Files\Netease\MuMuPlayer", True),
+    ("MuMuPlayer", r'"D:\Program Files\Netease\MuMuPlayer"', True),
+    ("BlueStacks 5", r"C:\Program Files\BlueStacks_nxt", True),
+    ("LDPlayer", r"C:\LDPlayer\LDPlayer9", True),
+    ("Nox APP Player", r"C:\Program Files\Nox", True),
+    ("MEmu", r"C:\Program Files\Microvirt", True),
+    ("Google Chrome", r"C:\Program Files\Google\Chrome", False),
+    ("MuMuPlayer", "", False),
+])
+def test_only_emulators_are_taken_from_the_installed_programs(name, location, kept):
+    found = adb.emulator_install_dirs([(name, location)])
+
+    assert found == ([location.strip('"')] if kept else [])
+
+
+def test_an_adb_that_has_since_been_uninstalled_is_looked_for_again(
+        tmp_path, monkeypatch, no_known_installs):
+    replacement = tmp_path / "adb.exe"
+    replacement.write_bytes(b"")
+    monkeypatch.setattr(adb, "_shared", adb.Adb(str(tmp_path / "gone" / "HD-Adb.exe")))
+    monkeypatch.setattr(adb, "find_adb", lambda: str(replacement))
+
+    assert adb.shared().path == str(replacement)
+
+
+def test_an_adb_that_is_still_there_is_kept(tmp_path, monkeypatch, no_known_installs):
+    present = tmp_path / "HD-Adb.exe"
+    present.write_bytes(b"")
+    kept = adb.Adb(str(present))
+    monkeypatch.setattr(adb, "_shared", kept)
+    monkeypatch.setattr(adb, "find_adb", lambda: pytest.fail("searched again"))
+
+    assert adb.shared() is kept
 
 
 # ── after the review ────────────────────────────────────────────────────────

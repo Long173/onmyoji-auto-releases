@@ -58,9 +58,15 @@ SCAN_TIMEOUT_SECONDS = 3.0
 # The game's Android packages: the global build is com.netease.onmyoji.gb.
 GAME_PACKAGE_PREFIX = "com.netease.onmyoji"
 
+# Read to tell one emulator answering on several ports from several emulators.
+BOOT_ID_COMMAND = "cat /proc/sys/kernel/random/boot_id"
+
 # The bundled adb of each emulator, relative to its install folder, and the
 # folders those usually are. Searched in order; PATH last.
 ADB_NAMES = ("HD-Adb.exe", "adb.exe", "nox_adb.exe")
+# Where under an install folder adb sits. MuMuPlayer 6 (the MuMu 12 line,
+# renamed) keeps it in nx_main\; MuMu 12 in shell\; Nox in bin\.
+ADB_SUBDIRS = ("", "nx_main", "shell", "bin")
 INSTALL_DIRS = (
     r"C:\Program Files\BlueStacks_nxt",
     r"C:\Program Files\BlueStacks",
@@ -104,13 +110,64 @@ def _registry_install_dirs() -> List[str]:
     return found
 
 
+# Names in Windows' installed-programs list that are an emulator. Read because
+# emulators may be installed on any drive: MuMuPlayer was found on D: with no
+# install folder of its own in the registry.
+EMULATOR_NAMES = ("mumu", "bluestacks", "ldplayer", "nox", "memu")
+_UNINSTALL_KEY = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"
+_UNINSTALL_KEY_32 = r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
+
+
+def emulator_install_dirs(programs: Iterable[Tuple[str, str]]) -> List[str]:
+    """The install folders of the emulators among (name, location) pairs."""
+    found: List[str] = []
+    for name, location in programs:
+        folder = (location or "").strip().strip('"')
+        if folder and any(n in (name or "").lower() for n in EMULATOR_NAMES):
+            found.append(folder)
+    return found
+
+
+def _installed_programs() -> List[Tuple[str, str]]:
+    """(DisplayName, InstallLocation) of every installed program, where readable."""
+    try:
+        import winreg
+    except ImportError:          # not Windows: nothing to read
+        return []
+    programs: List[Tuple[str, str]] = []
+    for root, path in ((winreg.HKEY_LOCAL_MACHINE, _UNINSTALL_KEY),
+                       (winreg.HKEY_LOCAL_MACHINE, _UNINSTALL_KEY_32),
+                       (winreg.HKEY_CURRENT_USER, _UNINSTALL_KEY)):
+        try:
+            with winreg.OpenKey(root, path) as parent:
+                count = winreg.QueryInfoKey(parent)[0]
+                for index in range(count):
+                    try:
+                        with winreg.OpenKey(parent, winreg.EnumKey(parent, index)) as key:
+                            name = winreg.QueryValueEx(key, "DisplayName")[0]
+                            location = winreg.QueryValueEx(key, "InstallLocation")[0]
+                    except OSError:
+                        continue
+                    programs.append((str(name), str(location)))
+        except OSError:
+            continue
+    return programs
+
+
+def _uninstall_install_dirs() -> List[str]:
+    return emulator_install_dirs(_installed_programs())
+
+
 def find_adb(extra_dirs: Iterable[str] = ()) -> Optional[str]:
     """Path of an adb executable an installed emulator brought, or None."""
-    for folder in [*extra_dirs, *_registry_install_dirs(), *INSTALL_DIRS]:
-        for name in ADB_NAMES:
-            candidate = os.path.join(folder, name)
-            if os.path.isfile(candidate):
-                return candidate
+    folders = [*extra_dirs, *_registry_install_dirs(), *_uninstall_install_dirs(),
+               *INSTALL_DIRS]
+    for folder in folders:
+        for sub in ADB_SUBDIRS:
+            for name in ADB_NAMES:
+                candidate = os.path.join(folder, sub, name)
+                if os.path.isfile(candidate):
+                    return candidate
     return shutil.which("adb")
 
 
@@ -289,6 +346,17 @@ class Adb:
                 size = (max(a, b), min(a, b))
         return size
 
+    def boot_id(self, serial: str) -> str:
+        """A random id Android draws at every boot; "" when unreadable.
+
+        Not android_id, which a cloned emulator instance can share with the
+        original while both run.
+        """
+        try:
+            return self.shell(serial, BOOT_ID_COMMAND).strip()
+        except AdbError:
+            return ""
+
     def discover(self, ports: Iterable[int] = KNOWN_PORTS,
                  probe: Callable[[int], bool] = port_is_open) -> List[Device]:
         """Every emulator, already known or listening on a known port, with
@@ -309,11 +377,18 @@ class Adb:
         found: List[Device] = []
         serials = sorted(set(self.online()))
         has_tcp = any(s.startswith(HOST) for s in serials)
+        seen_boots: set = set()
         for serial in serials:
             # One emulator can show up twice, as emulator-5554 and as
             # 127.0.0.1:5555; the TCP name is the one a later connect restores.
             if serial.startswith("emulator-") and has_tcp:
                 continue
+            # Or on several ports at once: MuMuPlayer 6.8 answers on 16384,
+            # 5555 and 7555. Same boot id, same Android.
+            boot = self.boot_id(serial)
+            if boot and boot in seen_boots:
+                continue
+            seen_boots.add(boot)
             try:
                 package = self.game_package(serial)
             except AdbError:
@@ -358,6 +433,11 @@ def shared() -> Optional[Adb]:
     file checks.
     """
     global _shared
+    if _shared is not None and not os.path.isfile(_shared.path):
+        # The emulator that brought it was uninstalled while the app ran.
+        # Kept, it failed every scan with "file not found" for good.
+        logger.info("adb at %s is gone; looking again", _shared.path)
+        _shared = None
     if _shared is None:
         path = find_adb()
         if path:
