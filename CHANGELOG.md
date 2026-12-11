@@ -4,6 +4,13 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.39
+
+- Quét thấy giả lập MuMuPlayer bản mới (kể cả cài ở ổ khác C:).
+- Gán cửa sổ đang chạy sang tác vụ khác: tool hỏi trước khi dừng auto cũ.
+
+---
+
 ## 3.38
 
 - Thu nhỏ cửa sổ game vẫn auto tiếp; bấm vào game trên taskbar để hiện lại.
