@@ -1,0 +1,79 @@
+<section class="wrap hero" aria-labelledby="hero-title">
+<div>
+<span class="kanji-mark" aria-hidden="true">陰陽師</span>
+<p class="label gold"><span class="seal" aria-hidden="true">陰陽</span>Auto cho Onmyoji PC · Miễn phí</p>
+<h1 id="hero-title">Game tự cày.<br><span class="gold">Bạn cứ làm việc của&nbsp;bạn.</span></h1>
+<p class="lede">${task_names} — trên game PC bản Steam lẫn giả lập Android, nhiều cửa sổ cùng lúc. Chạy nền, không chiếm chuột, thu nhỏ game vẫn chạy.</p>
+<div class="actions">
+<a class="btn" href="${download}">Tải bản ${version} (.zip) →</a>
+<a class="btn ghost" href="${repo}">Xem mã nguồn</a>
+</div>
+<p class="fine">WINDOWS 10/11 · KHÔNG CẦN CÀI PYTHON · TỰ CẬP NHẬT</p>
+</div>
+<figure class="mock" role="img" aria-label="Minh hoạ Trung tâm tác vụ: mỗi cửa sổ game chạy một tác vụ riêng" style="margin: 0">
+<div class="mock-bar" aria-hidden="true"><b>Onmyoji Tool</b><span>· TRUNG TÂM TÁC VỤ</span></div>
+<div class="mock-body" aria-hidden="true">
+${mock_cards}
+</div>
+<div class="mock-foot" aria-hidden="true"><span>F1 TẠM DỪNG TẤT CẢ</span><span>F2 KẾT THÚC TẤT CẢ</span></div>
+</figure>
+</section>
+
+<section id="tinh-nang" class="band" aria-labelledby="f-title">
+<div class="wrap section">
+<p class="label">Tính năng</p>
+<h2 id="f-title" class="h2">Chạy như một người chơi kiên nhẫn</h2>
+<div class="features">
+<article class="feature"><p class="num">01</p><h3>Chạy nền thật sự</h3><p>Không chiếm chuột, không cần để game ở trước, thu nhỏ vẫn chạy. Bạn cứ làm việc, xem phim.</p></article>
+<article class="feature"><p class="num">02</p><h3>Nhiều cửa sổ một lúc</h3><p>Mỗi cửa sổ game chạy một việc, tất cả cùng lúc. Lần sau mở lại, tool vẫn nhớ cửa sổ nào làm gì.</p></article>
+<article class="feature"><p class="num">03</p><h3>Tự trả lời lời mời truy</h3><p>Có người mời Truy nã thì tool tự ${invite_answers} giúp bạn, auto không bị kẹt. Chọn trong Cài đặt.</p></article>
+<article class="feature"><p class="num">04</p><h3>Steam và giả lập</h3><p>Chạy được với game bản Steam, lẫn trên BlueStacks, MuMu, LDPlayer, Nox, MEmu.</p></article>
+</div>
+</div>
+</section>
+
+<section id="tac-vu" class="tasks-pin" aria-labelledby="t-title">
+<div class="pin">
+<div class="wrap pin-head">
+<p class="label">${task_count} tác vụ</p>
+<h2 id="t-title" class="h2">Mỗi tác vụ kèm video hướng dẫn</h2>
+<div class="pin-progress" aria-hidden="true"><span></span></div>
+</div>
+<div class="track">
+${task_cards}
+</div>
+</div>
+</section>
+
+<section id="bat-dau" class="band" aria-labelledby="s-title">
+<div class="wrap section">
+<p class="label">Bắt đầu</p>
+<h2 id="s-title" class="h2">Ba bước, không cài đặt gì</h2>
+<ol class="steps">
+<li><p class="label gold">Bước 1</p><h3>Tải và giải nén</h3><p>Chạy <code>Onmyoji Tool.exe</code> ngay trong thư mục vừa giải nén — đừng lôi riêng file exe ra.</p></li>
+<li><p class="label gold">Bước 2</p><h3>Quét cửa sổ</h3><p>Mở game bản Steam, hoặc game trong giả lập đã bật ADB, rồi bấm “Quét cửa sổ”. Mỗi cửa sổ game hiện thành một thẻ.</p></li>
+<li><p class="label gold">Bước 3</p><h3>Chọn tác vụ, bấm Bắt đầu</h3><p>F1 tạm dừng tất cả, F2 kết thúc tất cả. Có bản mới thì tool tự báo.</p></li>
+</ol>
+</div>
+</section>
+
+<section id="an-toan" class="wrap section safety" aria-labelledby="a-title">
+<div>
+<p class="label">An toàn</p>
+<h2 id="a-title" class="h2">Diệt virus báo? Đọc trước khi lo.</h2>
+<p class="copy">Tool tự bấm chuột vào game, chụp màn hình liên tục và tự tải bản mới — đúng những hành vi máy quét tự động hay nghi ngờ. Vài engine máy học sẽ báo nhầm; Windows SmartScreen cảnh báo vì file chưa ký số: bấm <em>More info → Run anyway</em>.</p>
+<p class="copy">Mã nguồn công khai. Mỗi bản phát hành ghi mã SHA-256 của file .zip trong <code>latest-v2.json</code> để bạn tự đối chiếu.</p>
+</div>
+<div class="terminal">
+<p class="label">PowerShell · trong thư mục chứa file vừa tải</p>
+<code>Get-FileHash .\${zip_name} -Algorithm SHA256</code>
+<p>So với dòng <code>sha256</code> trong <a href="${manifest}">latest-v2.json</a>.</p>
+</div>
+</section>
+
+<section class="free" aria-label="Giấy phép">
+<div class="wrap">
+<blockquote>${free_lead}<span>${free_tail}</span></blockquote>
+<p>${licence_note} — ${licence_name}.</p>
+</div>
+</section>

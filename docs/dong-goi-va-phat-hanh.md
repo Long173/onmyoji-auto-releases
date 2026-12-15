@@ -260,6 +260,36 @@ Muốn diệt tận gốc thì phải bỏ one-file, đóng gói kiểu **one-di
 gì lúc chạy, khởi động nhanh hơn hẳn, không đụng `%TEMP%`. Đổi lại phải phát
 hành cả thư mục (zip) và updater phải thay được thư mục chứ không chỉ một file.
 
+## Trang giới thiệu (GitHub Pages)
+
+Trang ở `https://long173.github.io/onmyoji-auto-releases/` là HTML tĩnh do
+`tools/build_site.py` dựng — không framework, không Node:
+
+```bash
+python tools/build_site.py            # -> build/site/
+cd build/site && python -m http.server 8765   # xem thử ở http://127.0.0.1:8765
+```
+
+Phần lớn trang **đọc thẳng từ mã nguồn**: tên, mô tả, video, bộ đếm và mọi tuỳ
+chọn (mặc định, khoảng giá trị) của từng tác vụ lấy từ `src/tasks.py`; số phiên
+bản từ `src/theme.py`; địa chỉ repo từ `src/updater.py`; liên hệ và giấy phép
+từ `src/contact.py`. Chỉ phần chữ app không có — mở màn nào trước khi bấm Bắt
+đầu, vòng lặp làm gì, giới hạn, một câu cho mỗi tuỳ chọn — nằm trong
+`site/content.toml`. `tests/test_site.py` đỏ khi thêm tác vụ hay tuỳ chọn mà
+quên viết câu đó, nên trang không thể lặng lẽ thiếu.
+
+Workflow `.github/workflows/pages.yml` dựng và đưa trang lên **sau khi
+Release của một tag phát hành chạy xanh**, không theo mỗi lần push main —
+trang giới thiệu đúng bản người dùng tải được. Nó không chạy thẳng theo tag vì
+environment `github-pages` mặc định chặn deploy từ ref của tag. Chỉ sửa chữ
+trên trang, hoặc Release đỏ ở bước sau khi đã phát hành, thì chạy tay workflow
+đó từ tab Actions và nhập tag đang phát hành vào ô `ref`.
+
+Một lần duy nhất: Settings → Pages → Source chọn **GitHub Actions**.
+
+Ảnh ở đầu trang là hình vẽ Trung tâm tác vụ bằng HTML, không phải ảnh chụp: ảnh
+chụp thật mang theo cửa sổ game, và cùng với nó là tài khoản của ai đó.
+
 ---
 
 [← Về trang chính](../README.md)

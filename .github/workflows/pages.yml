@@ -1,0 +1,100 @@
+name: Trang giới thiệu
+
+# Dựng trang giới thiệu (tools/build_site.py) và đưa lên GitHub Pages.
+#
+# Chạy sau khi workflow Release của một tag phát hành xong, không theo mỗi lần
+# push main: trang đọc tên tác vụ, tuỳ chọn và số phiên bản thẳng từ mã nguồn,
+# nên dựng từ main sẽ giới thiệu những thứ người dùng chưa tải được.
+#
+# Vì sao không `on: push: tags` thẳng: environment `github-pages` mặc định chỉ
+# cho deploy từ nhánh mặc định, nên một lần chạy trên ref của tag bị chặn ở
+# bước deploy. `workflow_run` luôn chạy trong ngữ cảnh nhánh mặc định — qua được
+# luật đó mà không phải nới setting — và checkout đúng commit của tag.
+#
+# Chạy tay từ tab Actions khi chỉ sửa chữ trên trang (site/), hoặc khi Release
+# đỏ ở bước sau phát hành (như attestation của 3.39) mà bản vẫn đã lên: nhập tag
+# đang phát hành vào ô `ref` để trang khớp bản đó.
+#
+# Một lần duy nhất trước lần chạy đầu: Settings → Pages → Source chọn
+# "GitHub Actions". GITHUB_TOKEN không có quyền tự bật Pages.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag cần dựng trang (vd v3.39). Để trống là main."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  # Hai quyền này chỉ để deploy-pages đẩy trang lên: id-token để GitHub xác
+  # nhận lần deploy đến từ đúng workflow này.
+  pages: write
+  id-token: write
+
+# Không huỷ lần deploy đang dở: một trang nửa cũ nửa mới tệ hơn chờ thêm.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Chạy tay thì luôn chạy. Sau Release thì chỉ khi nó là một lần phát hành
+    # thật (push tag v*, không phải bản build thử chạy tay) và đã xanh.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
+    # Windows vì build_site đọc src/tasks.py, mà tasks.py kéo theo pywin32.
+    runs-on: windows-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || inputs.ref || github.ref }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Cài dependencies
+        # fonttools để cắt font chỉ còn những ký tự trang dùng tới. PyQt5 và
+        # opencv trong requirements cũng cần: tests/conftest.py và theme.py
+        # import Qt, tasks.py kéo theo opencv và pywin32.
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install fonttools pytest
+
+      - name: Kiểm tra trang khớp với app
+        # Tác vụ hay tuỳ chọn mới chưa có câu mô tả trong site/content.toml thì
+        # dừng ở đây, không đưa lên một trang thiếu.
+        run: python -m pytest tests/test_site.py -q --tb=short
+
+      - name: Dựng trang
+        run: python tools/build_site.py --out _site
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<meta name="description" content="${description}">
+<link rel="canonical" href="${canonical}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:url" content="${canonical}">
+<meta property="og:image" content="${site_url}icon.png">
+<meta name="theme-color" content="#131211">
+<link rel="icon" type="image/png" href="${root}icon.png">
+<link rel="preload" href="${root}fonts/CormorantGaramond-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="${root}style.css">
+</head>
+<body>
+<a class="skip" href="#noi-dung">Bỏ qua tới nội dung</a>
+<header class="site-header">
+<nav class="wrap" aria-label="Điều hướng chính">
+<a class="brand" href="${root}index.html"><img src="${root}icon.png" alt="" width="30" height="30"><b>Onmyoji Tool</b><span>V${version}</span></a>
+<div class="nav-links">
+<a href="${root}index.html#tinh-nang">TÍNH NĂNG</a>
+<div class="nav-drop">
+<a href="${root}index.html#tac-vu"${tasks_current}>TÁC VỤ <span class="caret" aria-hidden="true">▾</span></a>
+<div class="menu"><ul aria-label="Các tác vụ">
+${task_menu}
+</ul></div>
+</div>
+<a href="${root}index.html#bat-dau">BẮT ĐẦU</a>
+<a href="${root}index.html#an-toan">AN TOÀN</a>
+</div>
+<a class="btn small" href="${download}">Tải về</a>
+</nav>
+</header>
+<main id="noi-dung">
+${body}
+</main>
+<footer class="site-footer">
+<div class="wrap">
+<div>
+<p>Dự án cá nhân, không liên kết với NetEase. Onmyoji là thương hiệu của NetEase Games.</p>
+${contacts}
+</div>
+<div class="links">
+<a href="${repo}/blob/main/LICENSE">GIẤY PHÉP</a>
+<a href="${repo}">GITHUB →</a>
+</div>
+</div>
+</footer>
+</body>
+</html>

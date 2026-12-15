@@ -1,0 +1,358 @@
+"""The landing page: it must describe the app as it is, and build cleanly.
+
+Most of the page is read out of the task registry, so the checks that matter
+are that the hand-written part (site/content.toml) keeps up with it, and that
+a build leaves no unfilled placeholder and no link to a page that is not there.
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import build_site  # noqa: E402
+import tasks  # noqa: E402
+
+CONTENT = build_site.load_content()
+SPECS = tasks.available()
+SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+
+
+# ── content.toml keeps up with the registry ─────────────────────────────────
+
+@pytest.mark.parametrize("spec", SPECS, ids=lambda s: s.id)
+def test_every_task_has_a_page_entry(spec):
+    entry = CONTENT.get(spec.id)
+    assert entry, "add [tasks.%s] to site/content.toml" % spec.id
+    for key in ("slug", "where", "start"):
+        assert str(entry.get(key, "")).strip(), "%s needs a %s" % (spec.id, key)
+    assert entry.get("steps"), "%s needs steps" % spec.id
+    assert entry.get("limits"), "%s needs limits" % spec.id
+
+
+@pytest.mark.parametrize("spec", SPECS, ids=lambda s: s.id)
+def test_every_option_has_a_sentence(spec):
+    notes = CONTENT[spec.id].get("options", {})
+    for field in build_site.described_fields(spec):
+        assert notes.get(field.key, "").strip(), (
+            "describe option %r of %s in site/content.toml" % (field.key, spec.id))
+
+
+@pytest.mark.parametrize("task_id", sorted(CONTENT))
+def test_content_names_nothing_the_app_does_not_have(task_id):
+    spec = tasks.get(task_id)
+    assert spec is not None and spec.is_available, (
+        "site/content.toml describes %r, which the app does not offer" % task_id)
+    keys = {f.key for f in build_site.described_fields(spec)}
+    stale = set(CONTENT[task_id].get("options", {})) - keys
+    assert not stale, "%s has notes for options it no longer has: %s" % (task_id, stale)
+
+
+def test_slugs_are_unique_and_url_safe():
+    slugs = [CONTENT[spec.id]["slug"] for spec in SPECS]
+    assert len(set(slugs)) == len(slugs)
+    assert all(SLUG.match(slug) for slug in slugs), slugs
+
+
+# ── how options are shown ───────────────────────────────────────────────────
+
+def test_a_toggle_shows_its_default_in_words():
+    on = tasks.Field("x", tasks.TOGGLE, "X", default=True)
+    off = tasks.Field("x", tasks.TOGGLE, "X", default=False)
+    assert build_site.option_value(on) == ("Bật", "")
+    assert build_site.option_value(off) == ("Tắt", "")
+
+
+def test_a_number_shows_its_range_with_the_unit():
+    field = tasks.Field("i", tasks.NUMBER, "I", default=2, minimum=1,
+                        maximum=10, suffix=" giây")
+    assert build_site.option_value(field) == ("2 giây", "1–10 giây")
+
+
+def test_a_choice_names_the_alternatives_but_not_the_default_twice():
+    field = tasks.Field("b", tasks.SEGMENTED, "B", ("5 hạt", "10 hạt"), "10 hạt")
+    assert build_site.option_value(field) == ("10 hạt", "hoặc 5 hạt")
+
+
+def test_a_dropdown_shows_its_first_and_last_choice():
+    field = tasks.Field("c", tasks.DROPDOWN, "C",
+                        ("Chương 1", "Chương 2", "Chương 3"), "Chương 3")
+    assert build_site.option_value(field) == ("Chương 3", "Chương 1 – Chương 3")
+
+
+def test_notes_and_keyless_rows_are_not_listed_as_options():
+    listed = build_site.described_fields(tasks.get("realm_raid"))
+    assert listed and all(f.kind != tasks.NOTE and f.key for f in listed)
+
+
+# ── small helpers ───────────────────────────────────────────────────────────
+
+def test_a_task_video_plays_on_the_page():
+    spec = next(s for s in SPECS if s.video)
+    block = build_site.video_block(spec)
+    vid = build_site.video_id(spec.video)
+    # The player itself, privacy-enhanced, as the frame's real source...
+    assert 'src="https://www.youtube-nocookie.com/embed/%s?autoplay=1' % vid in block
+    # ...but only a poster until it is clicked: no player loads on page open.
+    assert "srcdoc=" in block and "hqdefault.jpg" in block
+    assert "allowfullscreen" in block
+    # And a way out for anybody whose browser will not play it here.
+    assert 'href="%s"' % spec.video in block
+
+
+def test_the_poster_cannot_break_out_of_its_attribute():
+    spec = next(s for s in SPECS if s.video)
+    srcdoc = re.search(r'srcdoc="([^"]*)"', build_site.video_block(spec)).group(1)
+    assert "<" not in srcdoc and '"' not in srcdoc
+
+
+def test_video_id_from_a_short_link():
+    assert build_site.video_id("https://youtu.be/x82jNG8wTIk") == "x82jNG8wTIk"
+    assert build_site.video_id("https://youtu.be/abc?t=4") == "abc"
+
+
+def test_free_notice_keeps_every_word(monkeypatch):
+    lead, tail = build_site.free_notice()
+    assert lead + tail == build_site.contact.FREE_NOTICE
+    monkeypatch.setattr(build_site.contact, "FREE_NOTICE", "Không có chỗ tách.")
+    assert build_site.free_notice() == ("Không có chỗ tách.", "")
+
+
+def test_version_is_the_apps_own():
+    import theme
+
+    assert build_site.app_version() == theme.APP_VERSION
+
+
+def test_text_from_the_registry_is_escaped():
+    spec = tasks.TaskSpec(id="realm_raid", name="<b>x</b>", kicker="K",
+                          summary="a & b")
+    html = build_site.task_cards([spec], CONTENT)
+    assert "<b>x</b>" not in html and "&lt;b&gt;x&lt;/b&gt;" in html
+    assert "a &amp; b" in html
+
+
+def test_a_contact_address_is_a_link_on_the_page(monkeypatch):
+    url = "https://www.facebook.com/someone"
+    monkeypatch.setattr(build_site.contact, "CONTACTS",
+                        (("Facebook", url), ("Code", "<1>")))
+    block = build_site.contacts_block()
+    assert '<a href="%s">facebook.com/someone</a>' % url in block
+    assert "&lt;1&gt;" in block
+
+
+def test_contacts_left_empty_render_nothing(monkeypatch):
+    monkeypatch.setattr(build_site.contact, "CONTACTS", (("Tên", " "),))
+    assert build_site.contacts_block() == ""
+
+
+# ── the build ───────────────────────────────────────────────────────────────
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory):
+    out = tmp_path_factory.mktemp("site")
+    pages = build_site.build(out, fonts=False)
+    return out, pages
+
+
+def test_one_page_per_task_and_a_home_page(site):
+    out, pages = site
+    assert out / "index.html" in pages
+    assert len(pages) == 1 + len(SPECS)
+    for spec in SPECS:
+        page = out / "tac-vu" / ("%s.html" % CONTENT[spec.id]["slug"])
+        text = page.read_text(encoding="utf-8")
+        assert spec.name in text and 'aria-current="page"' in text
+
+
+def test_no_placeholder_survives(site):
+    _, pages = site
+    for page in pages:
+        assert "${" not in page.read_text(encoding="utf-8"), page.name
+
+
+def test_every_local_link_points_at_a_file(site):
+    out, pages = site
+    built_only_with_fonts = {"fonts"}
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        for target in re.findall(r'(?:href|src)="([^"]+)"', text):
+            if target.startswith(("http://", "https://", "#", "data:")):
+                continue
+            path = (page.parent / target.split("#", 1)[0]).resolve()
+            if path.relative_to(out.resolve()).parts[0] in built_only_with_fonts:
+                continue
+            assert path.exists(), "%s links to missing %s" % (page.name, target)
+
+
+def test_every_task_page_is_on_the_home_page(site):
+    out, _ = site
+    home = (out / "index.html").read_text(encoding="utf-8")
+    for spec in SPECS:
+        assert 'href="tac-vu/%s.html"' % CONTENT[spec.id]["slug"] in home
+
+
+def test_pages_jekyll_is_switched_off(site):
+    out, _ = site
+    assert (out / ".nojekyll").exists()
+
+
+def test_every_anchor_link_lands_on_an_id(site):
+    out, pages = site
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        for target, anchor in re.findall(r'href="([^"#]*)#([^"]+)"', text):
+            if target.startswith(("http://", "https://")):
+                continue
+            landing = (page.parent / target) if target else page
+            assert 'id="%s"' % anchor in landing.read_text(encoding="utf-8"), (
+                "%s links to #%s, which %s does not have" % (page.name, anchor, landing.name))
+
+
+def test_the_stylesheet_asks_only_for_fonts_the_build_makes():
+    css = (build_site.SITE / "style.css").read_text(encoding="utf-8")
+    page = (build_site.TEMPLATES / "page.html").read_text(encoding="utf-8")
+    wanted = set(re.findall(r'url\("fonts/([^"]+)"\)', css))
+    wanted |= set(re.findall(r'fonts/([^"]+\.woff)', page))
+    made = {p.stem + ".woff" for p in build_site.FONTS.glob("*.ttf")}
+    assert wanted and wanted <= made, wanted - made
+
+
+def test_the_hotkeys_the_page_names_are_the_apps():
+    # The page promises F1 pauses and F2 stops every window. They are bound in
+    # the main window, not declared anywhere the build could read them from.
+    source = (ROOT / "src" / "ui" / "auto_window.py").read_text(encoding="utf-8")
+    assert 'QKeySequence("F1"), self, self._toggle_pause_all' in source
+    assert 'QKeySequence("F2"), self, self._on_stop_all' in source
+
+
+def test_the_invite_default_comes_from_the_app(site):
+    out, _ = site
+    page = out / "tac-vu" / ("%s.html" % CONTENT[SPECS[0].id]["slug"])
+    text = page.read_text(encoding="utf-8")
+    assert "mặc định %s" % tasks.REFUSE in text
+    assert tasks.ACCEPT in text, "the page should say the invite can be accepted"
+
+
+def test_the_hero_drawing_only_shows_tasks_the_app_has():
+    for _, task_id, _, _ in build_site.MOCK_CARDS:
+        assert tasks.is_available(task_id), task_id
+
+
+def test_a_missing_hero_task_stops_the_build(monkeypatch):
+    monkeypatch.setattr(build_site, "MOCK_CARDS", (("w", "da_xoa", True, ""),))
+    with pytest.raises(SystemExit):
+        build_site.mock_cards()
+
+
+# A folder of its own: tmp_path already holds the isolated settings file.
+
+def test_a_rebuild_replaces_the_previous_one(tmp_path):
+    out = tmp_path / "site"
+    build_site.build(out, fonts=False)
+    stale = out / "tac-vu" / "da-xoa.html"
+    stale.write_text("old", encoding="utf-8")
+    build_site.build(out, fonts=False)
+    assert not stale.exists()
+    assert (out / "index.html").exists()
+
+
+def test_a_folder_that_is_not_a_build_is_never_emptied(tmp_path):
+    out = tmp_path / "site"
+    out.mkdir()
+    keep = out / "ghi-chu.txt"
+    keep.write_text("của người dùng", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        build_site.build(out, fonts=False)
+    assert keep.exists()
+
+
+def test_the_checkout_itself_is_never_emptied():
+    with pytest.raises(SystemExit):
+        build_site.clear(ROOT)
+    with pytest.raises(SystemExit):
+        build_site.clear(ROOT.parent)
+
+
+def test_fonts_are_cut_down_to_the_page(tmp_path):
+    pytest.importorskip("fontTools")
+    build_site.subset_fonts(tmp_path)
+    fonts = sorted(p.name for p in (tmp_path / "fonts").iterdir())
+    assert fonts == sorted(p.stem + ".woff" for p in build_site.FONTS.glob("*.ttf"))
+    for name in fonts:
+        source = build_site.FONTS / name.replace(".woff", ".ttf")
+        assert (tmp_path / "fonts" / name).stat().st_size < source.stat().st_size
+
+
+def test_every_page_says_it_runs_on_steam_and_on_emulators(site):
+    # Every task runs on both; a visitor on either should not have to guess.
+    _, pages = site
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        assert "Steam" in text and "giả lập" in text, page.name
+
+
+def test_the_home_page_says_invites_are_answered_either_way(site):
+    out, _ = site
+    text = (out / "index.html").read_text(encoding="utf-8")
+    assert "lời mời truy" in text.lower()
+    assert tasks.ACCEPT in text and tasks.REFUSE in text
+
+
+def test_a_task_shows_its_extra_tags(site):
+    out, _ = site
+    text = (out / "tac-vu" / "event.html").read_text(encoding="utf-8")
+    assert '<span class="chip">Auto Click</span>' in text
+
+
+def test_every_page_header_lists_every_task(site):
+    out, pages = site
+    for page in pages:
+        header = page.read_text(encoding="utf-8").split("</header>", 1)[0]
+        for spec in SPECS:
+            slug = CONTENT[spec.id]["slug"]
+            assert "%s.html\"" % slug in header and spec.name in header, (page.name, spec.id)
+
+
+@pytest.mark.parametrize("task_id", [s.id for s in SPECS])
+def test_every_task_has_its_name_in_kanji(task_id):
+    # The page's Japanese marks are the game's own names for each mode.
+    kanji = CONTENT[task_id].get("kanji", "")
+    assert kanji and all("\u3040" <= ch <= "\u9fff" for ch in kanji), task_id
+
+
+def test_the_kanji_marks_are_decoration_not_text(site):
+    # A screen reader would spell them out one character at a time.
+    _, pages = site
+    for page in pages:
+        for mark in re.findall(r'<span class="(?:kanji-mark|seal)"[^>]*>', page.read_text(encoding="utf-8")):
+            assert 'aria-hidden="true"' in mark, page.name
+
+
+def test_a_running_clock_carries_its_seconds_and_a_plain_fallback():
+    spec = tasks.get("realm_raid")
+    html = build_site.mock_count(spec, True, "00:42:10")
+    assert 'class="count clock"' in html and "--from: 2530" in html
+    assert '<span class="still">00:42:10</span>' in html
+
+
+def test_a_running_tally_carries_its_start_and_label():
+    spec = tasks.get("souls")
+    html = build_site.mock_count(spec, True, "18")
+    assert "--from: 18" in html and 'data-label="%s"' % spec.progress_label in html
+    assert "18 %s" % spec.progress_label in html
+
+
+def test_an_idle_card_shows_nothing_moving():
+    assert build_site.mock_count(tasks.get("beans"), False, "") == ""
+
+
+def test_every_animation_stops_for_reduced_motion():
+    css = (build_site.SITE / "style.css").read_text(encoding="utf-8")
+    block = css.split("prefers-reduced-motion: reduce", 1)[1].split("}", 2)
+    assert "animation: none" in "".join(block[:2])

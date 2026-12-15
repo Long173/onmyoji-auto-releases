@@ -2,6 +2,7 @@
 # `pyinstaller onmyoji_auto.spec --noconfirm`.
 dist/
 build/
+_site/              # tools/build_site.py --out _site, as CI runs it
 *.spec.bak
 
 # Python

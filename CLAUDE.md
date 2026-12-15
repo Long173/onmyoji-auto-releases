@@ -36,6 +36,7 @@ python -m pytest tests/test_realm_raid.py::test_name -q
 pyinstaller onmyoji_auto.spec --noconfirm  # -> dist/Onmyoji Tool/  (one-dir, ~200 MB)
 python tools/export_icon.py                # regenerate assets/icon.ico first if missing
 python tools/publish_release.py 3.16 --notes "..." [--upload]
+python tools/build_site.py                 # landing page -> build/site/ (deployed after a v* Release)
 ```
 
 On Windows, `Launch.vbs` runs without a console; `Launch (Show Log).bat` runs
@@ -129,6 +130,11 @@ file reads it out of `theme.py`. Release flow: bump `APP_VERSION` → build →
 `latest-v2.json` (current, points at the .zip) and `latest.json`, permanently
 frozen at 3.0 so pre-3.1 one-file installs don't download a .zip, rename it
 `.exe`, and destroy themselves. Don't "fix" `latest.json`.
+
+The landing page (`site/`, built by `tools/build_site.py`, deployed by
+`.github/workflows/pages.yml` after a green Release of a `v*` tag) reads task names, options and the
+version from the source; `site/content.toml` holds only the prose the app has
+no field for, and `tests/test_site.py` fails when a task or option lacks it.
 
 Self-update hands off to a PowerShell script (not `.bat` — cmd mishandles
 non-ASCII paths) that backs each replaced entry into `.update-backup` and rolls
