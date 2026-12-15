@@ -1,10 +1,12 @@
 """Who to reach about this app.
 
-One place, because the same details go two ways: the Cài đặt chung dialog inside
-the app, and the README of the public releases repository that
-``tools/publish_release.py`` writes.
+One place, because the same details go three ways: the Cài đặt chung page
+inside the app, the README of the public releases repository that
+``tools/publish_release.py`` writes, and the landing page that
+``tools/build_site.py`` builds. A value that is a web address becomes a link in
+all three.
 
-Left empty, both surfaces simply omit the section rather than showing blank
+Left empty, every surface simply omits the section rather than showing blank
 rows — so an unfilled build never advertises a contact that does not exist.
 
 Anything here is **public**: the releases repo is a public GitHub page, and the
@@ -18,10 +20,11 @@ from typing import Tuple
 CONTACTS: Tuple[Tuple[str, str], ...] = (
     ("Tên ingame", "A y u"),
     ("Code", "3055324"),
+    ("Facebook", "https://www.facebook.com/tony17399"),
 )
 
 # One line above the list, shown only when there is a list.
-INTRO = "Tìm mình trong game để hỏi hoặc góp ý:"
+INTRO = "Tìm mình trong game hoặc nhắn qua Facebook để hỏi, góp ý:"
 
 # The licence, and the sentence that says out loud what it is for.
 #
@@ -58,6 +61,31 @@ def licence_markdown(repo_url: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def is_link(value: str) -> bool:
+    """Whether a value is a web address to open, not text to read.
+
+    Only http(s): a value is shown as a link in a page and in the app, and any
+    other scheme there (``javascript:``, ``file:``) is not something to click.
+    """
+    return value.strip().lower().startswith(("https://", "http://"))
+
+
+def shown(value: str) -> str:
+    """How a value reads on screen: a link loses its scheme and ``www.``."""
+    if not is_link(value):
+        return value
+    text = value.strip().split("://", 1)[1]
+    if text.startswith("www."):
+        text = text[len("www."):]
+    return text.rstrip("/")
+
+
+def markdown_value(value: str) -> str:
+    if is_link(value):
+        return "[%s](%s)" % (shown(value), value.strip())
+    return value
+
+
 def has_any() -> bool:
     return bool([pair for pair in CONTACTS if pair[1].strip()])
 
@@ -72,5 +100,6 @@ def as_markdown() -> str:
     if not has_any():
         return ""
     lines = ["## Liên hệ", "", INTRO, ""]
-    lines += ["- **%s:** %s" % (label, value) for label, value in rows()]
+    lines += ["- **%s:** %s" % (label, markdown_value(value))
+              for label, value in rows()]
     return "\n".join(lines) + "\n"

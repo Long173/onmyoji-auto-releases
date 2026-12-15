@@ -21,6 +21,7 @@ blocks every task until it is answered.
 """
 from __future__ import annotations
 
+import html
 from typing import Any, Dict, Optional
 
 from PyQt5 import QtCore, QtWidgets
@@ -35,6 +36,25 @@ from ui import controls
 from ui.fields import FieldForm
 from ui.primitives import (Divider, body_text, hbox, label, section_label,
                            text_width, vbox)
+
+
+def link_label(url: str, text: str, size: float) -> QtWidgets.QLabel:
+    """A web address in the accent colour that opens in the browser."""
+    link = label("", theme.tabular(size), theme.TEXT_SECONDARY)
+    link.setText('<a href="%s" style="color: %s; text-decoration: none;">%s</a>'
+                 % (html.escape(url, quote=True), theme.ACCENT, html.escape(text)))
+    # Rich text arrives with a block element's own spacing, which left the row
+    # sitting noticeably lower than the tight rows around it.
+    link.setContentsMargins(0, 0, 0, 0)
+    link.setIndent(0)
+    link.setOpenExternalLinks(True)
+    # Selectable as well as clickable: a link is no use to somebody reading
+    # the app over a screen share, or with no browser on the machine.
+    link.setTextInteractionFlags(
+        QtCore.Qt.TextBrowserInteraction | QtCore.Qt.TextSelectableByMouse
+    )
+    link.setCursor(QtCore.Qt.PointingHandCursor)
+    return link
 
 
 class SettingsPage(QtWidgets.QWidget):
@@ -275,21 +295,7 @@ class SettingsPage(QtWidgets.QWidget):
             % contact.FREE_NOTICE,
             12.5, theme.TEXT_LABEL,
         ))
-        link = label("", theme.tabular(12.5), theme.TEXT_SECONDARY)
-        link.setText('<a href="%s" style="color: %s; text-decoration: none;">%s</a>'
-                     % (updater.REPO_URL, theme.ACCENT, updater.REPO_URL))
-        # Rich text arrives with a block element's own spacing, which left this
-        # row sitting noticeably lower than the tight rows above it.
-        link.setContentsMargins(0, 0, 0, 0)
-        link.setIndent(0)
-        link.setOpenExternalLinks(True)
-        # Selectable as well as clickable: a link is no use to somebody reading
-        # the app over a screen share, or with no browser on the machine.
-        link.setTextInteractionFlags(
-            QtCore.Qt.TextBrowserInteraction | QtCore.Qt.TextSelectableByMouse
-        )
-        link.setCursor(QtCore.Qt.PointingHandCursor)
-        block.addWidget(link)
+        block.addWidget(link_label(updater.REPO_URL, updater.REPO_URL, 12.5))
         block.addSpacing(2)
         block.addWidget(label("Giấy phép: %s" % contact.LICENCE_NAME,
                               theme.mono(9.5, tracking=0.04), theme.TEXT_FAINT))
@@ -318,11 +324,14 @@ class SettingsPage(QtWidgets.QWidget):
             name_label = label(name, theme.mono(11, tracking=0.06), theme.TEXT_FAINT)
             text_width(name_label, width)
             row.addWidget(name_label)
-            value_label = label(value, theme.tabular(13), theme.TEXT_SECONDARY)
-            # Selectable so it can be copied out — a phone number nobody can
-            # copy is barely a contact detail.
-            value_label.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
-            value_label.setCursor(QtCore.Qt.IBeamCursor)
+            if contact.is_link(value):
+                value_label = link_label(value, contact.shown(value), 13)
+            else:
+                value_label = label(value, theme.tabular(13), theme.TEXT_SECONDARY)
+                # Selectable so it can be copied out — a phone number nobody
+                # can copy is barely a contact detail.
+                value_label.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
+                value_label.setCursor(QtCore.Qt.IBeamCursor)
             row.addWidget(value_label)
             row.addStretch()
             block.addLayout(row)

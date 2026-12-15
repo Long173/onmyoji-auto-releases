@@ -63,6 +63,22 @@ def test_rows_keep_the_declared_order(filled):
     assert [name for name, _ in contact.rows()] == ["Facebook", "Zalo"]
 
 
+@pytest.mark.parametrize("value, is_link", [
+    ("https://www.facebook.com/someone", True),
+    ("http://example.com", True),
+    ("fb.com/someone", False),
+    ("3055324", False),
+    ("javascript:alert(1)", False),
+])
+def test_only_a_web_address_counts_as_a_link(value, is_link):
+    assert contact.is_link(value) is is_link
+
+
+def test_a_link_is_shown_without_its_scheme_or_www():
+    assert contact.shown("https://www.facebook.com/someone/") == "facebook.com/someone"
+    assert contact.shown("3055324") == "3055324"
+
+
 # ── the release page ────────────────────────────────────────────────────────
 
 
@@ -185,6 +201,28 @@ def test_contact_values_can_be_selected_for_copying(qt_app, filled):
     ]
     assert "fb.com/someone" in selectable
     assert "0900 000 000" in selectable
+
+
+def test_a_web_address_opens_in_a_browser(qt_app, monkeypatch):
+    """A Facebook page you have to retype is half a contact detail."""
+    from PyQt5 import QtCore
+
+    url = "https://www.facebook.com/someone"
+    monkeypatch.setattr(contact, "CONTACTS", (("Facebook", url),))
+    dialog = _dialog(qt_app)
+    links = [child for child in dialog.findChildren(QtWidgets.QLabel)
+             if 'href="%s"' % url in child.text()]
+    assert links, "the address is not a link"
+    assert "facebook.com/someone" in links[0].text()
+    assert links[0].openExternalLinks()
+    assert links[0].textInteractionFlags() & QtCore.Qt.TextSelectableByMouse
+    dialog.deleteLater()
+
+
+def test_the_release_page_shows_a_link_as_a_link(monkeypatch):
+    url = "https://www.facebook.com/someone"
+    monkeypatch.setattr(contact, "CONTACTS", (("Facebook", url),))
+    assert "[facebook.com/someone](%s)" % url in contact.as_markdown()
 
 
 # ── the settings live in the window, not a dialog ───────────────────────────

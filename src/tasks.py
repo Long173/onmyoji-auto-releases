@@ -390,7 +390,7 @@ def merge_layers(app: Dict[str, Any], task: Dict[str, Any]) -> Dict[str, Any]:
 REALM_RAID_FIELDS = (
     Field("auto_refresh", TOGGLE, "Thua thì đổi danh sách đối thủ", default=True),
     Field("stop_when_out_of_tickets", TOGGLE, "Tự dừng khi hết vé", default=True),
-    Field("then_guild", TOGGLE, "Hết vé thì đánh kết giới hội", default=False),
+    Field("then_guild", TOGGLE, "Hết vé thì phá kết giới hội", default=False),
     Field("stop_on_defeat", TOGGLE, "Thua thì dừng", default=False),
     Field("notify_on_defeat", TOGGLE, "Thua thì thông báo", default=False),
     Field("", NOTE, "Nhận diện bằng ảnh mẫu trong screenshots/RealmRaid; toạ độ "
@@ -401,7 +401,7 @@ REALM_RAID_FIELDS = (
                     "kết giới, nên bảng đó sẽ không bao giờ tự đổi. Tác vụ nhận "
                     "ra cả hai đường: bảng kết quả thua ngay sau trận, và dấu "
                     "thua còn lại trên thẻ khi về danh sách."),
-    Field("", NOTE, "\"Hết vé thì đánh kết giới hội\": hết vé cá nhân thì tác "
+    Field("", NOTE, "\"Hết vé thì phá kết giới hội\": hết vé cá nhân thì tác "
                     "vụ bấm sang tab Guild và đánh tiếp ở đó, hết lượt hội mới "
                     "dừng. Không vào được tab Guild (chưa có hội) thì dừng như "
                     "thường."),
@@ -562,19 +562,19 @@ EXPLORATION_FIELDS = (
     Field("chapter", DROPDOWN, "Chương", CHAPTER_OPTIONS, CHAPTER_OPTIONS[-1]),
     Field("raid_relay", TOGGLE, "Đủ 30/30 vé thì đi phá kết giới",
           default=False),
-    Field("", NOTE, "Tự đi ổ quái trong một chương: thấy ổ quái thì nhấn "
+    Field("", NOTE, "Tự đánh quái trong một chương: thấy quái thì nhấn "
                     "vào (nhấn là vào trận luôn, không qua bảng xếp đội), "
                     "không thấy thì kéo bản đồ ngang đi tìm — kéo mà cảnh "
                     "không nhích thì đã tới rìa, tự đổi chiều. Hiện boss là "
-                    "đánh boss trước, không dọn hết ổ thường, vì hạ boss là "
+                    "đánh boss trước, không dọn hết quái thường, vì hạ boss là "
                     "xong chương. Đánh xong boss "
                     "game trả về màn chọn chương, tác vụ nhấn lại vào chương "
                     "cũ và chạy vòng mới. Độ khó (Normal/Hard) lấy theo cái "
                     "bạn chọn tay lần cuối, tác vụ không đổi. Chương được "
                     "tìm theo số trong danh sách bên phải bản đồ, tự cuộn "
                     "danh sách nếu chưa thấy. Nó không biết lúc nào hết sushi: hết thì nó cứ "
-                    "nhấn mãi một ổ mà ổ không mất, và ghi cảnh báo vào log. "
-                    "Số đếm là số ổ đã vào, không phải số trận thắng."),
+                    "nhấn mãi một con quái mà nó không mất, và ghi cảnh báo vào log. "
+                    "Số đếm là số trận đã vào, không phải số trận thắng."),
     Field("", NOTE, "Bật \"đủ 30/30 vé\": mỗi lần quay về bảng chương, tác vụ "
                     "đọc ô vé phá kết giới ở thanh trên. Đúng 30/30 thì nó "
                     "chuyển sang phá kết giới ngay tại cửa sổ này, đánh tới khi "
@@ -662,7 +662,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         id="realm_raid",
         name="Phá Kết Giới",
         kicker="Tác vụ · Realm Raid",
-        summary="Đánh kết giới của người chơi khác theo vị trí target đã chọn, "
+        summary="Phá kết giới của người chơi khác theo vị trí target đã chọn, "
                 "tự dừng khi hết vé.",
         # No progress_label: see the worker protocol above for why this loop
         # reports no battle count.
@@ -696,9 +696,9 @@ TASKS: Tuple[TaskSpec, ...] = (
         id="exploration",
         name="Thám hiểm chương",
         kicker="Tác vụ · Exploration",
-        summary="Đánh ổ quái trong một chương, hiện boss thì đánh boss ngay. "
-                "Không thấy ổ thì kéo bản đồ đi tìm. Xong thì vào lại chương.",
-        progress_label="ổ đã đánh",
+        summary="Đánh quái trong một chương, hiện boss thì đánh boss ngay. "
+                "Không thấy quái thì kéo bản đồ đi tìm. Xong thì vào lại chương.",
+        progress_label="trận đã đánh",
         fields=EXPLORATION_FIELDS,
         build=build_exploration,
         video="https://youtu.be/2VhzkAez3JE",

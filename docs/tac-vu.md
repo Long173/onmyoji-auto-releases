@@ -41,7 +41,7 @@ sáng ~150, ngưỡng `ATTACK_GREY_SATURATION = 80`) và không bấm nút xám 
 thẻ, chờ 5s rồi xem lại. Xám liền hơn 10 phút thì bấm thử một lần cho game tự
 trả lời, phòng khi đọc nhầm màu.
 
-"Hết vé thì đánh kết giới hội": khi bảng cá nhân được xác nhận hết vé (game báo
+"Hết vé thì phá kết giới hội": khi bảng cá nhân được xác nhận hết vé (game báo
 không đủ vé, hoặc 3 lần bấm thử không vào trận) bot bấm tab Guild
 (`geometry.GUILD_TAB_POINT`) thay vì dừng. Danh sách thẻ đã gạch và lệnh refresh
 đang chờ đều bỏ, vì chúng thuộc bảng cũ. Bấm `GUILD_SWITCH_ATTEMPTS = 3` lần mà
