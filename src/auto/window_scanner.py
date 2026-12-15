@@ -40,6 +40,10 @@ EXCLUDED_CLASSES = frozenset({
     "Progman", "WorkerW",   # desktop
     "Shell_TrayWnd",        # taskbar
     "ApplicationFrameWindow",  # UWP shells
+    # Terminals: one open in the project folder is titled after it, and was
+    # picked up as a game window showing a live preview of the console.
+    "CASCADIA_HOSTING_WINDOW_CLASS",  # Windows Terminal
+    "ConsoleWindowClass",             # classic console
 })
 EXCLUDED_CLASS_PREFIXES = (
     "Qt",                   # this app, and any other Qt tool
@@ -175,6 +179,18 @@ def is_excluded_class(class_name: str) -> bool:
     )
 
 
+def is_excluded_title(title: str) -> bool:
+    """True for this app's own titles, even behind a marker such as "◑ ".
+
+    Some programs put a spinner or an unsaved-changes dot in front of a
+    title; "◑ Onmyoji Tool" slipped past a plain prefix test.
+    """
+    start = 0
+    while start < len(title) and not title[start].isalnum():
+        start += 1
+    return title[start:].startswith(EXCLUDED_TITLE_PREFIXES)
+
+
 def scan(patterns: Sequence[str] = DEFAULT_PATTERNS) -> List[GameWindow]:
     """Every visible top-level window whose title matches one of ``patterns``.
 
@@ -194,7 +210,7 @@ def scan(patterns: Sequence[str] = DEFAULT_PATTERNS) -> List[GameWindow]:
         folded = title.casefold()
         if not any(needle in folded for needle in needles):
             return True
-        if title.startswith(EXCLUDED_TITLE_PREFIXES):
+        if is_excluded_title(title):
             return True
         # Our own windows match every pattern; so does anything Qt-based when
         # this app is launched as a separate process.

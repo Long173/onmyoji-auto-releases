@@ -189,7 +189,10 @@ def test_an_unanswerable_handle_is_not_called_minimised(monkeypatch):
 @pytest.mark.parametrize(
     "class_name",
     ["CabinetWClass", "ExploreWClass", "Qt5152QWindowIcon", "Chrome_WidgetWin_1",
-     "Progman", "ApplicationFrameWindow"],
+     "Progman", "ApplicationFrameWindow",
+     # A terminal open in the project folder is titled after it, and showed up
+     # as a game window with a live preview of the console.
+     "CASCADIA_HOSTING_WINDOW_CLASS", "ConsoleWindowClass"],
 )
 def test_non_game_window_classes_are_excluded(class_name):
     from auto.window_scanner import is_excluded_class
@@ -221,9 +224,18 @@ def test_the_apps_own_windows_are_never_taken_for_the_game(title):
 
 
 def test_the_real_game_title_is_not_excluded():
-    from auto.window_scanner import EXCLUDED_TITLE_PREFIXES
+    from auto.window_scanner import EXCLUDED_TITLE_PREFIXES, is_excluded_title
 
     assert not "陰陽師Onmyoji".startswith(EXCLUDED_TITLE_PREFIXES)
+    assert not is_excluded_title("陰陽師Onmyoji")
+
+
+@pytest.mark.parametrize("title", ["◑ Onmyoji Tool", "● Onmyoji Tool", "* Onmyoji Wiki"])
+def test_a_marker_in_front_of_an_excluded_title_does_not_hide_it(title):
+    """Seen live: "◑ Onmyoji Tool", a terminal whose title carries a spinner."""
+    from auto.window_scanner import is_excluded_title
+
+    assert is_excluded_title(title)
 
 
 # ── a minimised game window still has to be findable ────────────────────────

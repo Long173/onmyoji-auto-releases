@@ -99,11 +99,15 @@ class GameSession:
     def select(self, task_id: str) -> None:
         """Choose the task this window will run. Ignores an unknown id.
 
+        ``""`` takes the window off every task (the ✕ on its card): it is then
+        on no page's cards, offered for assigning on all of them, and cannot be
+        started until it is given one.
+
         Allowed while a worker runs: the running task is tracked separately, so
         changing the selection sets up what the next Bắt đầu will do without
         disturbing what is happening now.
         """
-        if task_id in tasks.BY_ID:
+        if task_id in tasks.BY_ID or task_id == "":
             self.selected = task_id
 
     # ── per-window settings ─────────────────────────────────────────────────

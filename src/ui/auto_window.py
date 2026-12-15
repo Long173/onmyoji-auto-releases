@@ -302,7 +302,10 @@ class AutoWindow(FramelessWindow):
         first task from it — see :func:`tasks.clean_task`. A user who set their
         windows up under that version keeps their choice.
         """
-        return tasks.clean_task(self._settings.value("queues/" + title))
+        stored = self._settings.value("queues/" + title)
+        if stored == "":
+            return ""          # taken off every task with the ✕ on its card
+        return tasks.clean_task(stored)
 
     def _remember_task(self, session: GameSession) -> None:
         self._settings.setValue("queues/" + session.title, session.selected)
@@ -401,6 +404,7 @@ class AutoWindow(FramelessWindow):
         view.recordRequested.connect(self._on_record)
         view.revealRequested.connect(self._on_reveal)
         view.selectRequested.connect(self._on_select)
+        view.removeRequested.connect(self._on_unassign)
         view.optionChanged.connect(self._on_option_changed)
         view.windowOptionChanged.connect(self._on_window_option_changed)
         self._views[task_id] = view
@@ -588,7 +592,7 @@ class AutoWindow(FramelessWindow):
         sessions = self._manager.scan()
         for session in sessions:
             remembered = self._remembered_task(session.title)
-            if remembered and not session.is_running:
+            if remembered is not None and not session.is_running:
                 session.select(remembered)
             session.load_options(self._remembered_options(session.title))
         self._rebuild()
@@ -961,23 +965,44 @@ class AutoWindow(FramelessWindow):
         self._remember(hwnd)
         self._rebuild()
 
+    def _on_unassign(self, hwnd: int) -> None:
+        """Take a window off its task: the ✕ on its card."""
+        session = self._manager.get(hwnd)
+        if session is None:
+            return
+        if session.is_running:
+            running = session.task
+            consequence = "Gỡ khỏi %s sẽ dừng auto đang chạy trên cửa sổ này." % (
+                running.name if running else "tác vụ này")
+            if not self._confirm_stop(session, consequence):
+                return
+            logger.info("Stopping 0x%08x to take it off its task", hwnd)
+            self._manager.stop(hwnd)
+        self._manager.select(hwnd, "")
+        self._remember(hwnd)
+        self._rebuild()
+
     def _confirm_switch(self, session, spec: tasks.TaskSpec) -> bool:
         """Ask before stopping a run to move its window. True means go ahead."""
+        return self._confirm_stop(
+            session, "Chuyển sang %s sẽ dừng auto đang chạy trên cửa sổ này." % spec.name
+        )
+
+    def _confirm_stop(self, session, consequence: str) -> bool:
+        """Ask before stopping a window's run to change its task."""
         running = session.task
         box = QtWidgets.QMessageBox(self)
-        box.setWindowTitle("Chuyển tác vụ")
+        box.setWindowTitle("Dừng auto đang chạy")
         box.setIcon(QtWidgets.QMessageBox.Warning)
         box.setText("“%s” đang chạy %s." % (
             session.title, running.name if running else "một tác vụ khác"))
-        box.setInformativeText(
-            "Chuyển sang %s sẽ dừng auto đang chạy trên cửa sổ này." % spec.name
-        )
-        switch = box.addButton("Dừng và chuyển", QtWidgets.QMessageBox.AcceptRole)
+        box.setInformativeText(consequence)
+        go = box.addButton("Dừng và tiếp tục", QtWidgets.QMessageBox.AcceptRole)
         keep = box.addButton("Để nguyên", QtWidgets.QMessageBox.RejectRole)
         # The harmless answer is the default: a stray Enter must not end a run.
         box.setDefaultButton(keep)
         box.exec_()
-        return box.clickedButton() is switch
+        return box.clickedButton() is go
 
     def _remember(self, hwnd: int) -> None:
         session = self._manager.get(hwnd)

@@ -389,6 +389,79 @@ def test_the_question_names_both_tasks_and_enter_keeps_the_run(dashboard, monkey
     assert "陰陽師Onmyoji" in shown["text"]
 
 
+# ── unassigning ─────────────────────────────────────────────────────────────
+#
+# Asked for: a window that can be assigned from the page can be taken off it
+# too, with a ✕ on its card. It then belongs to no task — on no page's cards,
+# and offered under "Gán thêm cửa sổ" on every page.
+
+
+def test_the_cross_takes_an_idle_window_off_the_page(dashboard):
+    dashboard._show_page(RAID)
+    view = dashboard._views[RAID]
+    assert 101 in view._cards
+
+    view._cards[101]._remove.click()
+
+    session = dashboard._manager.get(101)
+    assert 101 not in view._cards
+    assert not session.task_id
+    assert dashboard._manager.get(101) in view._others
+
+
+def test_an_unassigned_window_is_offered_on_every_page(dashboard):
+    dashboard._on_unassign(101)
+
+    for task_id in (RAID, BEANS):
+        dashboard._show_page(task_id)
+        view = dashboard._views[task_id]
+        assert 101 not in view._cards
+        assert 101 in [s.hwnd for s in view._others]
+
+
+def test_an_unassigned_window_cannot_be_started(dashboard):
+    dashboard._on_unassign(101)
+
+    dashboard._manager.start_all()
+
+    assert not dashboard._manager.get(101).is_running
+
+
+def test_removing_a_running_window_asks_and_stops_it(dashboard):
+    dashboard._on_select(101, RAID)
+    dashboard._on_start(101)
+    asked = []
+    dashboard._confirm_stop = lambda session, consequence: asked.append(consequence) or True
+
+    dashboard._on_unassign(101)
+
+    session = dashboard._manager.get(101)
+    assert len(asked) == 1 and tasks.get(RAID).name in asked[0]
+    assert not session.is_running
+    assert not session.task_id
+
+
+def test_refusing_to_remove_a_running_window_leaves_it(dashboard):
+    dashboard._on_select(101, RAID)
+    dashboard._on_start(101)
+    dashboard._confirm_stop = lambda session, consequence: False
+
+    dashboard._on_unassign(101)
+
+    session = dashboard._manager.get(101)
+    assert session.is_running
+    assert session.selected == RAID
+
+
+def test_an_unassigned_window_stays_unassigned_after_a_rescan(dashboard, relaunched):
+    dashboard._on_unassign(101)
+    assert relaunched()._remembered_task("陰陽師Onmyoji") == ""
+
+    dashboard._on_scan()
+
+    assert not dashboard._manager.get(101).task_id
+
+
 def test_an_idle_window_moves_without_a_question(dashboard):
     asked = []
     dashboard._confirm_switch = lambda session, spec: asked.append(spec) or True

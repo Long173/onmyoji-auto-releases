@@ -132,6 +132,7 @@ class TaskWindowCard(Card):
     captureRequested = QtCore.pyqtSignal(int)
     recordRequested = QtCore.pyqtSignal(int)
     revealRequested = QtCore.pyqtSignal(int)
+    removeRequested = QtCore.pyqtSignal(int)
     optionChanged = QtCore.pyqtSignal(int, str, object)   # hwnd, key, value
 
     def __init__(self, session: GameSession, spec: tasks.TaskSpec,
@@ -169,6 +170,8 @@ class TaskWindowCard(Card):
 
         top.addLayout(identity, 1)
         top.addWidget(status_host)
+        self._remove = self._build_remove_button()
+        top.addWidget(self._remove, 0, QtCore.Qt.AlignTop)
         block.addLayout(top)
 
         # Why the last run ended, when it ended by itself or failed. The status
@@ -221,9 +224,6 @@ class TaskWindowCard(Card):
                                              padding="10px 0")
         self._toggle.clicked.connect(self._on_toggle)
         self._running = False
-        # No "remove" button. A window always has exactly one task, so taking
-        # this one away would leave nothing to put in its place — switching is
-        # done by choosing another task, not by unassigning this one.
         # Never disabled: a screenshot is worth taking whether or not the task
         # is running, and the moment somebody wants one is usually the moment
         # something looks wrong.
@@ -247,6 +247,30 @@ class TaskWindowCard(Card):
         block.addLayout(actions)
 
         self.setLayout(block)
+
+    def _build_remove_button(self) -> QtWidgets.QPushButton:
+        """The ✕ in the card's corner: takes the window off this task.
+
+        Quiet until hovered, then the danger tone — it ends the window's part
+        in this task, and asks first if that means stopping a run.
+        """
+        button = QtWidgets.QPushButton("✕")
+        button.setFont(theme.body(12))
+        button.setCursor(QtCore.Qt.PointingHandCursor)
+        button.setFixedSize(theme.px(24), theme.px(24))
+        button.setToolTip("Gỡ cửa sổ này khỏi tác vụ %s" % self._spec.name)
+        button.setStyleSheet(
+            f"""
+            QPushButton {{ background: transparent; color: {theme.TEXT_FAINT};
+                           border: 1px solid transparent;
+                           border-radius: {theme.RADIUS}px; padding: 0; }}
+            QPushButton:hover {{ color: {theme.DANGER};
+                                 border-color: {theme.DANGER_BORDER};
+                                 background: {theme.DANGER_WASH}; }}
+            """
+        )
+        button.clicked.connect(lambda: self.removeRequested.emit(self.hwnd))
+        return button
 
     def _on_toggle(self) -> None:
         """Start or stop, whichever the button currently stands for.
@@ -433,6 +457,7 @@ class TaskView(QtWidgets.QWidget):
     recordRequested = QtCore.pyqtSignal(int)
     revealRequested = QtCore.pyqtSignal(int)
     selectRequested = QtCore.pyqtSignal(int, str)      # hwnd, task id
+    removeRequested = QtCore.pyqtSignal(int)
     optionChanged = QtCore.pyqtSignal(str, str, object)         # task id, key, value
     windowOptionChanged = QtCore.pyqtSignal(int, str, object)   # hwnd, key, value
 
@@ -568,6 +593,7 @@ class TaskView(QtWidgets.QWidget):
             card.captureRequested.connect(self.captureRequested)
             card.recordRequested.connect(self.recordRequested)
             card.revealRequested.connect(self.revealRequested)
+            card.removeRequested.connect(self.removeRequested)
             card.optionChanged.connect(self.windowOptionChanged)
             self._cards[session.hwnd] = card
 
