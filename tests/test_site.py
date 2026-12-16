@@ -339,6 +339,13 @@ def test_the_readme_links_to_the_site():
         assert "](%stac-vu/%s.html)" % (build_site.site_url(), CONTENT[spec.id]["slug"]) in readme
 
 
+def test_the_home_page_keeps_its_search_console_tag(site):
+    # Google re-checks it: without the tag the site's owner loses access to
+    # its Search Console property.
+    out, _ = site
+    assert meta(head_of(out / "index.html"), "google-site-verification")
+
+
 def test_pages_jekyll_is_switched_off(site):
     out, _ = site
     assert (out / ".nojekyll").exists()
