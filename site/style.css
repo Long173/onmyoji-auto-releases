@@ -23,7 +23,8 @@
   --text-muted: #96908a;
   --text-nav: #9a948c;
   --text-dim: #8b857e;
-  --text-label: #7d7770;
+  /* The app's #7d7770 reads at under 4.5:1 here, too faint for 12px text. */
+  --text-label: #8b857e;
   --accent: #c9a15c;
   --accent-hover: #dcb877;
   --accent-wash: rgba(201, 161, 92, 0.12);
@@ -250,6 +251,7 @@ code { font-family: var(--mono); }
 .common .grid { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; font-size: 15px; color: var(--text-muted); }
 .common b { font-weight: 400; color: var(--text); }
 .common .hint { margin-top: 20px; }
+.common .hint a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 
 .pager { margin-top: 56px; display: flex; flex-wrap: wrap; gap: 16px; }
 .pager a { flex: 1 1 260px; border: 1px solid var(--border); border-radius: 6px; padding: 18px 22px; transition: border-color .2s var(--ease); }

@@ -560,6 +560,25 @@ def test_an_idle_card_shows_nothing_moving():
     assert build_site.mock_count(tasks.get("beans"), False, "") == ""
 
 
+def contrast(one, other):
+    """WCAG's contrast ratio between two #rrggbb colours."""
+    def luminance(colour):
+        parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [p / 12.92 if p <= 0.03928 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    light, dark = sorted((luminance(one), luminance(other)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def test_small_text_stands_out_from_every_ground():
+    css = (build_site.SITE / "style.css").read_text(encoding="utf-8")
+    colour = dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6});", css))
+    for text in ("text-label", "text-dim", "text-muted", "text-nav", "accent"):
+        for ground in ("page", "chrome", "inset", "card"):
+            ratio = contrast(colour[text], colour[ground])
+            assert ratio >= 4.5, "%s on %s is %.2f:1" % (text, ground, ratio)
+
+
 def test_every_animation_stops_for_reduced_motion():
     css = (build_site.SITE / "style.css").read_text(encoding="utf-8")
     block = css.split("prefers-reduced-motion: reduce", 1)[1].split("}", 2)
