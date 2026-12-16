@@ -436,6 +436,28 @@ def task_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
                 menu=task_menu(specs, content, "../", spec.id))
 
 
+# ── for crawlers ────────────────────────────────────────────────────────────
+
+def sitemap(paths: Sequence[str]) -> str:
+    """sitemap.xml over the given site-relative addresses ("" is the home page).
+
+    No <lastmod>: the build does not know when a page's words last changed,
+    and a date that moves on every build teaches a crawler to ignore it.
+    """
+    urls = "".join("  <url><loc>%s</loc></url>\n" % e(site_url() + path)
+                   for path in paths)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            "%s</urlset>\n" % urls)
+
+
+def robots() -> str:
+    """Crawlers read robots.txt only at the root of a host, and this site is a
+    folder of long173.github.io — so this copy informs people and tools, while
+    the sitemap itself is handed to Search Console by hand (see docs)."""
+    return "User-agent: *\nAllow: /\n\nSitemap: %ssitemap.xml\n" % site_url()
+
+
 # ── assets and the build ────────────────────────────────────────────────────
 
 def subset_fonts(out: Path) -> None:
@@ -513,6 +535,9 @@ def build(out: Path = DEFAULT_OUT, *, fonts: bool = True) -> List[Path]:
         target.write_text(task_page(specs, content, i, version), encoding="utf-8")
         written.append(target)
 
+    addresses = [""] + [page.relative_to(out).as_posix() for page in written[1:]]
+    (out / "sitemap.xml").write_text(sitemap(addresses), encoding="utf-8")
+    (out / "robots.txt").write_text(robots(), encoding="utf-8")
     shutil.copyfile(SITE / "style.css", out / "style.css")
     shutil.copyfile(ICON, out / "icon.png")
     # GitHub Pages runs Jekyll over a published folder unless told not to.

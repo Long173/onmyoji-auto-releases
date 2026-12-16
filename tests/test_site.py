@@ -295,6 +295,26 @@ def test_structured_data_cannot_close_its_own_element():
     assert block.count("</script>") == 1 and block.rstrip().endswith("</script>")
 
 
+def test_the_sitemap_lists_every_page_by_its_canonical_address(site):
+    from xml.etree import ElementTree
+
+    out, pages = site
+    root = ElementTree.parse(out / "sitemap.xml").getroot()
+    space = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    listed = [loc.text for loc in root.iter(space + "loc")]
+    canonical = [re.search(r'<link rel="canonical" href="([^"]+)"', head_of(page)).group(1)
+                 for page in pages]
+    assert root.tag == space + "urlset"
+    assert listed == canonical
+
+
+def test_robots_points_at_the_sitemap(site):
+    out, _ = site
+    lines = (out / "robots.txt").read_text(encoding="utf-8").splitlines()
+    assert "Sitemap: %ssitemap.xml" % build_site.site_url() in lines
+    assert "User-agent: *" in lines and not any(l.startswith("Disallow") for l in lines)
+
+
 def test_pages_jekyll_is_switched_off(site):
     out, _ = site
     assert (out / ".nojekyll").exists()

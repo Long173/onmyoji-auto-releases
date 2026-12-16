@@ -288,6 +288,12 @@ trên trang, hoặc Release đỏ ở bước sau khi đã phát hành, thì ch�
 
 Một lần duy nhất: Settings → Pages → Source chọn **GitHub Actions**.
 
+Cho Google: script dựng cả `sitemap.xml` và `robots.txt`. Bot chỉ đọc
+`robots.txt` ở gốc tên miền (`long173.github.io/robots.txt`), không đọc bản nằm
+trong thư mục con này, nên sitemap phải tự gửi một lần trong Google Search
+Console: thêm property dạng *URL prefix* với địa chỉ trang ở trên, xác minh, rồi
+vào Sitemaps nhập `sitemap.xml`.
+
 Ảnh ở đầu trang là hình vẽ Trung tâm tác vụ bằng HTML, không phải ảnh chụp: ảnh
 chụp thật mang theo cửa sổ game, và cùng với nó là tài khoản của ai đó.
 
