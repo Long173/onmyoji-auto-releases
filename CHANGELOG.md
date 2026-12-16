@@ -4,6 +4,14 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.40
+
+- Tác vụ mới **Địa vực (Area Boss)**: đánh lần lượt boss trong mục Add, thua thì
+  đánh lại, hạ đủ 3 con thì dừng. Mỗi cửa sổ chọn Normal hoặc Ultra riêng.
+- Hai cửa sổ game trùng tên không còn bị lẫn tác vụ khi bấm "Quét cửa sổ".
+
+---
+
 ## 3.39
 
 - Quét thấy giả lập MuMuPlayer bản mới (kể cả cài ở ổ khác C:).
