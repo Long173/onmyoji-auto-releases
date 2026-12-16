@@ -1,28 +1,28 @@
-﻿# Onmyoji Tool
+﻿# Onmyoji Tool — Onmyoji auto miễn phí cho PC (Windows)
 
 [![Test](https://github.com/Long173/onmyoji-auto-releases/actions/workflows/test.yml/badge.svg)](https://github.com/Long173/onmyoji-auto-releases/actions/workflows/test.yml)
 
-**Auto miễn phí cho Onmyoji PC. Game tự cày, bạn cứ làm việc của bạn.**
+**Onmyoji Tool** là tool auto Onmyoji (Âm Dương Sư) miễn phí, mã nguồn công khai, chạy trên Windows 10/11 với game bản Steam lẫn giả lập Android. Game tự cày, bạn cứ làm việc của bạn.
 
 🌐 **[Trang giới thiệu + video hướng dẫn](https://long173.github.io/onmyoji-auto-releases/)** · ⬇️ **[Tải bản mới nhất](https://github.com/Long173/onmyoji-auto-releases/releases/latest)**
 
-## Tool làm được gì
+## Tính năng
 
 | Tác vụ | Tool tự làm |
 | --- | --- |
-| **Phá Kết Giới** | Phá kết giới theo target đã chọn, hết vé thì dừng |
-| **Ném đậu** | Vào Demon Parade, rải đậu cả vòng, hết vé thì dừng |
-| **Thám hiểm chương** | Đánh quái, thấy boss thì đánh boss, xong vào lại chương |
-| **Phụ bản ngự hồn** | Chạy phòng co-op, tự bấm Bắt đầu và qua màn kết thúc |
-| **Đấu PvP** | Tự vào trận, auto đánh tới khi đạt điểm mục tiêu |
-| **Event** | Tự bấm lặp lại để đánh event |
+| **[Phá Kết Giới](https://long173.github.io/onmyoji-auto-releases/tac-vu/pha-ket-gioi.html)** | Phá kết giới theo target đã chọn, hết vé thì dừng |
+| **[Ném đậu](https://long173.github.io/onmyoji-auto-releases/tac-vu/nem-dau.html)** | Vào Demon Parade, rải đậu cả vòng, hết vé thì dừng |
+| **[Thám hiểm chương](https://long173.github.io/onmyoji-auto-releases/tac-vu/tham-hiem.html)** | Đánh quái, thấy boss thì đánh boss, xong vào lại chương |
+| **[Phụ bản ngự hồn](https://long173.github.io/onmyoji-auto-releases/tac-vu/ngu-hon.html)** | Chạy phòng co-op, tự bấm Bắt đầu và qua màn kết thúc |
+| **[Đấu PvP](https://long173.github.io/onmyoji-auto-releases/tac-vu/dau-pvp.html)** | Tự vào trận, auto đánh tới khi đạt điểm mục tiêu |
+| **[Event](https://long173.github.io/onmyoji-auto-releases/tac-vu/event.html)** | Tự bấm lặp lại để đánh event |
 
 - **Chạy nền:** không chiếm chuột, không cần để game ở trước, thu nhỏ vẫn chạy.
 - **Nhiều cửa sổ cùng lúc:** mỗi cửa sổ game một việc.
 - **Tự trả lời lời mời Truy nã** (chấp nhận hoặc từ chối) để auto không bị kẹt.
 - **Steam và giả lập:** BlueStacks, MuMu, LDPlayer, Nox, MEmu.
 
-## Dùng thế nào
+## Tải và dùng thế nào
 
 1. Tải file `.zip` ở [Releases](https://github.com/Long173/onmyoji-auto-releases/releases/latest), giải nén.
 2. Chạy `Onmyoji Tool.exe` **ngay trong thư mục đó**. Không cần cài gì.
@@ -59,6 +59,7 @@ Cần Python 3.10+ trên Windows.
 pip install -r requirements.txt
 python src/app.py              # thêm -v để ghi log từng cú click
 python -m pytest tests -q      # không cần game, không cần mạng
+pip install fonttools brotli   # chỉ cần khi dựng trang giới thiệu
 python tools/build_site.py     # dựng trang giới thiệu vào build/site/
 ```
 

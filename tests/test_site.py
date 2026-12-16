@@ -335,6 +335,8 @@ def test_the_home_page_names_each_task_as_a_link():
 def test_the_readme_links_to_the_site():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "](%s)" % build_site.site_url() in readme
+    for spec in SPECS:
+        assert "](%stac-vu/%s.html)" % (build_site.site_url(), CONTENT[spec.id]["slug"]) in readme
 
 
 def test_pages_jekyll_is_switched_off(site):
