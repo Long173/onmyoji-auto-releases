@@ -12,7 +12,7 @@ only the prose the app has no field for, and ``tests/test_site.py`` fails when
 a task or an option is added without it.
 
 No framework and no dependency beyond fonttools, which the repo already uses
-for the app's own fonts: the templates are ``string.Template`` files and every
+for the app's own fonts, and the brotli it needs to write WOFF2: the templates are ``string.Template`` files and every
 value that goes into them is escaped here.
 """
 from __future__ import annotations
@@ -58,6 +58,15 @@ FONT_UNICODES = (
     "U+0020-007E,U+00A0-00FF,U+0100-024F,U+0300-0323,U+1EA0-1EF9,"
     "U+2000-206F,U+2190-21FF,U+25B6"
 )
+
+FONT_FLAVORS = ("woff2", "woff")
+
+# The fonts the first screen of every page is set in: titles, the brand, the
+# text, the labels. Asked for in the <head>, so the browser does not have to
+# read the stylesheet before it learns about them. The other two are only
+# reached further down, and preloading those would compete with these.
+PRELOADED_FONTS = ("CormorantGaramond-400", "CormorantGaramond-600",
+                   "Lora-400", "IBMPlexMono-400")
 
 ROMAN = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
          "XI", "XII")
@@ -325,6 +334,13 @@ def task_menu(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
         for i, spec in enumerate(specs))
 
 
+def font_preloads(root: str) -> str:
+    return "\n".join(
+        '<link rel="preload" href="%sfonts/%s.woff2" as="font" '
+        'type="font/woff2" crossorigin>' % (root, name)
+        for name in PRELOADED_FONTS)
+
+
 def software_schema(description: str, version: str) -> str:
     """schema.org's description of the app, for search engines.
 
@@ -360,6 +376,7 @@ def page(*, root: str, title: str, description: str, path: str, body: str,
         canonical=site_url() + path, site_url=site_url(), version=e(version),
         tasks_current=' aria-current="page"' if tasks_current else "",
         download=releases_url(), repo=updater.REPO_URL, body=body,
+        font_preloads=font_preloads(root),
         contacts=contacts_block(), structured_data=structured_data,
     )
 
@@ -422,12 +439,16 @@ def task_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
 # ── assets and the build ────────────────────────────────────────────────────
 
 def subset_fonts(out: Path) -> None:
-    """Cut each bundled font down to the page's characters, as WOFF.
+    """Cut each bundled font down to the page's characters, as WOFF2 and WOFF.
 
-    WOFF rather than WOFF2 so the build needs no brotli: every browser that
-    runs the page reads WOFF, and after subsetting the difference is small.
+    WOFF2 is what browsers download. The WOFF beside it keeps its old address
+    working and serves a browser too old for the other.
     """
+    import importlib.util
     import logging
+
+    if importlib.util.find_spec("brotli") is None:
+        raise SystemExit("WOFF2 needs brotli: pip install fonttools brotli")
 
     from fontTools import subset
 
@@ -437,12 +458,13 @@ def subset_fonts(out: Path) -> None:
     target.mkdir(parents=True, exist_ok=True)
     for source in sorted(FONTS.glob("*.ttf")):
         options = subset.Options()
-        options.flavor = "woff"
         font = subset.load_font(str(source), options)
         subsetter = subset.Subsetter(options)
         subsetter.populate(unicodes=subset.parse_unicodes(FONT_UNICODES))
         subsetter.subset(font)
-        subset.save_font(font, str(target / (source.stem + ".woff")), options)
+        for flavor in FONT_FLAVORS:
+            options.flavor = flavor
+            subset.save_font(font, str(target / (source.stem + "." + flavor)), options)
 
 
 def clear(out: Path) -> None:

@@ -312,13 +312,38 @@ def test_every_anchor_link_lands_on_an_id(site):
                 "%s links to #%s, which %s does not have" % (page.name, anchor, landing.name))
 
 
+def fonts_made():
+    """What a build puts in fonts/."""
+    return {"%s.%s" % (p.stem, flavor) for p in build_site.FONTS.glob("*.ttf")
+            for flavor in build_site.FONT_FLAVORS}
+
+
 def test_the_stylesheet_asks_only_for_fonts_the_build_makes():
     css = (build_site.SITE / "style.css").read_text(encoding="utf-8")
-    page = (build_site.TEMPLATES / "page.html").read_text(encoding="utf-8")
     wanted = set(re.findall(r'url\("fonts/([^"]+)"\)', css))
-    wanted |= set(re.findall(r'fonts/([^"]+\.woff)', page))
-    made = {p.stem + ".woff" for p in build_site.FONTS.glob("*.ttf")}
-    assert wanted and wanted <= made, wanted - made
+    wanted |= set(re.findall(r'fonts/([^"]+)"', build_site.font_preloads("")))
+    assert wanted and wanted <= fonts_made(), wanted - fonts_made()
+
+
+def test_every_font_face_swaps_and_offers_woff2_first():
+    css = (build_site.SITE / "style.css").read_text(encoding="utf-8")
+    faces = re.findall(r"@font-face \{[^}]*\}", css)
+    assert faces
+    for face in faces:
+        assert "font-display: swap" in face, face
+        assert re.search(r'src: url\("fonts/([^"]+)\.woff2"\) format\("woff2"\), '
+                         r'url\("fonts/\1\.woff"\) format\("woff"\)', face), face
+
+
+def test_every_page_preloads_the_first_screens_fonts(site):
+    out, pages = site
+    for page in pages:
+        links = re.findall(r'<link rel="preload" href="([^"]+)" as="font" '
+                           r'type="font/woff2" crossorigin>', head_of(page))
+        # Resolved from the page itself: a task page sits one folder down.
+        assert [(page.parent / link).resolve() for link in links] == [
+            (out / "fonts" / (name + ".woff2")).resolve()
+            for name in build_site.PRELOADED_FONTS]
 
 
 def test_the_hotkeys_the_page_names_are_the_apps():
@@ -379,12 +404,26 @@ def test_the_checkout_itself_is_never_emptied():
 
 def test_fonts_are_cut_down_to_the_page(tmp_path):
     pytest.importorskip("fontTools")
+    pytest.importorskip("brotli")
     build_site.subset_fonts(tmp_path)
-    fonts = sorted(p.name for p in (tmp_path / "fonts").iterdir())
-    assert fonts == sorted(p.stem + ".woff" for p in build_site.FONTS.glob("*.ttf"))
-    for name in fonts:
-        source = build_site.FONTS / name.replace(".woff", ".ttf")
-        assert (tmp_path / "fonts" / name).stat().st_size < source.stat().st_size
+    fonts = list((tmp_path / "fonts").iterdir())
+    assert {p.name for p in fonts} == fonts_made()
+    signatures = {".woff2": b"wOF2", ".woff": b"wOFF"}
+    for font in fonts:
+        source = build_site.FONTS / (font.stem + ".ttf")
+        assert font.stat().st_size < source.stat().st_size
+        assert font.read_bytes()[:4] == signatures[font.suffix], font.name
+    for source in build_site.FONTS.glob("*.ttf"):
+        small, large = (tmp_path / "fonts" / (source.stem + ext) for ext in (".woff2", ".woff"))
+        assert small.stat().st_size < large.stat().st_size
+
+
+def test_fonts_without_brotli_stop_the_build(tmp_path, monkeypatch):
+    import importlib.util
+
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
+    with pytest.raises(SystemExit):
+        build_site.subset_fonts(tmp_path)
 
 
 def test_every_page_says_it_runs_on_steam_and_on_emulators(site):

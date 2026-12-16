@@ -266,6 +266,7 @@ Trang ở `https://long173.github.io/onmyoji-auto-releases/` là HTML tĩnh do
 `tools/build_site.py` dựng — không framework, không Node:
 
 ```bash
+pip install fonttools brotli          # cắt font và nén WOFF2
 python tools/build_site.py            # -> build/site/
 cd build/site && python -m http.server 8765   # xem thử ở http://127.0.0.1:8765
 ```

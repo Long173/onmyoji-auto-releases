@@ -65,13 +65,14 @@ jobs:
           cache-dependency-path: requirements.txt
 
       - name: Cài dependencies
-        # fonttools để cắt font chỉ còn những ký tự trang dùng tới. PyQt5 và
-        # opencv trong requirements cũng cần: tests/conftest.py và theme.py
-        # import Qt, tasks.py kéo theo opencv và pywin32.
+        # fonttools để cắt font chỉ còn những ký tự trang dùng tới, brotli để
+        # nén chúng thành WOFF2. PyQt5 và opencv trong requirements cũng cần:
+        # tests/conftest.py và theme.py import Qt, tasks.py kéo theo opencv và
+        # pywin32.
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install fonttools pytest
+          pip install fonttools brotli pytest
 
       - name: Kiểm tra trang khớp với app
         # Tác vụ hay tuỳ chọn mới chưa có câu mô tả trong site/content.toml thì

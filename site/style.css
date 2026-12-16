@@ -2,12 +2,12 @@
    Colours are the app's own Classical theme (src/theme.py), so the page and
    the tool a visitor downloads look like one thing. */
 
-@font-face { font-family: "Cormorant Garamond"; font-weight: 400; font-display: swap; src: url("fonts/CormorantGaramond-400.woff") format("woff"); }
-@font-face { font-family: "Cormorant Garamond"; font-weight: 600; font-display: swap; src: url("fonts/CormorantGaramond-600.woff") format("woff"); }
-@font-face { font-family: "Lora"; font-weight: 400; font-display: swap; src: url("fonts/Lora-400.woff") format("woff"); }
-@font-face { font-family: "Lora"; font-weight: 600; font-display: swap; src: url("fonts/Lora-600.woff") format("woff"); }
-@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("fonts/IBMPlexMono-400.woff") format("woff"); }
-@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url("fonts/IBMPlexMono-500.woff") format("woff"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 400; font-display: swap; src: url("fonts/CormorantGaramond-400.woff2") format("woff2"), url("fonts/CormorantGaramond-400.woff") format("woff"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 600; font-display: swap; src: url("fonts/CormorantGaramond-600.woff2") format("woff2"), url("fonts/CormorantGaramond-600.woff") format("woff"); }
+@font-face { font-family: "Lora"; font-weight: 400; font-display: swap; src: url("fonts/Lora-400.woff2") format("woff2"), url("fonts/Lora-400.woff") format("woff"); }
+@font-face { font-family: "Lora"; font-weight: 600; font-display: swap; src: url("fonts/Lora-600.woff2") format("woff2"), url("fonts/Lora-600.woff") format("woff"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("fonts/IBMPlexMono-400.woff2") format("woff2"), url("fonts/IBMPlexMono-400.woff") format("woff"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url("fonts/IBMPlexMono-500.woff2") format("woff2"), url("fonts/IBMPlexMono-500.woff") format("woff"); }
 
 :root {
   --page: #100f0e;
