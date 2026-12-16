@@ -57,17 +57,13 @@ ${task_cards}
 </div>
 </section>
 
-<section id="an-toan" class="wrap section safety" aria-labelledby="a-title">
-<div>
-<p class="label">An toàn</p>
-<h2 id="a-title" class="h2">Diệt virus báo? Đọc trước khi lo.</h2>
-<p class="copy">Tool tự bấm chuột vào game, chụp màn hình liên tục và tự tải bản mới — đúng những hành vi máy quét tự động hay nghi ngờ. Vài engine máy học sẽ báo nhầm; Windows SmartScreen cảnh báo vì file chưa ký số: bấm <em>More info → Run anyway</em>.</p>
-<p class="copy">Mã nguồn công khai. Mỗi bản phát hành ghi mã SHA-256 của file .zip trong <code>latest-v2.json</code> để bạn tự đối chiếu.</p>
+<section id="hoi-dap" class="wrap section faq" aria-labelledby="q-title">
+<div class="faq-head">
+<p class="label">Hỏi đáp</p>
+<h2 id="q-title" class="h2">Câu hỏi hay gặp</h2>
 </div>
-<div class="terminal">
-<p class="label">PowerShell · trong thư mục chứa file vừa tải</p>
-<code>Get-FileHash .\${zip_name} -Algorithm SHA256</code>
-<p>So với dòng <code>sha256</code> trong <a href="${manifest}">latest-v2.json</a>.</p>
+<div class="faq-list">
+${faq}
 </div>
 </section>
 

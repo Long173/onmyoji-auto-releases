@@ -75,6 +75,9 @@ code { font-family: var(--mono); }
 .label { font-family: var(--mono); font-size: 12px; letter-spacing: .2em; color: var(--text-label); text-transform: uppercase; }
 .label.gold { color: var(--accent); }
 .h2 { font-family: var(--serif-display); font-size: clamp(36px, 4vw, 48px); line-height: 1.1; margin-top: 12px; }
+/* The hero's glow reaches past the edge of a phone; clip, unlike hidden, makes
+   no scroll container, so sticky and the scroll timelines keep working. */
+main { overflow-x: clip; }
 .band { background: var(--chrome); border-top: 1px solid var(--divider); }
 .section { padding-top: var(--section); padding-bottom: var(--section); }
 
@@ -183,16 +186,22 @@ code { font-family: var(--mono); }
 .steps p { margin-top: 8px; font-size: 15px; color: var(--text-muted); }
 .steps code { font-size: 14px; color: var(--text-secondary); }
 
-.safety { display: flex; flex-wrap: wrap; gap: 56px; }
-.safety > div { flex: 1 1 420px; min-width: 0; }
-.safety .copy { margin-top: 20px; color: var(--text-secondary); }
-.safety .copy + .copy { margin-top: 16px; }
-.safety .copy code { font-size: 15px; }
-.terminal { align-self: center; border: 1px solid var(--border); background: var(--inset); border-radius: 6px; padding: 24px; overflow-x: auto; }
-.terminal code { display: block; margin-top: 10px; white-space: pre; font-size: 14px; color: var(--text-body); }
-.terminal p + .label { display: block; margin-top: 22px; }
-.terminal p { margin-top: 10px; font-size: 14px; color: var(--text-muted); }
-.terminal p code { display: inline; margin: 0; white-space: normal; }
+/* Questions: the title stays in view on the left while the list is read. */
+.faq { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 32px 72px; align-items: start; }
+.faq-head { position: sticky; top: 48px; }
+.faq-list { border-bottom: 1px solid var(--divider); }
+.qa { border-top: 1px solid var(--divider); }
+.qa summary { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 20px 0; list-style: none; cursor: pointer; font-size: 19px; line-height: 1.4; color: var(--text); transition: color .2s var(--ease); }
+.qa summary::-webkit-details-marker { display: none; }
+.qa summary::after { content: "+"; flex: 0 0 auto; font-family: var(--mono); font-size: 20px; line-height: 1; color: var(--accent); transition: rotate .25s var(--ease); }
+.qa[open] summary::after { rotate: 45deg; }
+.qa summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.qa p a { text-decoration: underline; text-underline-offset: 3px; }
+.qa summary:hover, .qa[open] summary { color: var(--accent); }
+.qa p { margin: 0; padding: 0 44px 14px 0; font-size: 16px; color: var(--text-secondary); }
+.qa p:last-child { padding-bottom: 24px; }
+.qa code { display: block; padding: 12px 16px; overflow-x: auto; white-space: pre; font-size: 14px; color: var(--text-body); background: var(--inset); border: 1px solid var(--border); border-radius: 6px; }
+@media (max-width: 860px) { .faq { grid-template-columns: minmax(0, 1fr); } .faq-head { position: static; } }
 
 .free { background: var(--card); border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); text-align: center; }
 .free .wrap { padding-top: 72px; padding-bottom: 72px; }
@@ -335,7 +344,7 @@ body::after {
 }
 
 /* A brush stroke under each section title. */
-.section > .h2::after, .safety .h2::after, .pin-head .h2::after {
+.section > .h2::after, .pin-head .h2::after, .faq .h2::after {
   content: ""; display: block; width: 120px; height: 9px; margin-top: 18px; opacity: .85;
   background: linear-gradient(90deg, var(--vermilion), rgba(180, 67, 47, 0));
   border-radius: 0 50% 50% 0 / 0 100% 100% 0;
@@ -425,14 +434,14 @@ body::after {
 @supports (animation-timeline: view()) {
   /* 5 · the brush stroke under a title is drawn as it comes into view */
   @keyframes draw { from { scale: 0 1; opacity: 0; } }
-  .section > .h2::after, .safety .h2::after, .pin-head .h2::after {
+  .section > .h2::after, .pin-head .h2::after, .faq .h2::after {
     transform-origin: left; animation: draw linear both;
     animation-timeline: view(); animation-range: entry 30% cover 40%;
   }
   /* 6 · blocks rise into place as they are scrolled to */
   @keyframes rise-in { from { opacity: 0; translate: 0 28px; } }
-  .feature, .steps li, .safety > div,
-  .loop li, .option, .callout {
+  .feature, .steps li,
+  .loop li, .option, .callout, .qa {
     animation: rise-in linear both;
     animation-timeline: view(); animation-range: entry 0% entry 70%;
   }

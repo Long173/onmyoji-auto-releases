@@ -417,6 +417,44 @@ def test_every_page_preloads_the_first_screens_fonts(site):
             for name in build_site.SITE_FONTS]
 
 
+def test_the_home_page_answers_every_question(site):
+    out, _ = site
+    text = (out / "index.html").read_text(encoding="utf-8")
+    faq = build_site.load_faq()
+    assert faq and text.count('<details class="qa">') == len(faq)
+    for entry in faq:
+        assert "<summary>%s</summary>" % build_site.e(entry["q"]) in text
+
+
+def test_an_answer_quotes_the_setting_by_the_apps_own_label(site):
+    out, _ = site
+    label = next(f.label for f in tasks.APP_FIELDS if f.key == "pause_while_hovering")
+    assert build_site.e(label) in (out / "index.html").read_text(encoding="utf-8")
+
+
+def test_the_file_check_names_this_version_and_the_manifest(site):
+    out, _ = site
+    text = (out / "index.html").read_text(encoding="utf-8")
+    assert r"Get-FileHash .\%s-%s.zip" % (build_site.ASSET_STEM, build_site.app_version()) in text
+    assert 'href="%s"' % build_site.updater.DEFAULT_MANIFEST_URL in text
+
+
+def test_a_problem_is_reported_through_a_contact_that_can_be_clicked(monkeypatch):
+    entry = [{"q": "?", "a": "qua ${contact}."}]
+    url = "https://www.facebook.com/someone"
+    monkeypatch.setattr(build_site.contact, "CONTACTS", (("Code", "1"), ("Facebook", url)))
+    assert 'qua <a href="%s">Facebook</a>.' % url in build_site.faq_block(entry, "9.9")
+    monkeypatch.setattr(build_site.contact, "CONTACTS", (("Code", "1"),))
+    assert "qua liên hệ ở cuối trang." in build_site.faq_block(entry, "9.9")
+
+
+def test_a_question_is_escaped_and_an_unknown_placeholder_stops_the_build():
+    html = build_site.faq_block([{"q": "<b>?", "a": "a & b"}], "9.9")
+    assert "&lt;b&gt;?" in html and "a &amp; b" in html
+    with pytest.raises(KeyError):
+        build_site.faq_block([{"q": "?", "a": "${nothing}"}], "9.9")
+
+
 def test_the_hotkeys_the_page_names_are_the_apps():
     # The page promises F1 pauses and F2 stops every window. They are bound in
     # the main window, not declared anywhere the build could read them from.

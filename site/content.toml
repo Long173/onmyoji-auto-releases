@@ -142,3 +142,36 @@ limits = [
 
 [tasks.duel.options]
 target = "Trước mỗi trận tác vụ đọc điểm dưới bậc ở sảnh; đủ mục tiêu thì dừng."
+
+# ── Hỏi đáp trên trang chính ────────────────────────────────────────────────
+# Filled in by the build: ${hover_setting} is the app's own label for that
+# switch, ${contact} a link to the first contact that has one (src/contact.py),
+# ${hash_command} and ${manifest} the check of a downloaded file. A blank line
+# starts a new paragraph.
+
+[[faq]]
+q = "Vì sao quét trên VirusTotal lại có cảnh báo?"
+a = """
+Đó là báo nhầm. Tool tự bấm chuột, chụp màn hình game, tự tải bản mới và chưa có chữ ký số, nên vài phần mềm diệt virus nghi ngờ. Mã nguồn công khai, ai cũng kiểm tra được.
+
+Muốn chắc file tải về là bản gốc, mở PowerShell trong thư mục chứa file và chạy:
+
+${hash_command}
+
+Kết quả phải giống dòng sha256 trong ${manifest}."""
+
+[[faq]]
+q = "Windows chặn, không cho mở tool?"
+a = "Do file chưa có chữ ký số. Bấm “More info” rồi “Run anyway” là mở được."
+
+[[faq]]
+q = "Vì sao auto không hoạt động?"
+a = "Thường là do chuột đang nằm trên cửa sổ game, đưa chuột ra ngoài là tool bấm tiếp. Muốn tool bấm cả lúc đó thì tắt “${hover_setting}” trong Cài đặt. Vẫn không được thì có thể là lỗi, nhắn mình qua ${contact}."
+
+[[faq]]
+q = "Sao quét cửa sổ không thấy giả lập?"
+a = "Vào cài đặt của giả lập, bật ADB rồi quét lại. Trên BlueStacks: Cài đặt → Nâng cao → Android Debug Bridge."
+
+[[faq]]
+q = "Dùng auto có rủi ro gì không?"
+a = "Có. Dùng auto thì tài khoản có thể bị game phạt, không tool nào đảm bảo an toàn tuyệt đối. Tool này chỉ nhìn màn hình và bấm như người chơi, không sửa file hay đọc bộ nhớ game."

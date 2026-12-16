@@ -102,6 +102,11 @@ def load_content(path: Path = CONTENT) -> Dict[str, Dict[str, Any]]:
         return tomllib.load(handle)["tasks"]
 
 
+def load_faq(path: Path = CONTENT) -> List[Dict[str, str]]:
+    with path.open("rb") as handle:
+        return tomllib.load(handle)["faq"]
+
+
 def site_url() -> str:
     return "https://%s.github.io/%s/" % (updater.GITHUB_OWNER.lower(),
                                          updater.GITHUB_REPO)
@@ -220,12 +225,17 @@ def mock_cards() -> str:
     return "\n".join(cards)
 
 
+def app_field(key: str) -> tasks.Field:
+    """One of the app-wide settings, by its key."""
+    for field in tasks.APP_FIELDS:
+        if field.key == key:
+            return field
+    raise SystemExit("tasks.APP_FIELDS has no %s setting" % key)
+
+
 def invite_field() -> tasks.Field:
     """The app-wide answer to a co-op Wanted Quest invite."""
-    for field in tasks.APP_FIELDS:
-        if field.key == "wanted_invite":
-            return field
-    raise SystemExit("tasks.APP_FIELDS has no wanted_invite setting")
+    return app_field("wanted_invite")
 
 
 def invite_answers() -> str:
@@ -233,6 +243,31 @@ def invite_answers() -> str:
     field = invite_field()
     others = [o for o in field.options if o != field.default]
     return " hoặc ".join([str(field.default)] + [str(o) for o in others])
+
+
+def faq_block(faq: Sequence[Dict[str, str]], version: str) -> str:
+    """Questions that open on a click, with no script: <details> does it."""
+    values = {
+        "hover_setting": e(app_field("pause_while_hovering").label),
+        "contact": contact_link(),
+        "hash_command": "<code>Get-FileHash .\\%s-%s.zip -Algorithm SHA256</code>"
+                        % (ASSET_STEM, e(version)),
+        "manifest": '<a href="%s">latest-v2.json</a>' % e(updater.DEFAULT_MANIFEST_URL),
+    }
+    return "\n".join(
+        '<details class="qa"><summary>%s</summary>%s</details>'
+        % (e(entry["q"]), "".join(
+            "<p>%s</p>" % Template(e(part)).substitute(values)
+            for part in entry["a"].strip().split("\n\n")))
+        for entry in faq)
+
+
+def contact_link() -> str:
+    """Where to report a problem: the first contact that can be clicked."""
+    for name, value in contact.rows():
+        if contact.is_link(value):
+            return '<a href="%s">%s</a>' % (e(value), e(name))
+    return "liên hệ ở cuối trang"
 
 
 def contacts_block() -> str:
@@ -399,11 +434,9 @@ def index_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
         version=e(version), download=releases_url(), repo=updater.REPO_URL,
         task_links=task_links(specs, content), task_count=count_word(len(specs)),
         task_cards=task_cards(specs, content), mock_cards=mock_cards(),
-        zip_name=e("%s-%s.zip" % (ASSET_STEM, version)),
-        manifest=e(updater.DEFAULT_MANIFEST_URL),
         free_lead=e(lead), free_tail=e(tail),
         licence_note=e(contact.LICENCE_NOTE), licence_name=e(contact.LICENCE_NAME),
-        invite_answers=e(invite_answers()),
+        invite_answers=e(invite_answers()), faq=faq_block(load_faq(), version),
     )
     description = ("Tool auto Onmyoji miễn phí cho PC Windows: %s. "
                    "Chạy nền nhiều cửa sổ." % names)
