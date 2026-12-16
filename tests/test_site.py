@@ -29,7 +29,7 @@ SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 def test_every_task_has_a_page_entry(spec):
     entry = CONTENT.get(spec.id)
     assert entry, "add [tasks.%s] to site/content.toml" % spec.id
-    for key in ("slug", "where", "start"):
+    for key in ("slug", "description", "where", "start"):
         assert str(entry.get(key, "")).strip(), "%s needs a %s" % (spec.id, key)
     assert entry.get("steps"), "%s needs steps" % spec.id
     assert entry.get("limits"), "%s needs limits" % spec.id
@@ -195,6 +195,53 @@ def test_every_task_page_is_on_the_home_page(site):
     home = (out / "index.html").read_text(encoding="utf-8")
     for spec in SPECS:
         assert 'href="tac-vu/%s.html"' % CONTENT[spec.id]["slug"] in home
+
+
+def head_of(page):
+    return page.read_text(encoding="utf-8").split("</head>", 1)[0]
+
+
+def meta(head, name):
+    found = re.findall(r'<meta (?:name|property)="%s" content="([^"]*)">' % re.escape(name), head)
+    assert len(found) == 1, "%s appears %d times" % (name, len(found))
+    return found[0]
+
+
+def test_every_page_has_its_own_title_and_description(site):
+    _, pages = site
+    heads = [head_of(page) for page in pages]
+    titles = [re.search(r"<title>(.*?)</title>", head).group(1) for head in heads]
+    descriptions = [meta(head, "description") for head in heads]
+    assert len(set(titles)) == len(pages) and len(set(descriptions)) == len(pages)
+    for title, description in zip(titles, descriptions):
+        assert "auto" in title.lower() and "onmyoji" in title.lower(), title
+        assert "auto onmyoji" in description.lower(), description
+        # Longer is cut off in a search result, shorter wastes the line.
+        assert 120 <= len(description) <= 160, (len(description), description)
+
+
+def test_every_page_names_its_own_address_and_share_card(site):
+    out, pages = site
+    for page in pages:
+        head = head_of(page)
+        path = page.relative_to(out).as_posix()
+        url = build_site.site_url() + ("" if path == "index.html" else path)
+        assert '<link rel="canonical" href="%s">' % url in head
+        assert meta(head, "og:url") == url
+        for name in ("title", "description", "image"):
+            assert meta(head, "og:" + name) == meta(head, "twitter:" + name)
+        assert meta(head, "twitter:card") == "summary"
+        assert '<html lang="vi">' in head
+
+
+def test_the_share_image_is_the_size_the_page_says(site):
+    from struct import unpack
+
+    out, pages = site
+    width, height = unpack(">II", (out / "icon.png").read_bytes()[16:24])
+    head = head_of(pages[0])
+    assert meta(head, "og:image:width") == str(width)
+    assert meta(head, "og:image:height") == str(height)
 
 
 def test_pages_jekyll_is_switched_off(site):

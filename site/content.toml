@@ -4,7 +4,8 @@
 # option with its default and range — is read straight out of src/tasks.py by
 # tools/build_site.py, so it cannot drift from the app. What lives here is the
 # prose a visitor needs and the app has no field for: which screen to open,
-# what the loop does, what it cannot do, and one line per option.
+# what the loop does, what it cannot do, and one line per option — plus
+# `description`, the ~140 characters a search result shows under the title.
 #
 # tests/test_site.py holds this file to the registry: every task must have an
 # entry here, and every option it declares must have a note — a task or an
@@ -12,6 +13,7 @@
 
 [tasks.realm_raid]
 slug = "pha-ket-gioi"
+description = "Auto Onmyoji Phá Kết Giới (Realm Raid): tự chọn kết giới, tấn công, nhận thưởng, hết vé thì dừng hoặc sang kết giới hội. Miễn phí, chạy nền."
 kanji = "結界突破"
 where = "Màn Phá Kết Giới"
 start = "Mở bảng Phá Kết Giới trong game, gán cửa sổ vào tác vụ này rồi bấm Bắt đầu."
@@ -35,6 +37,7 @@ notify_on_defeat = "Mỗi trận thua hiện một thông báo của Windows, t�
 
 [tasks.beans]
 slug = "nem-dau"
+description = "Auto Onmyoji Ném đậu (Demon Parade): tự vào lượt, chọn quỷ vương, rải đậu suốt vòng, hết vé thì dừng. Tool miễn phí, chạy nền trên Windows."
 kanji = "百鬼夜行"
 where = "Chơi một mình"
 start = "Mở màn Ném đậu (Demon Parade) trong game, gán cửa sổ rồi bấm Bắt đầu."
@@ -56,6 +59,7 @@ unlimited = "Bỏ qua số vòng, chạy tới khi hết vé."
 
 [tasks.event]
 slug = "event"
+description = "Auto Onmyoji Event: tự nhấn lặp lại chỗ bạn chọn để vào trận và qua màn kết thúc, không phụ thuộc chữ trên nút. Miễn phí, chạy nền trên Windows."
 kanji = "祭事"
 where = "Màn event"
 tags = ["Auto Click"]
@@ -78,6 +82,7 @@ extra_steps = "Thêm điểm nếu event cần nhấn chỗ khác nữa: một t
 
 [tasks.exploration]
 slug = "tham-hiem"
+description = "Auto Onmyoji Thám hiểm chương (Exploration): tự tìm quái, gặp boss thì đánh trước, xong vào lại chương. Tool miễn phí, chạy nền trên Windows."
 kanji = "探索"
 where = "Bản đồ thế giới"
 start = "Chọn độ khó Normal/Hard bằng tay một lần trong game (tác vụ giữ nguyên lựa chọn đó), chọn chương ở trang tác vụ rồi bấm Bắt đầu."
@@ -98,6 +103,7 @@ raid_relay = "Mỗi lần về bảng chương, tác vụ đọc ô vé phá k�
 
 [tasks.souls]
 slug = "ngu-hon"
+description = "Auto Onmyoji Phụ bản ngự hồn (Souls): chạy phòng co-op nhiều cửa sổ, tự bấm Bắt đầu và qua màn kết thúc, đủ số trận thì dừng. Miễn phí."
 kanji = "御魂"
 where = "Phòng co-op"
 start = "Lập phòng co-op trong game và gán mọi cửa sổ trong phòng vào tác vụ này. Hết trận đầu, tick “Invite the teammate by default” rồi bấm OK — chỉ cần làm một lần."
@@ -119,6 +125,7 @@ full_party = "Bật thì chủ phòng chỉ bấm Bắt đầu khi cả hai ch�
 
 [tasks.duel]
 slug = "dau-pvp"
+description = "Auto Onmyoji Đấu PvP (Duel): tự ghép trận, bật auto đánh, qua màn kết quả rồi đánh tiếp tới điểm mục tiêu. Miễn phí, chạy nền trên Windows."
 kanji = "闘技"
 where = "Sảnh Đấu"
 start = "Mở sảnh Đấu (Duel) rồi bấm Bắt đầu. Đội hình lấy theo đội đã lưu trong game."

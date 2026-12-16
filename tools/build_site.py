@@ -44,6 +44,9 @@ ICON = ROOT / "assets" / "icon-256.png"
 DEFAULT_OUT = ROOT / "build" / "site"
 TASK_DIR = "tac-vu"
 
+# What people type into a search box, ahead of the app's own name.
+HOME_TITLE = "Onmyoji Auto — Tool auto miễn phí cho Onmyoji PC (Windows)"
+
 # The release asset's name, as tools/publish_release.py writes it.
 ASSET_STEM = "OnmyojiTool"
 
@@ -347,9 +350,9 @@ def index_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
         licence_note=e(contact.LICENCE_NOTE), licence_name=e(contact.LICENCE_NAME),
         invite_answers=e(invite_answers()),
     )
-    return page(root="", title="Onmyoji Tool — auto miễn phí cho Onmyoji PC",
-                description="Auto %s cho Onmyoji PC, chạy nền trên nhiều cửa sổ "
-                            "cùng lúc. Miễn phí." % names,
+    return page(root="", title=HOME_TITLE,
+                description="Tool auto Onmyoji miễn phí cho PC Windows: %s. "
+                            "Chạy nền nhiều cửa sổ." % names,
                 path="", body=body, version=version,
                 menu=task_menu(specs, content, ""))
 
@@ -379,8 +382,8 @@ def task_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
         invite_answers=e(invite_answers()),
         invite_default=e(str(invite_field().default)),
     )
-    return page(root="../", title="%s — Onmyoji Tool" % spec.name,
-                description=spec.summary,
+    return page(root="../", title="Auto %s Onmyoji PC — Onmyoji Tool" % spec.name,
+                description=entry["description"],
                 path="%s/%s.html" % (TASK_DIR, entry["slug"]), body=body,
                 version=version, tasks_current=True,
                 menu=task_menu(specs, content, "../", spec.id))
