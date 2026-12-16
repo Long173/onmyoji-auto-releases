@@ -365,7 +365,7 @@ def test_every_anchor_link_lands_on_an_id(site):
 
 def fonts_made():
     """What a build puts in fonts/."""
-    return {"%s.%s" % (p.stem, flavor) for p in build_site.FONTS.glob("*.ttf")
+    return {"%s.%s" % (name, flavor) for name in build_site.SITE_FONTS
             for flavor in build_site.FONT_FLAVORS}
 
 
@@ -373,7 +373,19 @@ def test_the_stylesheet_asks_only_for_fonts_the_build_makes():
     css = (build_site.SITE / "style.css").read_text(encoding="utf-8")
     wanted = set(re.findall(r'url\("fonts/([^"]+)"\)', css))
     wanted |= set(re.findall(r'fonts/([^"]+)"', build_site.font_preloads("")))
-    assert wanted and wanted <= fonts_made(), wanted - fonts_made()
+    # Equal, not a subset: a font built but never asked for is dead weight.
+    assert wanted == fonts_made(), wanted ^ fonts_made()
+
+
+def test_the_stylesheet_asks_for_no_weight_the_site_does_not_ship():
+    # A weight without its own file is faked by the browser. The Mincho marks
+    # are exempt: they are set in the system's font, not one of the site's.
+    css = (build_site.SITE / "style.css").read_text(encoding="utf-8")
+    rules = css.split(":root {", 1)[1]
+    for rule in re.findall(r"\{[^{}]*\}", rules):
+        if "font-weight: 400" in rule or "font-weight" not in rule or "--mincho" in rule:
+            continue
+        assert "font-weight: 600" in rule and "--serif-display" in rule, rule
 
 
 def test_every_font_face_swaps_and_offers_woff2_first():
@@ -394,7 +406,7 @@ def test_every_page_preloads_the_first_screens_fonts(site):
         # Resolved from the page itself: a task page sits one folder down.
         assert [(page.parent / link).resolve() for link in links] == [
             (out / "fonts" / (name + ".woff2")).resolve()
-            for name in build_site.PRELOADED_FONTS]
+            for name in build_site.SITE_FONTS]
 
 
 def test_the_hotkeys_the_page_names_are_the_apps():
@@ -464,8 +476,8 @@ def test_fonts_are_cut_down_to_the_page(tmp_path):
         source = build_site.FONTS / (font.stem + ".ttf")
         assert font.stat().st_size < source.stat().st_size
         assert font.read_bytes()[:4] == signatures[font.suffix], font.name
-    for source in build_site.FONTS.glob("*.ttf"):
-        small, large = (tmp_path / "fonts" / (source.stem + ext) for ext in (".woff2", ".woff"))
+    for name in build_site.SITE_FONTS:
+        small, large = (tmp_path / "fonts" / (name + ext) for ext in (".woff2", ".woff"))
         assert small.stat().st_size < large.stat().st_size
 
 

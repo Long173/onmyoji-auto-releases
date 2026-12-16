@@ -5,9 +5,7 @@
 @font-face { font-family: "Cormorant Garamond"; font-weight: 400; font-display: swap; src: url("fonts/CormorantGaramond-400.woff2") format("woff2"), url("fonts/CormorantGaramond-400.woff") format("woff"); }
 @font-face { font-family: "Cormorant Garamond"; font-weight: 600; font-display: swap; src: url("fonts/CormorantGaramond-600.woff2") format("woff2"), url("fonts/CormorantGaramond-600.woff") format("woff"); }
 @font-face { font-family: "Lora"; font-weight: 400; font-display: swap; src: url("fonts/Lora-400.woff2") format("woff2"), url("fonts/Lora-400.woff") format("woff"); }
-@font-face { font-family: "Lora"; font-weight: 600; font-display: swap; src: url("fonts/Lora-600.woff2") format("woff2"), url("fonts/Lora-600.woff") format("woff"); }
 @font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("fonts/IBMPlexMono-400.woff2") format("woff2"), url("fonts/IBMPlexMono-400.woff") format("woff"); }
-@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url("fonts/IBMPlexMono-500.woff2") format("woff2"), url("fonts/IBMPlexMono-500.woff") format("woff"); }
 
 :root {
   --page: #100f0e;
@@ -225,7 +223,7 @@ code { font-family: var(--mono); }
 .block { margin-top: 56px; }
 .block h2 { font-family: var(--serif-display); font-size: 38px; line-height: 1.15; }
 .callout { margin-top: 56px; border: 1px solid var(--border); border-left: 3px solid var(--accent); background: var(--card); border-radius: 4px; padding: 22px 26px; }
-.callout h2 { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .18em; color: var(--accent); }
+.callout h2 { font-family: var(--mono); font-size: 12px; letter-spacing: .18em; color: var(--accent); }
 .callout p { margin-top: 6px; }
 
 .loop { list-style: none; margin: 24px 0 0; padding: 0; }
@@ -237,8 +235,8 @@ code { font-family: var(--mono); }
 .option + .option { border-top: 1px solid var(--divider); }
 .option > div { flex: 0 0 250px; min-width: 0; }
 .option .name { color: var(--text); font-size: 16px; }
-.option .value { margin-top: 4px; font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--accent); }
-.option .range { color: var(--text-label); font-weight: 400; }
+.option .value { margin-top: 4px; font-family: var(--mono); font-size: 12px; color: var(--accent); }
+.option .range { color: var(--text-label); }
 .option > p { flex: 1 1 300px; font-size: 15px; color: var(--text-muted); }
 .hint { margin-top: 8px; font-size: 15px; color: var(--text-muted); }
 

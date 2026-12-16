@@ -61,12 +61,12 @@ FONT_UNICODES = (
 
 FONT_FLAVORS = ("woff2", "woff")
 
-# The fonts the first screen of every page is set in: titles, the brand, the
-# text, the labels. Asked for in the <head>, so the browser does not have to
-# read the stylesheet before it learns about them. The other two are only
-# reached further down, and preloading those would compete with these.
-PRELOADED_FONTS = ("CormorantGaramond-400", "CormorantGaramond-600",
-                   "Lora-400", "IBMPlexMono-400")
+# The fonts the site is set in: titles, the brand, the text, the labels. The
+# app bundles more weights than the pages use. The first screen of every page
+# needs all four, so the <head> asks for them and the browser does not have to
+# read the stylesheet before it learns about them.
+SITE_FONTS = ("CormorantGaramond-400", "CormorantGaramond-600",
+              "Lora-400", "IBMPlexMono-400")
 
 ROMAN = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
          "XI", "XII")
@@ -345,7 +345,7 @@ def font_preloads(root: str) -> str:
     return "\n".join(
         '<link rel="preload" href="%sfonts/%s.woff2" as="font" '
         'type="font/woff2" crossorigin>' % (root, name)
-        for name in PRELOADED_FONTS)
+        for name in SITE_FONTS)
 
 
 def software_schema(description: str, version: str) -> str:
@@ -468,7 +468,7 @@ def robots() -> str:
 # ── assets and the build ────────────────────────────────────────────────────
 
 def subset_fonts(out: Path) -> None:
-    """Cut each bundled font down to the page's characters, as WOFF2 and WOFF.
+    """Cut each of the site's fonts down to the page's characters, as WOFF2 and WOFF.
 
     WOFF2 is what browsers download. The WOFF beside it keeps its old address
     working and serves a browser too old for the other.
@@ -485,7 +485,8 @@ def subset_fonts(out: Path) -> None:
     logging.getLogger("fontTools.subset").setLevel(logging.ERROR)
     target = out / "fonts"
     target.mkdir(parents=True, exist_ok=True)
-    for source in sorted(FONTS.glob("*.ttf")):
+    for name in SITE_FONTS:
+        source = FONTS / (name + ".ttf")
         options = subset.Options()
         font = subset.load_font(str(source), options)
         subsetter = subset.Subsetter(options)
