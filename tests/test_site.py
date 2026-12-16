@@ -273,6 +273,28 @@ def test_every_task_card_has_a_heading(site):
         assert "<h3>%s</h3>" % build_site.e(spec.name) in card
 
 
+def test_the_home_page_describes_the_app_to_search_engines(site):
+    import json
+
+    out, pages = site
+    block = re.search(r'<script type="application/ld\+json">(.*?)</script>',
+                      head_of(out / "index.html"), re.DOTALL)
+    data = json.loads(block.group(1))
+    assert data["@type"] == "SoftwareApplication"
+    assert data["applicationCategory"] == "GameApplication"
+    assert "Windows" in data["operatingSystem"]
+    assert data["softwareVersion"] == build_site.app_version()
+    assert data["url"] == build_site.site_url()
+    assert data["offers"]["price"] == "0"
+    # Nobody has rated it, so the page must not say so.
+    assert "aggregateRating" not in data and "review" not in data
+
+
+def test_structured_data_cannot_close_its_own_element():
+    block = build_site.software_schema("a</script><b>", "1")
+    assert block.count("</script>") == 1 and block.rstrip().endswith("</script>")
+
+
 def test_pages_jekyll_is_switched_off(site):
     out, _ = site
     assert (out / ".nojekyll").exists()

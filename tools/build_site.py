@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import re
 import shutil
 import sys
@@ -324,15 +325,42 @@ def task_menu(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
         for i, spec in enumerate(specs))
 
 
+def software_schema(description: str, version: str) -> str:
+    """schema.org's description of the app, for search engines.
+
+    Only what the page itself says. No aggregateRating: nobody has rated the
+    app anywhere, and an invented score is what gets a site penalised.
+    """
+    data = {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Onmyoji Tool",
+        "description": description,
+        "url": site_url(),
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "GameApplication",
+        "softwareVersion": version,
+        "downloadUrl": releases_url(),
+        "image": site_url() + "icon.png",
+        "inLanguage": "vi",
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "VND"},
+    }
+    # "</script>" inside a value would close the element; JSON reads the
+    # escape back as the same character.
+    text = json.dumps(data, ensure_ascii=False, indent=1).replace("<", "\\u003c")
+    return '<script type="application/ld+json">\n%s\n</script>\n' % text
+
+
 def page(*, root: str, title: str, description: str, path: str, body: str,
-         version: str, menu: str, tasks_current: bool = False) -> str:
+         version: str, menu: str, tasks_current: bool = False,
+         structured_data: str = "") -> str:
     return render(
         "page.html",
         root=root, title=e(title), description=e(description), task_menu=menu,
         canonical=site_url() + path, site_url=site_url(), version=e(version),
         tasks_current=' aria-current="page"' if tasks_current else "",
         download=releases_url(), repo=updater.REPO_URL, body=body,
-        contacts=contacts_block(),
+        contacts=contacts_block(), structured_data=structured_data,
     )
 
 
@@ -351,9 +379,10 @@ def index_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
         licence_note=e(contact.LICENCE_NOTE), licence_name=e(contact.LICENCE_NAME),
         invite_answers=e(invite_answers()),
     )
-    return page(root="", title=HOME_TITLE,
-                description="Tool auto Onmyoji miễn phí cho PC Windows: %s. "
-                            "Chạy nền nhiều cửa sổ." % names,
+    description = ("Tool auto Onmyoji miễn phí cho PC Windows: %s. "
+                   "Chạy nền nhiều cửa sổ." % names)
+    return page(root="", title=HOME_TITLE, description=description,
+                structured_data=software_schema(description, version),
                 path="", body=body, version=version,
                 menu=task_menu(specs, content, ""))
 
