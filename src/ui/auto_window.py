@@ -589,8 +589,13 @@ class AutoWindow(FramelessWindow):
                 )
 
     def _on_scan(self) -> None:
-        sessions = self._manager.scan()
-        for session in sessions:
+        known = {session.hwnd for session in self._manager.sessions}
+        for session in self._manager.scan():
+            # Only a window seen for the first time is given what was saved.
+            # It is saved by title, and two Steam clients share one: handing it
+            # to windows already here made both take the last one's choice.
+            if session.hwnd in known:
+                continue
             remembered = self._remembered_task(session.title)
             if remembered is not None and not session.is_running:
                 session.select(remembered)

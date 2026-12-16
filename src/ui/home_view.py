@@ -1,7 +1,7 @@
 """The overview page: four figures, then every window and the task it runs."""
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from PyQt5 import QtCore, QtWidgets
 
@@ -48,7 +48,7 @@ class WindowRow(QtWidgets.QWidget):
         # What the chip currently shows. update_from runs every second, and
         # rebuilding it each time left the outgoing one painting its border
         # until the event loop got round to deleting it.
-        self._shown_task: Optional[str] = None
+        self._shown_task: Optional[Tuple[Optional[str], str]] = None
 
         row = hbox(16, margins=(0, 15, 0, 15))
 
@@ -188,9 +188,10 @@ class WindowRow(QtWidgets.QWidget):
 
     def _rebuild_task(self, session: GameSession) -> None:
         task_id = session.task_id
-        if task_id == self._shown_task:
+        shown = (task_id, session.task_label)
+        if shown == self._shown_task:
             return
-        self._shown_task = task_id
+        self._shown_task = shown
 
         while self._queue.count():
             item = self._queue.takeAt(0)
@@ -207,7 +208,7 @@ class WindowRow(QtWidgets.QWidget):
                 colour, border = theme.ACCENT, theme.BORDER_HOVER
             else:
                 colour, border = theme.TEXT_FAINT, theme.CONTROL
-            chip = Badge(spec.name, colour, border)
+            chip = Badge(session.task_label, colour, border)
             if not spec.is_available:
                 chip.setToolTip("Chưa cài đặt — %s" % spec.todo)
             self._queue.addWidget(chip)

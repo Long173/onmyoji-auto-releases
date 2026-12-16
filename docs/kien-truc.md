@@ -47,6 +47,7 @@ onmyoji-auto/
 | `souls_dungeon.py` | Vòng lặp Phụ bản ngự hồn (cửa sổ nào có nút Bắt đầu thì bấm) |
 | `adb.py` · `adb_control.py` | Giả lập Android: tìm qua ADB, chụp bằng `screencap`, bấm bằng `input tap` — cùng giao diện với `GameControl` |
 | `duel.py` · `duel_score.py` | Vòng lặp Đấu PvP; đọc điểm ở sảnh để dừng đúng mục tiêu |
+| `area_boss.py` | Vòng lặp Địa vực: hạ 3 boss trong mục Add, thua thì đánh lại |
 | `wanted_invite.py` | Trả lời lời mời truy — dùng chung cho mọi tác vụ |
 | `wiki/models.py` · `search.py` | Bản ghi wiki, tìm kiếm bỏ dấu |
 | `wiki/repository.py` | Nạp dữ liệu offline → cache → Supabase |

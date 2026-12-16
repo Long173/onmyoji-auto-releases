@@ -15,6 +15,7 @@
 | **[Thám hiểm chương](https://long173.github.io/onmyoji-auto-releases/tac-vu/tham-hiem.html)** | Đánh quái, thấy boss thì đánh boss, xong vào lại chương |
 | **[Phụ bản ngự hồn](https://long173.github.io/onmyoji-auto-releases/tac-vu/ngu-hon.html)** | Chạy phòng co-op, tự bấm Bắt đầu và qua màn kết thúc |
 | **[Đấu PvP](https://long173.github.io/onmyoji-auto-releases/tac-vu/dau-pvp.html)** | Tự vào trận, auto đánh tới khi đạt điểm mục tiêu |
+| **[Địa vực](https://long173.github.io/onmyoji-auto-releases/tac-vu/dia-vuc.html)** | Đánh lần lượt Area Boss trong mục Add, thua thì đánh lại, đủ 3 con thì dừng |
 | **[Event](https://long173.github.io/onmyoji-auto-releases/tac-vu/event.html)** | Tự bấm lặp lại để đánh event |
 
 - **Chạy nền:** không chiếm chuột, không cần để game ở trước, thu nhỏ vẫn chạy.

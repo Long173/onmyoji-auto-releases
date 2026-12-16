@@ -121,6 +121,17 @@ class GameSession:
             spec.window_fields, self.window_options.get(task_id)
         )
 
+    @property
+    def task_label(self) -> str:
+        """The task with this window's own settings: "Địa vực · Ultra"."""
+        spec = self.task
+        if spec is None:
+            return ""
+        chosen = self.options_for(spec.id)
+        return " · ".join([spec.name] + [
+            chosen[field.key] for field in spec.window_fields
+            if field.kind == tasks.SEGMENTED])
+
     def set_option(self, task_id: str, key: str, value: Any) -> None:
         spec = tasks.get(task_id)
         if spec is None or key not in {f.key for f in spec.window_fields}:

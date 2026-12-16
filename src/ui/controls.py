@@ -99,6 +99,15 @@ class Chip(QtWidgets.QPushButton):
                 color: {theme.ACCENT};
                 border-color: {theme.ACCENT};
             }}
+            QPushButton:disabled {{
+                color: {theme.TEXT_FAINT};
+                border-color: {theme.BORDER};
+            }}
+            QPushButton:checked:disabled {{
+                background: transparent;
+                color: {theme.ACCENT};
+                border-color: {theme.BORDER_HOVER};
+            }}
             """
         )
 

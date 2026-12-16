@@ -648,6 +648,51 @@ def build_duel(hwnd, control, config, on_finished, on_error):
     )
 
 
+# ── Area Boss (Địa vực) ─────────────────────────────────────────────────────
+
+NORMAL = "Normal"
+ULTRA = "Ultra"
+
+AREA_BOSS_FIELDS = (
+    # Per window: two accounts of unequal strength run this side by side.
+    Field("difficulty", SEGMENTED, "Độ khó", (NORMAL, ULTRA), NORMAL,
+          per_window=True),
+    Field("", NOTE, "Độ khó chọn riêng cho từng cửa sổ, ngay trên thẻ của nó, "
+                    "nên mỗi acc đánh một độ khó được. Đang chạy thì phải dừng "
+                    "mới đổi được."),
+    Field("", NOTE, "Thêm boss muốn đánh vào mục Add trong Filter, chọn sẵn đội "
+                    "hình và cấp độ, bật Auto trong trận. Mở Area Boss hoặc bản "
+                    "đồ Thám hiểm rồi bấm Bắt đầu. Tác vụ đánh từ trên xuống, "
+                    "thua thì đánh lại tới khi thắng, con nào hôm nay đã hạ thì "
+                    "bỏ qua, đủ 3 con thì dừng."),
+    Field("", NOTE, "Nút Difficulty trong game ghi chế độ sẽ chuyển sang, không "
+                    "phải chế độ đang chọn: nút ghi \"Normal\" nghĩa là đang ở "
+                    "Ultra. Ở đây bạn cứ chọn đúng độ khó muốn đánh."),
+    Field("", NOTE, "Đánh Normal, có boss đòi điều kiện đội hình (ví dụ ít nhất "
+                    "3 SSR). Không đạt thì game không cho vào trận và tác vụ "
+                    "dừng ở con đó. Đã bấm Challenge là con đó tính vào 3 con "
+                    "hôm nay, không đổi được, nên hãy xem dòng điều kiện dưới "
+                    "tên boss trong mục Add trước khi bấm Bắt đầu."),
+    Field("", NOTE, "Acc chưa đủ 10000 Fame mỗi ngày chỉ đánh được 2 con. Bạn để "
+                    "đúng 2 con trong mục Add thì tác vụ đánh xong là dừng."),
+    Field("", NOTE, "Thua thì thử lại không giới hạn, mỗi lần tốn sushi. Hết "
+                    "sushi thì tác vụ dừng, không mua gì."),
+)
+
+
+def build_area_boss(hwnd, control, config, on_finished, on_error):
+    import area_boss
+
+    return area_boss.AreaBossWorker(
+        hwnd=hwnd,
+        ultra=config["difficulty"] == ULTRA,
+        accept_wanted_quest=config["wanted_invite"] == ACCEPT,
+        control=control,
+        on_finished=on_finished,
+        on_error=on_error,
+    )
+
+
 # ── the registry ────────────────────────────────────────────────────────────
 
 # Every task here is implemented. A spec may also be *declared* without a
@@ -725,6 +770,17 @@ TASKS: Tuple[TaskSpec, ...] = (
         fields=DUEL_FIELDS,
         build=build_duel,
         video="https://youtu.be/4quBsuRE7nM",
+    ),
+    TaskSpec(
+        id="area_boss",
+        name="Địa vực",
+        kicker="Tác vụ · Area Boss",
+        summary="Đánh lần lượt các boss trong mục Add, thua thì đánh lại, hạ đủ "
+                "3 con trong ngày thì dừng.",
+        progress_label="boss đã hạ",
+        fields=AREA_BOSS_FIELDS,
+        build=build_area_boss,
+        video="https://youtu.be/_p09fMMLpxo",
     ),
 )
 

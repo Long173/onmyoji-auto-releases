@@ -127,6 +127,57 @@ mục tiêu mà sảnh không đọc được 6 lần liền thì tác vụ **d�
 qua sảnh chỉ tốn một hai lần. Thà dừng ở đó còn hơn đánh tiếp qua mục tiêu mà
 không thấy nó. Từ Danh sĩ trở lên có cấm thức thần, tác vụ không làm thay được.
 
+## Địa vực: nút độ khó ghi **ngược**
+
+Dựng từ một lượt đánh tay (`recordings/area_boss`, 167 ảnh): hạ 3 boss, trong đó
+có một lần thua.
+
+```
+bản đồ Thám hiểm ──> Area Boss ── Filter ──> danh sách, mục Add ──> bảng boss
+                         ^                                          │   ^
+                         └───────────────── X ──────────────────────┘   │ chạm
+                                                Challenge → trận → kết quả
+```
+
+**Nút Difficulty ghi chế độ sẽ chuyển sang, không phải chế độ đang chọn.** Bấm
+tới khi nó ghi "Normal" thì game báo "Switched to Ultra", và ngược lại. Ảnh mẫu
+đặt tên theo chữ trên nút (`saysNormal`, `saysUltra`); chỉ `_difficulty_ready`
+đổi chữ đó thành chế độ thật. Không đọc được nút thì tác vụ dừng, không đánh bừa.
+
+Acc chưa có nút này thì luôn là Normal. Nhưng bảng nào mới mở cũng thiếu nút gần một
+giây rồi nút mới rơi xuống, nên phải thấy thiếu 4 lần liền mới tính; tính sớm thì
+acc đang ở Ultra bị đánh nhầm. Chọn Ultra trên acc không có nút thì tác vụ dừng và báo.
+
+**Boss đã hạ hay chưa đọc ở dòng Score trên bảng boss.** Chưa hạ là "Score 0",
+hạ rồi thì có điểm. Danh sách không cho biết: dòng của con đã hạ trông y như cũ.
+Nhờ vậy, bắt đầu lại giữa chừng hay đã tự đánh tay một con thì tác vụ vẫn bỏ qua
+đúng con đó. Bảng đang mở dần chưa vẽ dòng Score, nên phải thấy có điểm 3 lần
+liền và đã đọc được nút độ khó mới tính.
+
+**Thua thì đánh lại không giới hạn** (người dùng chọn vậy). Vòng lặp chỉ tự dừng
+khi: đủ 3 con trong ngày; hết boss trong mục Add; game mở bảng mua AP (hết
+sushi, không bấm gì trong đó); bấm Challenge 5 lần liền mà không vào trận; hoặc
+bấm Ready 5 lần mà trận không bắt đầu.
+
+**Có boss đòi điều kiện đội hình.** Lake Michigan ghi "Deploy at least 3 SSR shiki":
+thiếu thì game hiện "You need to deploy at least 3 SSR shikigami to start battle" và
+đứng yên ở màn xếp đội. Gặp khi đánh Normal trên acc giả lập (16/12/2026), lúc đó tác
+vụ bấm Ready mãi. Giờ nó dừng và nói boss nào; chưa tự thoát ra để đánh con kế tiếp.
+Bấm Challenge là game tính con đó vào 3 con trong ngày, không thay bằng con khác được.
+
+**Acc ít Fame chỉ có 2 con một ngày.** Nút "Day." trên bản đồ Area Boss hiện các ô
+trong ngày; acc 2305 Fame thấy ô thứ ba ghi "10000 Fame unlocks". Tác vụ không đọc ô
+này: nó vẫn thử con thứ ba rồi dừng nhờ giới hạn 5 lần Challenge (chưa chạy thật).
+
+**Độ khó chọn theo từng cửa sổ** (`per_window=True`), vì hai acc mạnh yếu khác nhau
+chạy cùng lúc. Hai game Steam trùng tên cửa sổ, mà lựa chọn lưu theo tên, nên quét
+lại chỉ nạp cái đã lưu cho cửa sổ **mới thấy**; nạp cho cả cửa sổ đang có thì hai
+acc bị kéo về cùng một độ khó. Mở lại tool thì cả hai nhận lựa chọn lưu sau cùng.
+
+Đã chạy thật: 3 boss ở Ultra trên Steam, 3 boss ở Normal trên MuMu, không thua trận
+nào. Chưa chạy thật: hai acc khác độ khó cùng lúc. Chưa biết game báo gì khi đánh con
+thứ 4 trong ngày.
+
 ## Phụ bản ngự hồn: nhận biết nút bằng **màu**, không phải hình
 
 Nút "Fight" trong phòng co-op có hai trạng thái: **vàng** khi bấm được, **xám**

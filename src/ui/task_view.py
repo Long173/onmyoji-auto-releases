@@ -189,6 +189,7 @@ class TaskWindowCard(Card):
 
         # Settings this window owns rather than the task — a co-op room has one
         # leader, so the role cannot be one value shared by every window.
+        self._own_settings: Optional[FieldForm] = None
         if spec.window_fields:
             block.addSpacing(14)
             block.addWidget(Divider())
@@ -202,6 +203,8 @@ class TaskWindowCard(Card):
                 lambda key, value: self.optionChanged.emit(self.hwnd, key, value)
             )
             block.addWidget(form)
+            block.addSpacing(14)
+            self._own_settings = form
 
         figures = hbox(24)
         # Only tasks that can count honestly get a counter; the rest show just
@@ -351,6 +354,11 @@ class TaskWindowCard(Card):
             self._progress.setText(str(progress))
         self._elapsed.setText(GameSession.format_elapsed(elapsed))
         self._running = running
+        if self._own_settings is not None:
+            # Read once, when the worker is built: a change made now would show
+            # on the card and not be what is being played.
+            self._own_settings.setEnabled(not running)
+            self._own_settings.setToolTip("Dừng tác vụ để đổi" if running else "")
         if running:
             self._toggle.setText("■  Kết thúc")
             self._toggle.set_tone(controls.DANGER)

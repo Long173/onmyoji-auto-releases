@@ -113,6 +113,7 @@ STUBBED_WORKERS = {
     "event": ("event_clicker", "EventClickerWorker"),
     "exploration": ("exploration", "ExplorationWorker"),
     "duel": ("duel", "DuelWorker"),
+    "area_boss": ("area_boss", "AreaBossWorker"),
 }
 
 

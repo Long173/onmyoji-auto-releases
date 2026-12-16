@@ -143,6 +143,29 @@ limits = [
 [tasks.duel.options]
 target = "Trước mỗi trận tác vụ đọc điểm dưới bậc ở sảnh; đủ mục tiêu thì dừng."
 
+[tasks.area_boss]
+slug = "dia-vuc"
+description = "Auto Onmyoji Địa vực (Area Boss): đánh lần lượt boss trong mục Add, thua thì đánh lại, hạ đủ 3 con thì dừng. Miễn phí, chạy nền trên Windows."
+kanji = "地域鬼王"
+where = "Màn Area Boss hoặc bản đồ Thám hiểm"
+start = "Thêm boss muốn đánh vào mục Add trong Filter, chọn sẵn đội hình và cấp độ. Mở Area Boss hoặc bản đồ Thám hiểm rồi bấm Bắt đầu."
+steps = [
+    "Mở Filter, vào mục Add và chọn boss từ trên xuống.",
+    "Chỉnh đúng độ khó bạn chọn rồi bấm Challenge.",
+    "Thua thì đánh lại con đó tới khi thắng.",
+    "Thắng thì nhận thưởng, sang con tiếp theo. Con nào hôm nay đã hạ thì bỏ qua.",
+    "Hạ đủ 3 con thì dừng.",
+]
+limits = [
+    "Không tự đổi đội hình hay cấp độ, bạn chọn sẵn trong game.",
+    "Đánh Normal, có boss đòi điều kiện đội hình, ví dụ ít nhất 3 SSR. Không đạt thì game không cho vào trận và tác vụ dừng ở con đó. Đã bấm Challenge là con đó tính vào 3 con hôm nay, không đổi được, nên hãy xem điều kiện của boss trước khi bấm Bắt đầu.",
+    "Acc chưa đủ 10000 Fame mỗi ngày chỉ đánh được 2 con, nên chỉ để 2 con trong mục Add.",
+    "Thua thì thử lại không giới hạn, mỗi lần tốn sushi. Hết sushi thì tự dừng, không mua gì.",
+]
+
+[tasks.area_boss.options]
+difficulty = "Normal hoặc Ultra, chọn riêng cho từng cửa sổ nên mỗi acc đánh một độ khó được. Nút Difficulty trong game ghi chế độ sẽ chuyển sang, nên tác vụ tự đổi giúp cho đúng."
+
 # ── Hỏi đáp trên trang chính ────────────────────────────────────────────────
 # Filled in by the build: ${hover_setting} is the app's own label for that
 # switch, ${contact} a link to the first contact that has one (src/contact.py),

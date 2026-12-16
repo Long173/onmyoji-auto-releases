@@ -481,8 +481,9 @@ def test_the_choice_is_written_where_the_next_launch_will_find_it(dashboard, rel
 
 def test_a_remembered_choice_is_applied_on_the_next_scan(dashboard):
     dashboard._on_select(101, UNBUILT)
-    # Whatever a rescan finds, the saved choice is what the window comes back with.
-    dashboard._manager.get(101).selected = RAID
+    # Closed and opened again: whatever handle it comes back with, the saved
+    # choice is the one it gets.
+    dashboard._manager.forget(101)
 
     dashboard._on_scan()
 
@@ -491,6 +492,7 @@ def test_a_remembered_choice_is_applied_on_the_next_scan(dashboard):
 
 def test_a_saved_choice_naming_a_deleted_task_is_ignored(dashboard, isolated_settings):
     dashboard._settings.setValue("queues/陰陽師Onmyoji", ["da_xoa"])
+    dashboard._manager.forget(101)
 
     dashboard._on_scan()
 
@@ -615,11 +617,100 @@ def test_a_remembered_window_value_is_applied_on_the_next_scan(per_window_field,
     dashboard._manager.select(101, SOULS)
     dashboard._show_page(SOULS)
     dashboard._on_window_option_changed(101, "side", SIDE_RIGHT)
-    dashboard._manager.get(101).window_options.clear()
+    dashboard._manager.forget(101)
 
     dashboard._on_scan()
 
     assert dashboard._manager.get(101).options_for(SOULS)["side"] == SIDE_RIGHT
+
+
+# ── two accounts under one window title ─────────────────────────────────────
+# Two Steam clients are both called 陰陽師Onmyoji, and what a window is set to is
+# saved by title. A rescan used to hand both the last thing saved.
+
+AREA_BOSS = "area_boss"
+
+
+@pytest.fixture
+def twins(dashboard, monkeypatch):
+    """The dashboard with both its windows under the same title."""
+    import auto.manager as manager_module
+    from auto.window_scanner import GameWindow
+
+    monkeypatch.setattr(manager_module.window_scanner, "scan", lambda patterns=None: [
+        GameWindow(101, "陰陽師Onmyoji", 1122, 633),
+        GameWindow(102, "陰陽師Onmyoji", 1122, 633),
+    ])
+    dashboard._on_scan()
+    return dashboard
+
+
+def test_a_rescan_leaves_each_twin_its_own_setting(twins):
+    for hwnd in (101, 102):
+        twins._on_select(hwnd, AREA_BOSS)
+    twins._show_page(AREA_BOSS)
+    twins._on_window_option_changed(101, "difficulty", "Normal")
+    twins._on_window_option_changed(102, "difficulty", "Ultra")
+
+    twins._on_scan()
+
+    chosen = [twins._manager.get(hwnd).options_for(AREA_BOSS)["difficulty"]
+              for hwnd in (101, 102)]
+    assert chosen == ["Normal", "Ultra"]
+
+
+def test_a_rescan_leaves_each_twin_its_own_task(twins):
+    twins._on_select(101, RAID)
+    twins._on_select(102, BEANS)
+
+    twins._on_scan()
+
+    assert [twins._manager.get(hwnd).selected for hwnd in (101, 102)] == [RAID, BEANS]
+
+
+def test_two_windows_fight_area_boss_on_different_difficulties(twins):
+    for hwnd, difficulty in ((101, "Normal"), (102, "Ultra")):
+        twins._on_select(hwnd, AREA_BOSS)
+        twins._show_page(AREA_BOSS)
+        twins._on_window_option_changed(hwnd, "difficulty", difficulty)
+
+    twins._on_start_all()
+
+    from conftest import SpyWorker
+    assert {w.kwargs["hwnd"]: w.kwargs["ultra"] for w in SpyWorker.live} == {
+        101: False, 102: True}
+
+
+def test_the_dashboard_says_what_each_window_is_set_to(twins):
+    """Start-all sits on that page, so a difficulty left wrong has to show there."""
+    from ui.primitives import Badge
+
+    twins._on_select(101, AREA_BOSS)
+    twins._show_page(AREA_BOSS)
+    twins._on_window_option_changed(101, "difficulty", "Ultra")
+    twins._show_page(HOME)
+
+    row = twins._home._rows[101]
+    assert [badge.text() for badge in row.findChildren(Badge)] == ["Địa vực · Ultra"]
+
+
+def test_a_windows_setting_is_locked_while_it_runs(twins):
+    """The worker read it at the start; a change would show and not apply."""
+    from ui import controls
+
+    twins._on_select(101, AREA_BOSS)
+    twins._show_page(AREA_BOSS)
+    card = twins._views[AREA_BOSS]._cards[101]
+    chips = card.findChildren(controls.Chip)
+    assert chips and all(chip.isEnabled() for chip in chips)
+
+    twins._on_start(101)
+    assert not any(chip.isEnabled() for chip in chips)
+
+    twins._on_stop(101)
+    twins._manager.get(101)._worker.join(2) if twins._manager.get(101)._worker else None
+    twins._refresh()
+    assert all(chip.isEnabled() for chip in chips)
 
 
 # ── settings ────────────────────────────────────────────────────────────────
