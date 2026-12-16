@@ -294,6 +294,14 @@ trong thư mục con này, nên sitemap phải tự gửi một lần trong Goog
 Console: thêm property dạng *URL prefix* với địa chỉ trang ở trên, xác minh, rồi
 vào Sitemaps nhập `sitemap.xml`.
 
+Ảnh hiện ra khi chia sẻ link (Facebook, Zalo, Discord) là `site/share-card.png`,
+chụp từ `site/share-card.html`. Sửa file HTML thì chụp lại bằng Chrome, đúng
+1200×630, rồi commit cả hai:
+
+```bash
+chrome --headless --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 --virtual-time-budget=3000 --screenshot="<đường dẫn repo>/site/share-card.png" "file:///<đường dẫn repo>/site/share-card.html"
+```
+
 Ảnh ở đầu trang là hình vẽ Trung tâm tác vụ bằng HTML, không phải ảnh chụp: ảnh
 chụp thật mang theo cửa sổ game, và cùng với nó là tài khoản của ai đó.
 

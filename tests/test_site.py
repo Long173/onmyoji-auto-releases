@@ -242,7 +242,8 @@ def test_every_page_names_its_own_address_and_share_card(site):
         assert meta(head, "og:url") == url
         for name in ("title", "description", "image"):
             assert meta(head, "og:" + name) == meta(head, "twitter:" + name)
-        assert meta(head, "twitter:card") == "summary"
+        assert meta(head, "twitter:card") == "summary_large_image"
+        assert meta(head, "og:image") == build_site.site_url() + "share-card.png"
         assert '<html lang="vi">' in head
 
 
@@ -250,7 +251,7 @@ def test_the_share_image_is_the_size_the_page_says(site):
     from struct import unpack
 
     out, pages = site
-    width, height = unpack(">II", (out / "icon.png").read_bytes()[16:24])
+    width, height = unpack(">II", (out / "share-card.png").read_bytes()[16:24])
     head = head_of(pages[0])
     assert meta(head, "og:image:width") == str(width)
     assert meta(head, "og:image:height") == str(height)

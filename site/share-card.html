@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- The picture a shared link shows on Facebook, Zalo, Discord. Not a page of
+     the site: it is drawn once into share-card.png, which is what the build
+     copies. Nothing here may go stale with a release — no version, no task
+     list. How to redraw it: docs/dong-goi-va-phat-hanh.md. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Ảnh chia sẻ — Onmyoji Tool</title>
+<style>
+@font-face { font-family: "Cormorant Garamond"; font-weight: 400; src: url("../assets/fonts/CormorantGaramond-400.ttf"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 600; src: url("../assets/fonts/CormorantGaramond-600.ttf"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("../assets/fonts/IBMPlexMono-400.ttf"); }
+* { margin: 0; box-sizing: border-box; }
+body {
+  position: relative; width: 1200px; height: 630px; overflow: hidden; padding: 64px 72px;
+  display: flex; flex-direction: column; color: #edeae3; font-family: "Cormorant Garamond", serif;
+  background:
+    radial-gradient(45% 70% at 86% 40%, rgba(201, 161, 92, .22), transparent 70%),
+    radial-gradient(40% 60% at 5% 100%, rgba(120, 90, 60, .28), transparent 70%),
+    #100f0e;
+}
+body::after { content: ""; position: absolute; inset: 22px; border: 1px solid #3a352e; pointer-events: none; }
+.brand { display: flex; align-items: center; gap: 20px; font-size: 42px; font-weight: 600; }
+.brand img { width: 60px; height: 60px; }
+h1 { margin-top: 66px; font-size: 138px; font-weight: 600; line-height: .95; letter-spacing: -.01em; }
+.line { margin-top: 30px; font-size: 54px; line-height: 1.12; color: #c9a15c; }
+.foot { margin-top: auto; font-family: "IBM Plex Mono", monospace; font-size: 25px; letter-spacing: .08em; color: #b8b2aa; }
+.kanji {
+  position: absolute; right: 84px; top: 62px; writing-mode: vertical-rl; white-space: nowrap;
+  font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; font-weight: 600;
+  font-size: 164px; line-height: 1; letter-spacing: .02em; color: #b4432f;
+}
+</style>
+</head>
+<body>
+<p class="brand"><img src="../assets/icon-256.png" alt="">Onmyoji Tool</p>
+<h1>Onmyoji Auto</h1>
+<p class="line">Game tự cày.<br>Bạn cứ làm việc của bạn.</p>
+<p class="foot">MIỄN PHÍ · WINDOWS · STEAM VÀ GIẢ LẬP</p>
+<p class="kanji" lang="ja">陰陽師</p>
+</body>
+</html>

@@ -42,6 +42,8 @@ TEMPLATES = SITE / "templates"
 CONTENT = SITE / "content.toml"
 FONTS = ROOT / "assets" / "fonts"
 ICON = ROOT / "assets" / "icon-256.png"
+# What a shared link shows; drawn from site/share-card.html.
+SHARE_CARD = SITE / "share-card.png"
 DEFAULT_OUT = ROOT / "build" / "site"
 TASK_DIR = "tac-vu"
 
@@ -548,6 +550,7 @@ def build(out: Path = DEFAULT_OUT, *, fonts: bool = True) -> List[Path]:
     (out / "robots.txt").write_text(robots(), encoding="utf-8")
     shutil.copyfile(SITE / "style.css", out / "style.css")
     shutil.copyfile(ICON, out / "icon.png")
+    shutil.copyfile(SHARE_CARD, out / SHARE_CARD.name)
     # GitHub Pages runs Jekyll over a published folder unless told not to.
     (out / ".nojekyll").write_text("", encoding="utf-8")
     if fonts:
