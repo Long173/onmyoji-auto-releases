@@ -129,6 +129,9 @@ code { font-family: var(--mono); }
 .nowrap { white-space: nowrap; }
 .hero h1 { font-family: var(--serif-display); font-size: clamp(44px, 5.2vw, 76px); line-height: 1.02; margin-top: 22px; }
 .hero .lede { margin-top: 28px; max-width: 520px; font-size: 19px; color: var(--text-secondary); }
+/* The task names link to their pages, but the sentence still reads as one. */
+.hero .lede a { color: inherit; text-decoration: underline; text-decoration-color: var(--border-hover); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.hero .lede a:hover { color: var(--accent-hover); }
 .hero .actions { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 14px; }
 .hero .fine { margin-top: 22px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--text-dim); }
 
@@ -246,6 +249,7 @@ code { font-family: var(--mono); }
 .common { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--divider); }
 .common .grid { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; font-size: 15px; color: var(--text-muted); }
 .common b { font-weight: 400; color: var(--text); }
+.common .hint { margin-top: 20px; }
 
 .pager { margin-top: 56px; display: flex; flex-wrap: wrap; gap: 16px; }
 .pager a { flex: 1 1 260px; border: 1px solid var(--border); border-radius: 6px; padding: 18px 22px; transition: border-color .2s var(--ease); }

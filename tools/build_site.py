@@ -168,6 +168,13 @@ def task_cards(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any]) -> str:
         for i, spec in enumerate(specs))
 
 
+def task_links(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any]) -> str:
+    """The tasks' names in a sentence, each one a link to its page."""
+    return ", ".join('<a href="%s/%s.html">%s</a>'
+                     % (TASK_DIR, content[spec.id]["slug"], e(spec.name))
+                     for spec in specs)
+
+
 def mock_count(spec: tasks.TaskSpec, running: bool, count: str) -> str:
     """The figure under a card's pill, wired so the stylesheet can run it.
 
@@ -388,7 +395,7 @@ def index_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
     body = render(
         "index.html",
         version=e(version), download=releases_url(), repo=updater.REPO_URL,
-        task_names=e(names), task_count=count_word(len(specs)),
+        task_links=task_links(specs, content), task_count=count_word(len(specs)),
         task_cards=task_cards(specs, content), mock_cards=mock_cards(),
         zip_name=e("%s-%s.zip" % (ASSET_STEM, version)),
         manifest=e(updater.DEFAULT_MANIFEST_URL),
@@ -415,7 +422,7 @@ def task_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
         task_count=count_word(len(specs)), tabs=tabs(specs, content, spec.id),
         roman=roman(index), kicker=e(spec.kicker.split("·")[-1].strip()),
         kanji=e(entry["kanji"]),
-        name=e(spec.name), summary=e(spec.summary),
+        name=e(spec.name), summary=e(spec.summary), repo=updater.REPO_URL,
         counter=e(spec.progress_label or "không đếm"), where=e(entry["where"]),
         tags="".join('<span class="chip">%s</span>\n' % e(tag)
                      for tag in entry.get("tags", [])),

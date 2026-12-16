@@ -315,6 +315,28 @@ def test_robots_points_at_the_sitemap(site):
     assert "User-agent: *" in lines and not any(l.startswith("Disallow") for l in lines)
 
 
+def test_every_page_body_links_home_or_to_the_tasks_and_to_the_repo(site):
+    out, pages = site
+    repo = build_site.updater.REPO_URL
+    for page in pages:
+        main = page.read_text(encoding="utf-8").split("<main", 1)[1].split("</main>", 1)[0]
+        assert re.search(r'<a [^>]*href="%s">[^<]*GitHub' % re.escape(repo), main), page.name
+        if page != out / "index.html":
+            assert 'href="../index.html"' in main, page.name
+
+
+def test_the_home_page_names_each_task_as_a_link():
+    links = build_site.task_links(SPECS, CONTENT)
+    for spec in SPECS:
+        assert '<a href="tac-vu/%s.html">%s</a>' % (
+            CONTENT[spec.id]["slug"], build_site.e(spec.name)) in links
+
+
+def test_the_readme_links_to_the_site():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "](%s)" % build_site.site_url() in readme
+
+
 def test_pages_jekyll_is_switched_off(site):
     out, _ = site
     assert (out / ".nojekyll").exists()
