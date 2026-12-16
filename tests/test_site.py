@@ -111,6 +111,18 @@ def test_the_poster_cannot_break_out_of_its_attribute():
     assert "<" not in srcdoc and '"' not in srcdoc
 
 
+def test_every_image_says_what_it_shows(site):
+    from html import unescape
+
+    _, pages = site
+    for page in pages:
+        # Unescaped so the poster inside the video frame's srcdoc counts too.
+        images = re.findall(r"<img [^>]*>", unescape(page.read_text(encoding="utf-8")))
+        assert images
+        for image in images:
+            assert re.search(r'alt="[^"]+"', image), (page.name, image)
+
+
 def test_video_id_from_a_short_link():
     assert build_site.video_id("https://youtu.be/x82jNG8wTIk") == "x82jNG8wTIk"
     assert build_site.video_id("https://youtu.be/abc?t=4") == "abc"

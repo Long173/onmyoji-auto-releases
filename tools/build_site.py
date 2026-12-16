@@ -270,7 +270,7 @@ VIDEO_POSTER = (
     "@media (prefers-reduced-motion:reduce){span::after{animation:none;opacity:0}}"
     "</style>"
     '<a href="{player}" aria-label="Phát video">'
-    '<img src="https://i.ytimg.com/vi/{vid}/hqdefault.jpg" alt="">'
+    '<img src="https://i.ytimg.com/vi/{vid}/hqdefault.jpg" alt="Ảnh xem trước video {name}">'
     "<span>▶</span></a>"
 )
 
@@ -288,7 +288,8 @@ def video_block(spec: tasks.TaskSpec) -> str:
         return ""
     vid = video_id(spec.video)
     player = "https://www.youtube-nocookie.com/embed/%s?autoplay=1&rel=0" % vid
-    poster = VIDEO_POSTER.replace("{player}", e(player)).replace("{vid}", e(vid))
+    poster = (VIDEO_POSTER.replace("{player}", e(player)).replace("{vid}", e(vid))
+              .replace("{name}", e("hướng dẫn auto " + spec.name)))
     return (
         '<div class="video"><div class="frame">'
         '<iframe src="%s" srcdoc="%s" title="Video hướng dẫn %s" loading="lazy" '
