@@ -265,6 +265,13 @@ def test_every_page_has_one_h1_and_names_the_game_in_vietnamese(site):
         assert "Âm Dương Sư" in body and "auto Onmyoji" in body, page.name
 
 
+def test_the_home_title_says_what_the_page_is_about(site):
+    out, _ = site
+    home = (out / "index.html").read_text(encoding="utf-8")
+    title = re.sub(r"<[^>]+>", "", re.search(r"<h1.*?</h1>", home, re.DOTALL).group(0))
+    assert "Auto Onmyoji PC" in title and "Game tự cày." in title
+
+
 def test_every_task_card_has_a_heading(site):
     out, _ = site
     home = (out / "index.html").read_text(encoding="utf-8")

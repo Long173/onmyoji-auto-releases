@@ -125,7 +125,9 @@ code { font-family: var(--mono); }
 .hero { display: flex; flex-wrap: wrap; gap: 56px; align-items: center; padding-top: 96px; padding-bottom: 80px; }
 .hero > div { flex: 1.2 1 440px; min-width: 0; }
 .nowrap { white-space: nowrap; }
-.hero h1 { font-family: var(--serif-display); font-size: clamp(44px, 5.2vw, 76px); line-height: 1.02; margin-top: 22px; }
+.hero h1 { font-family: var(--serif-display); font-size: clamp(44px, 5.2vw, 76px); line-height: 1.02; }
+/* Part of the title, so it says what the page is about; set like the labels. */
+.hero h1 .kicker { display: block; margin-bottom: 22px; line-height: 1.65; }
 .hero .lede { margin-top: 28px; max-width: 520px; font-size: 19px; color: var(--text-secondary); }
 /* The task names link to their pages, but the sentence still reads as one. */
 .hero .lede a { color: inherit; text-decoration: underline; text-decoration-color: var(--border-hover); text-decoration-thickness: 1px; text-underline-offset: 4px; }
@@ -373,7 +375,6 @@ body::after {
 
 /* 3 · the hero arrives a layer at a time */
 .hero > div:first-child > :not(.kanji-mark), .hero .mock { animation: rise .8s var(--ease) both; }
-.hero > div:first-child > .label { animation-delay: .05s; }
 .hero h1 { animation-delay: .15s; }
 .hero .lede { animation-delay: .28s; }
 .hero .actions { animation-delay: .4s; }
