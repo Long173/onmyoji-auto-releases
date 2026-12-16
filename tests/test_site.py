@@ -256,6 +256,23 @@ def test_the_share_image_is_the_size_the_page_says(site):
     assert meta(head, "og:image:height") == str(height)
 
 
+def test_every_page_has_one_h1_and_names_the_game_in_vietnamese(site):
+    _, pages = site
+    for page in pages:
+        body = page.read_text(encoding="utf-8").split("<body>", 1)[1]
+        assert len(re.findall(r"<h1[ >]", body)) == 1, page.name
+        assert "Âm Dương Sư" in body and "auto Onmyoji" in body, page.name
+
+
+def test_every_task_card_has_a_heading(site):
+    out, _ = site
+    home = (out / "index.html").read_text(encoding="utf-8")
+    cards = re.findall(r'<a class="task-card".*?</a>', home, re.DOTALL)
+    assert len(cards) == len(SPECS)
+    for spec, card in zip(SPECS, cards):
+        assert "<h3>%s</h3>" % build_site.e(spec.name) in card
+
+
 def test_pages_jekyll_is_switched_off(site):
     out, _ = site
     assert (out / ".nojekyll").exists()
