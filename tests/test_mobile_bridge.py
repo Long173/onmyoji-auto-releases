@@ -44,8 +44,57 @@ def test_black_bars_shift_the_tap_by_their_width(phone):
     assert abs(same - y) <= 4
 
 
+def test_a_look_at_half_size_changes_no_answer(phone):
+    there, gone = phone["looks"]["there"], phone["looks"]["gone"]
+    assert there["hit"] == there["full"] and there["every"] == [there["hit"]]
+    assert gone["hit"] is None and gone["every"] == []
+
+
+def test_what_is_not_there_is_never_searched_for_at_full_size(phone):
+    # A fight matches nothing for a minute: each look at full size cost a tablet
+    # a whole second of one core, and the game half its frames.
+    assert phone["looks"]["gone"]["searched"]
+    assert max(phone["looks"]["gone"]["searched"]) < 1122 * 633 / 3
+
+
+def test_the_screen_is_looked_at_less_when_nothing_has_been_pressed(phone):
+    assert phone["pace"]["busy"] == [0.4] * 5
+    assert phone["pace"]["quiet"] == [2.0] * 3
+    assert phone["pace"]["tapped"] == [0.4] * 3
+
+
 def test_a_screen_that_is_not_16_9_is_refused_by_size(phone):
     assert "2000x900" in phone["wide"]
+
+
+def test_a_16_10_tablet_is_played_edge_to_edge(phone):
+    tall = phone["tall"]
+    assert tall["box"] == [0, 0, 2560, 1600]
+    x, y = tall["filter"]
+    assert abs(x - 2260) < 40 and abs(y - 100) < 60
+
+
+def test_black_bars_on_a_tablet_are_still_bars(phone):
+    tall = phone["tall"]
+    assert abs(tall["barred"][1] - tall["bar"]) <= 1
+
+
+def test_bars_seen_while_a_scene_loads_are_not_kept_for_the_run(phone):
+    assert phone["tall"]["passing"] == [1600, 2560]
+
+
+def test_a_point_picked_on_a_tablet_is_pressed_where_it_was_picked(phone):
+    x, y = phone["tall"]["picked"]
+    assert abs(x - 2000) <= 2 and abs(y - 1500) <= 2
+
+
+def test_a_4_3_screen_is_refused_until_it_is_measured(phone):
+    assert "2048x1536" in phone["square"]
+
+
+def test_a_black_moment_is_not_taken_for_bars(phone):
+    # It would fix the game's place for the whole run, 80 pixels out.
+    assert "Chưa chụp được" in phone["black"]
 
 
 def test_a_screen_that_cannot_be_captured_is_said(phone):

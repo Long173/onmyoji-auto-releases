@@ -182,6 +182,22 @@ Ba chỗ phải để ý:
 Chữ số trên giả lập lệch một điểm ảnh: dấu "/" ở ô vé rộng 4 px thay vì 5 và chỉ
 được 0,87 với mẫu PC (ngưỡng 0,9), nên có thêm `Ticket/slash_emulator.png`.
 
+**Màn hình 16:10 (máy tính bảng).** Game lấy theo bề ngang, giữ nguyên cỡ mọi
+thứ rồi chia phần cao dư ra: thứ bám mép trên đứng yên, thứ ở giữa xuống nửa
+phần dư, thứ bám đáy xuống hết. Đo trên máy 2560x1600 (quy về ngang 1122 thì dư
+68px): hơn ba mươi chỗ, chỗ nào cũng xuống đúng 0, 34 hoặc 68. Vì vậy toạ độ
+trong `geometry.py` phải nói nó bám đâu: `bottom(...)`, `centre(...)`, để trần
+là bám trên. Vùng tìm kiếm để trần thì tự nới xuống, vì chỉ là chỗ để nhìn.
+Thêm toạ độ mới mà quên phần này thì ở 16:9 không thấy gì sai, lên 16:10 mới
+bấm trượt; `tests/test_tall_screen.py` có ảnh thật của từng màn để kiểm.
+
+Riêng sân Ném đậu không theo luật trên: đó là cảnh 3D, lên 16:10 máy quay lùi
+ra nên thức thần chỉ còn 0,81 cỡ cũ. `parade_stage.py` vẽ lại sân như 16:9 rồi
+mới đo bóng, đo diện tích, ngắm. Nhãn "Assist Up", dấu "Picked", thanh đậu vẫn
+là giao diện, giữ nguyên cỡ, nên tìm trên ảnh gốc.
+
+Tỉ lệ cao hơn 16:10 (4:3) và dài hơn 16:9 (điện thoại) chưa đo nên APK từ chối.
+
 ## Giới hạn
 
 - Năm tác vụ đang chạy được: Phá Kết Giới, Ném đậu, Thám hiểm chương, Phụ bản

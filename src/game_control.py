@@ -24,7 +24,7 @@ import win32gui
 import win32ui
 
 import dpi
-from geometry import REFERENCE_CLIENT_SIZE, Point, Region
+from geometry import Point, Region, template_size
 
 logger = logging.getLogger(__name__)
 
@@ -480,10 +480,10 @@ class GameControl:
         — and makes ``resize_game_window`` a convenience instead of a
         precondition.
         """
-        ref_w, ref_h = REFERENCE_CLIENT_SIZE
         if self.client_width <= 0 or self.client_height <= 0:
             return (1.0, 1.0)
-        return (ref_w / self.client_width, ref_h / self.client_height)
+        width, height = template_size(self.client_width, self.client_height)
+        return (width / self.client_width, height / self.client_height)
 
     def _search_frame(self, gray: bool) -> np.ndarray:
         """The frame at template scale, cached for the pass like the raw one.
@@ -499,7 +499,7 @@ class GameControl:
         cached = self._scaled_cache.get(gray)
         if cached is not None:
             return cached
-        scaled = cv2.resize(frame, tuple(REFERENCE_CLIENT_SIZE),
+        scaled = cv2.resize(frame, template_size(self.client_width, self.client_height),
                             interpolation=cv2.INTER_CUBIC)
         if self._caching:
             self._scaled_cache[gray] = scaled

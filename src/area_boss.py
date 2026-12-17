@@ -50,7 +50,7 @@ from typing import Dict, Optional, Set
 import geometry
 import wanted_invite
 from game_control import CaptureError, GameControl
-from geometry import Point, Region
+from geometry import Point, Region, bottom, centre
 from paths import template
 from task_worker import Callback, TaskWorker
 
@@ -98,11 +98,11 @@ ROW_PITCH = 136
 
 # --- Fixed places to press -------------------------------------------------
 ADD_TAB: Point = (1058, 566)
-CLOSE_PANEL: Point = (1062, 37)
+CLOSE_PANEL: Point = centre((1062, 37))
 # On the "Tap to continue" line itself: under the "get stronger" shortcuts of a
 # defeat and left of a victory's Share, either of which would leave the task on
 # a screen it does not know.
-RESULT_TAP: Point = (560, 612)
+RESULT_TAP: Point = bottom((560, 612))
 
 # --- Tuning ----------------------------------------------------------------
 DAILY_BOSSES = 3

@@ -66,7 +66,8 @@ class Candidate(NamedTuple):
 
 
 def at_reference(frame: np.ndarray) -> np.ndarray:
-    size = tuple(geometry.REFERENCE_CLIENT_SIZE)
+    """The frame at template scale: 1122 wide, and taller on a tall screen."""
+    size = geometry.template_size(frame.shape[1], frame.shape[0])
     if (frame.shape[1], frame.shape[0]) == size:
         return frame
     return cv2.resize(frame, size, interpolation=cv2.INTER_AREA)

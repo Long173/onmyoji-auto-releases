@@ -679,6 +679,47 @@ def test_an_unrecognised_screen_is_escaped_instead_of_spun_on(stub_control):
     )
 
 
+def test_slow_passes_still_leave_an_unknown_screen_in_minutes(stub_control, monkeypatch):
+    """Android looks every two seconds when nothing happens: 300 passes of that
+    were ten minutes on a screen nobody was coming to close."""
+    worker = stub_control()
+    now = [1000.0]
+    monkeypatch.setattr(realm_raid.time, "monotonic", lambda: now[0])
+    escapes = []
+    monkeypatch.setattr(worker, "_escape_unknown_screen", lambda: escapes.append(now[0]))
+
+    while not escapes:
+        worker._nothing_recognised()
+        now[0] += 2.0
+
+    assert 180 < escapes[0] - 1000.0 <= realm_raid.UNKNOWN_SCREEN_SECONDS
+
+
+def test_a_pause_is_not_time_spent_lost(stub_control, monkeypatch):
+    worker = stub_control()
+    now = [1000.0]
+    monkeypatch.setattr(realm_raid.time, "monotonic", lambda: now[0])
+    escapes = []
+    monkeypatch.setattr(worker, "_escape_unknown_screen", lambda: escapes.append(1))
+    worker._nothing_recognised()
+    worker.pause()
+
+    def the_player_comes_back():
+        now[0] += 600
+        worker.resume()
+
+    def one_pass():
+        worker._nothing_recognised()
+        return True
+
+    monkeypatch.setattr(worker, "_wait_while_paused", the_player_comes_back)
+    monkeypatch.setattr(worker, "_step", one_pass)
+
+    worker._loop()
+
+    assert not escapes
+
+
 def test_a_screen_the_loop_understands_never_triggers_the_escape(stub_control):
     """The escape must not fire while the loop is working normally.
 

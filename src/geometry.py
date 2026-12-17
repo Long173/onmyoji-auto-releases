@@ -16,7 +16,7 @@ coordinates only keeps the blind clicks (Ready button, popup dismiss) aligned.
 """
 from __future__ import annotations
 
-from typing import Tuple
+from typing import Any, Tuple
 
 Point = Tuple[int, int]
 Region = Tuple[Point, Point]
@@ -42,6 +42,71 @@ REFERENCE_CLIENT_SIZE: Point = (1122, 633)
 # (12px out), so a couple of pixels is comfortably inside the noise.
 SIZE_TOLERANCE = 6
 
+# ── Screens taller than 16:9 ────────────────────────────────────────────────
+# A window is always given the reference shape, but a tablet's screen is what it
+# is, often 16:10. The game then fits its width, keeps everything at the same
+# size, and shares out the extra height: a thing hangs from the top, stands on
+# the bottom, or stays in the middle. Measured on a 2560x1600 tablet against the
+# same screens at 16:9, thirty-odd things moved by exactly 0, 34 or 68 of the 68
+# extra pixels, and nothing by any other amount.
+#
+# So a place below says which it is: ``bottom(...)``, ``centre(...)``, or bare
+# for the top. It matters on tall screens only; everywhere else the three are one.
+#
+# Closer to 16:9 than this is treated as 16:9 and stretched to fit. The PC
+# window is a few pixels out on most machines.
+ASPECT_TOLERANCE = 0.03
+# The tallest shape the rule was measured on.
+TALLEST_ASPECT = 16 / 10
+
+
+class Anchored(tuple):
+    """A point or region, and how much of any extra height goes above it."""
+
+    share = 0.0
+
+
+def _anchored(place: Any, share: float) -> Any:
+    anchored = Anchored(place)
+    anchored.share = share
+    return anchored
+
+
+def top(place: Any) -> Any:
+    """Hangs from the top. Only a region needs to say so: see Geometry.region."""
+    return _anchored(place, 0.0)
+
+
+def centre(place: Any) -> Any:
+    return _anchored(place, 0.5)
+
+
+def bottom(place: Any) -> Any:
+    return _anchored(place, 1.0)
+
+
+def is_tall(width: int, height: int) -> bool:
+    """Whether a screen is taller than 16:9 by more than a stretch can hide."""
+    if width <= 0 or height <= 0:
+        return False
+    ref_w, ref_h = REFERENCE_CLIENT_SIZE
+    return width / height < ref_w / ref_h * (1 - ASPECT_TOLERANCE)
+
+
+def template_size(width: int, height: int) -> Point:
+    """The size a frame is brought to before templates are laid over it."""
+    ref_w, ref_h = REFERENCE_CLIENT_SIZE
+    if not is_tall(width, height):
+        return (ref_w, ref_h)
+    return (ref_w, round(height * ref_w / width))
+
+
+def cut(frame: Any, region: Region) -> Any:
+    """The pixels of a region, from a frame already at template scale."""
+    (x1, y1), (x2, y2) = Geometry(frame.shape[1], frame.shape[0]).region(region)
+    return frame[y1:y2, x1:x2]
+
+
 # There is deliberately no table of deployment slots here, and the reason is
 # written down so nobody fills the gap back in. It used to hold five points on
 # the screen reading "Tap the shikigami areas to deploy.", offered in the UI as
@@ -57,14 +122,14 @@ SIZE_TOLERANCE = 6
 # recognised and a rule for which shikigami to place.
 
 # "Ready" button, bottom-right. Clicked blind after the tap banner matches.
-TAP_READY_BUTTON: Point = (1033, 547)
+TAP_READY_BUTTON: Point = bottom((1033, 547))
 # Empty top-left area, used to dismiss modal popups such as
 # "Cooldown time is not yet up!".
 POPUP_DISMISS_POINT: Point = (10, 10)
 # The "N/30" ticket counter, top right. This box covers the text only — it
 # starts right of the ticket icon, whose white highlight would otherwise be
 # picked up as the first glyph.
-TICKET_TEXT_REGION: Region = ((1000, 12), (1105, 45))
+TICKET_TEXT_REGION: Region = centre(((1000, 12), (1105, 45)))
 
 # A co-op Wanted Quest invite stacks Refuse directly under Accept. Requiring
 # that arrangement is what stops a lone green tick elsewhere in the game from
@@ -78,14 +143,14 @@ WANTED_ALIGN_TOLERANCE = 16  # how far the two may drift apart horizontally
 # Recorded from a live co-op room at a client area of 1124x633.
 
 # Centre of the "Fight" button, bottom right.
-SOULS_FIGHT_BUTTON: Point = (1072, 562)
+SOULS_FIGHT_BUTTON: Point = bottom((1072, 562))
 # A patch inside that button. Its *colour* is what says whether the button is
 # live: gold when the room can start, grey when it cannot. Shape alone cannot
 # tell — both states share the same lettering, so a greyscale template matches
 # either at 0.94, and matching in colour barely separates them (0.04) because
 # TM_CCOEFF_NORMED subtracts the mean and cancels a uniform colour shift.
 # Measured mean HSV saturation over this patch: 149 lit, 4.5 dead.
-SOULS_FIGHT_PATCH: Region = ((1026, 540), (1103, 579))
+SOULS_FIGHT_PATCH: Region = bottom(((1026, 540), (1103, 579)))
 SOULS_FIGHT_LIT_SATURATION = 80.0   # midway between 4.5 and 149
 # The room's two guest seats, where an empty one shows a "+" ring. Searched for
 # that ring only here: the result screens and the battle have nothing like it,
@@ -108,7 +173,7 @@ SOULS_GUEST_SLOTS: Region = ((380, 140), (1090, 320))
 # that arrives one pass late — the result screen having just gone — then lands
 # on nothing, instead of pressing Fight past the lit-check that exists to stop
 # exactly that.
-SOULS_RESULT_TAP: Point = (1054, 490)
+SOULS_RESULT_TAP: Point = bottom((1054, 490))
 
 
 # ── Duel (Đấu PvP) ──────────────────────────────────────────────────────────
@@ -116,10 +181,10 @@ SOULS_RESULT_TAP: Point = (1054, 490)
 
 # The score under the tier in the lobby, "1958/2000". Starts left of the text's
 # first column, which does not move with the digits.
-DUEL_SCORE_BOX: Region = ((528, 431), (640, 450))
+DUEL_SCORE_BOX: Region = centre(((528, 431), (640, 450)))
 # From Danh sĩ up the lobby counts stars instead, "5/30", about ten pixels lower
 # and after a star icon this box starts clear of.
-DUEL_STARS_BOX: Region = ((548, 440), (640, 461))
+DUEL_STARS_BOX: Region = centre(((548, 440), (640, 461)))
 
 # Where every tap-away screen is tapped: the result ("Tap to continue"), a new
 # tier ("Tap a blank area to skip") and the "Achievement Complete" popup — the
@@ -127,7 +192,7 @@ DUEL_STARS_BOX: Region = ((548, 440), (640, 461))
 # Bottom centre is the prompt line on the first two and the popup's own banner
 # on the third. It is clear of the lineup cards in the middle of the result
 # screen, where a tap opens a shikigami's details instead.
-DUEL_TAP: Point = (560, 612)
+DUEL_TAP: Point = bottom((560, 612))
 
 
 # ── Demon Parade (Ném đậu) ──────────────────────────────────────────────────
@@ -135,7 +200,7 @@ DUEL_TAP: Point = (560, 612)
 
 # Entry screen: one ticket per press, and it commits — press it only when the
 # run is actually going to be played out.
-PARADE_ENTER: Point = (978, 528)
+PARADE_ENTER: Point = centre((978, 528))
 # Pick screen: a shikigami must be selected or Start does nothing at all.
 #
 # Not one point but several, tried in turn until the "Pick" banner shows.
@@ -146,13 +211,13 @@ PARADE_ENTER: Point = (978, 528)
 # Measured on one line-up: (560, 480) and (560, 500) selected, (560, 440) and
 # (555, 460) did not.
 PARADE_PICK_POINTS = ((560, 490), (560, 450), (560, 520), (230, 480), (890, 470))
-PARADE_START: Point = (1020, 525)
+PARADE_START: Point = bottom((1020, 525))
 # Back, top left of the pick screen. It always asks "Demon Parade pass won't be
 # returned if you quit. Continue?", and OK on that dialog never moves.
 PARADE_BACK: Point = (45, 42)
-PARADE_QUIT_OK: Point = (679, 355)
+PARADE_QUIT_OK: Point = centre((679, 355))
 # The result scroll takes a tap anywhere; this corner is never a button.
-PARADE_DISMISS: Point = (60, 600)
+PARADE_DISMISS: Point = bottom((60, 600))
 
 # Beans-per-throw slider, bottom left while a round is running.
 #
@@ -211,13 +276,13 @@ PARADE_THROW_STEP = 95
 # of that panel it spans x 170-930: a click here falls outside it and reads as
 # a tap that closes it, where a point chosen nearer the middle would land on a
 # purchase button. Anyone moving this point should stay out of that band.
-EVENT_CLICK_POINT: Point = (1030, 549)
+EVENT_CLICK_POINT: Point = bottom((1030, 549))
 
 # --- Exploration (Tham hiem chuong) ------------------------------------------------
 # The chapter list down the right of the world map, read by chapter_list.py.
 # The chapter is chosen by number now; it used to be a point clicked blind, by
 # default Chapter 28's row, and opened whatever the list had scrolled under it.
-EXPLORATION_CHAPTER_LIST: Region = ((915, 150), (1121, 525))
+EXPLORATION_CHAPTER_LIST: Region = top(((915, 150), (1121, 525)))
 # A drag inside the list, top to bottom scrolls it towards Chapter 1. About
 # three chapters a drag; eleven took it from 28 to the top on a live list.
 EXPLORATION_CHAPTER_DRAG_TOP: Point = (1017, 267)
@@ -238,8 +303,8 @@ EXPLORATION_MAIN_TAB: Point = (970, 165)
 # carry fixed UI — the sushi cost, the Auto Rotation pill, the back arrow. Left
 # in, that furniture is identical between the two captures and drags the
 # correlation towards "nothing moved" even when the map did.
-EXPLORATION_DRAG_LEFT: Point = (300, 300)
-EXPLORATION_DRAG_RIGHT: Point = (850, 300)
+EXPLORATION_DRAG_LEFT: Point = centre((300, 300))
+EXPLORATION_DRAG_RIGHT: Point = centre((850, 300))
 EXPLORATION_MAP_AREA: Region = ((60, 100), (1060, 470))
 
 # Where to tap to close the "Claim Reward" scroll that a reward node opens.
@@ -252,7 +317,7 @@ EXPLORATION_MAP_AREA: Region = ((60, 100), (1060, 470))
 # bottom, the Lineup/Shikigami/Auto row beside them, and the back arrow up in the
 # corner. It can land on the map underneath, which at worst starts a battle the
 # loop was going to start anyway.
-EXPLORATION_CLAIM_DISMISS_POINT: Point = (300, 500)
+EXPLORATION_CLAIM_DISMISS_POINT: Point = centre((300, 500))
 
 # The Realm Raid ticket counter in the top bar of the chapter panel, reading
 # "N/30". Bounds cover the inside of its plaque and nothing else: the ticket
@@ -262,7 +327,7 @@ EXPLORATION_CLAIM_DISMISS_POINT: Point = (300, 500)
 # Measured on a live capture at reference size: inside this box the counter
 # "0/30" separates into four runs of lit columns 8, 5, 8 and 8 px wide — the
 # digits, then the slash. That segmentation is what :mod:`ticket_counter` reads.
-RAID_TICKET_BOX: Region = ((805, 16), (900, 36))
+RAID_TICKET_BOX: Region = top(((805, 16), (900, 36)))
 
 # Getting from the chapter panel to the Realm Raid board and back, for the map
 # farm's detour when tickets are full. All three measured live, and none of them
@@ -298,21 +363,21 @@ EXPLORATION_BACK_ARROW: Point = (45, 32)
 #
 # Saturation is no use here (164.7 against 147.6) and neither is a template of
 # the tab (1.000 against 0.773): same shape, same word, lit differently.
-GUILD_TAB_PATCH: Region = ((1046, 363), (1111, 372))
-INDIVIDUAL_TAB_PATCH: Region = ((1046, 255), (1111, 264))
+GUILD_TAB_PATCH: Region = centre(((1046, 363), (1111, 372)))
+INDIVIDUAL_TAB_PATCH: Region = centre(((1046, 255), (1111, 264)))
 # The middle of the Guild tab itself, for "out of tickets, raid the guild".
 # The tab sits on the board's own frame, which nothing on the strip can move.
-GUILD_TAB_POINT: Point = (1078, 378)
+GUILD_TAB_POINT: Point = centre((1078, 378))
 
 # The "N/6" of "Win(s): N/6", bounded clear of both neighbours: the glyphs of
 # "n(s):" end at x=208 and the warning icon starts at x=293, with the digits
 # themselves at 246 and 264.
-GUILD_ATTEMPTS_REGION: Region = ((232, 492), (288, 522))
+GUILD_ATTEMPTS_REGION: Region = centre(((232, 492), (288, 522)))
 
 # Cancel on "Sure you want to leave the battle?". Confirm sits at (652, 376) and
 # is deliberately *not* recorded: pressing it throws the fight away along with
 # the ticket that paid for it, so nothing in this app should be able to reach it.
-RAID_LEAVE_CANCEL: Point = (470, 376)
+RAID_LEAVE_CANCEL: Point = centre((470, 376))
 
 # There is deliberately no raid back-arrow coordinate. One was added so the raid
 # loop could leave a screen it did not recognise, and withdrawn the next day: a
@@ -348,7 +413,7 @@ ATTACK_BUTTON_TOLERANCE: int = 60
 # both. See realm_raid.ATTACK_GREY_SATURATION.
 ATTACK_BUTTON_HALF_SIZE: Point = (40, 12)
 
-RAID_CLOSE_POINT: Point = (1058, 118)
+RAID_CLOSE_POINT: Point = centre((1058, 118))
 
 
 class Geometry:
@@ -359,7 +424,13 @@ class Geometry:
         self.client_width = client_width
         self.client_height = client_height
         self._scale_x = client_width / ref_w
-        self._scale_y = client_height / ref_h
+        # What a tall screen shows beyond the reference height, in its pixels.
+        self.extra_height = 0.0
+        if is_tall(client_width, client_height):
+            self._scale_y = self._scale_x
+            self.extra_height = client_height / self._scale_y - ref_h
+        else:
+            self._scale_y = client_height / ref_h
 
     @property
     def is_reference_size(self) -> bool:
@@ -378,7 +449,33 @@ class Geometry:
         return (self._scale_x, self._scale_y)
 
     def point(self, point: Point) -> Point:
-        return (round(point[0] * self._scale_x), round(point[1] * self._scale_y))
+        """Where a place is on this screen. A bare one hangs from the top, which
+        also makes this right for a distance or a size."""
+        return self._at(point, getattr(point, "share", 0.0))
 
     def region(self, region: Region) -> Region:
-        return (self.point(region[0]), self.point(region[1]))
+        """A region that says where it belongs moves there whole.
+
+        A bare one is only somewhere to look, and grows instead: it reaches
+        from where its top would be if it hung to where its bottom would be if
+        it stood, so what it was drawn around is inside whichever that is.
+        """
+        share = getattr(region, "share", None)
+        if share is None:
+            return (self._at(region[0], 0.0), self._at(region[1], 1.0))
+        return (self._at(region[0], share), self._at(region[1], share))
+
+    def picked(self, point: Point) -> Point:
+        """A place the player chose by pointing at their own screen.
+
+        Nobody knows what it belongs to, so it is kept as a fraction of the
+        screen, and comes back exactly where it was put.
+        """
+        if tuple(point) == tuple(EVENT_CLICK_POINT):
+            return self.point(EVENT_CLICK_POINT)
+        return (round(point[0] * self._scale_x),
+                round(point[1] * self.client_height / REFERENCE_CLIENT_SIZE[1]))
+
+    def _at(self, point: Point, share: float) -> Point:
+        return (round(point[0] * self._scale_x),
+                round((point[1] + share * self.extra_height) * self._scale_y))

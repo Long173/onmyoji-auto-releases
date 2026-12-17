@@ -161,8 +161,7 @@ class ScoreReader:
         """From a greyscale frame at template scale: (score, next tier's
         score), :data:`CELEBRITY`, or :data:`UNREADABLE`."""
         for box in (geometry.DUEL_SCORE_BOX, geometry.DUEL_STARS_BOX):
-            (x1, y1), (x2, y2) = box
-            text = self.read_text(frame[y1:y2, x1:x2])
+            text = self.read_text(geometry.cut(frame, box))
             if text is None:
                 continue
             score = parse(text)

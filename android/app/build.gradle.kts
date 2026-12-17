@@ -14,8 +14,10 @@ val local = Properties().apply {
 val toolVersion = Regex("""APP_VERSION = "([\d.]+)"""")
     .find(repo.resolve("src/theme.py").readText())!!.groupValues[1]
 // Raise this for a second APK of the same tool version; Android only installs
-// over an app when the number grows. 3.40, first build -> 30401.
-val apkBuild = 1
+// over an app when the number grows. 3.40, first build -> 30401; the second is
+// 30402 and calls itself 3.40.1.
+val apkBuild = 2
+val apkVersion = if (apkBuild > 1) "$toolVersion.${apkBuild - 1}" else toolVersion
 val apkCode = toolVersion.split(".").let { it[0].toInt() * 10000 + it[1].toInt() * 10 + apkBuild }
 // The release key lives outside the checkout, in the folder local.properties names
 // as signing.dir. Without it assembleRelease still builds, but unsigned.
@@ -48,7 +50,7 @@ android {
         minSdk = 30          // the first Android that lets a service take a screenshot
         targetSdk = 35
         versionCode = apkCode
-        versionName = toolVersion
+        versionName = apkVersion
         // Phones, emulators, and (x86) the image it is tried on, only when asked for:
         // gradle assembleDebug -Pabis=x86
         val abis = providers.gradleProperty("abis").getOrElse("arm64-v8a,x86_64")

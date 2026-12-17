@@ -146,6 +146,9 @@ LOOP_LOG_EVERY = 20
 # 300 passes is roughly three minutes: longer than any fight, and still a small
 # fraction of the 12.5-minute silent stall this exists to break.
 UNKNOWN_SCREEN_LIMIT = 300
+# The same wait by the clock, for a machine whose passes are slow: on Android a
+# quiet screen is looked at every two seconds, and 300 passes were ten minutes.
+UNKNOWN_SCREEN_SECONDS = 240.0
 # Escapes that click an empty corner. Nothing follows them — see
 # _escape_unknown_screen.
 UNKNOWN_SCREEN_CORNER_ESCAPES = 2
@@ -343,6 +346,7 @@ class RealmRaidWorker(TaskWorker):
         # Passes with nothing recognised, and escapes attempted since the last
         # screen the loop did understand. See UNKNOWN_SCREEN_LIMIT.
         self._unknown_passes = 0
+        self._unknown_since = 0.0
         self._escapes = 0
         # When the game last said to wait, and since when every card on a board
         # with no Refresh has been struck off. See COOLDOWN_BACKOFF_SECONDS and
@@ -417,7 +421,10 @@ class RealmRaidWorker(TaskWorker):
     def _loop(self) -> bool:
         """Returns True when the run completed on its own (tickets exhausted)."""
         while not self._stop_event.is_set():
-            self._wait_while_paused()
+            if self.is_paused:
+                self._wait_while_paused()
+                # Time spent paused is not time spent adrift.
+                self._unknown_passes = 0
             if self._stop_event.is_set():
                 break
             self._iteration += 1
@@ -1339,8 +1346,12 @@ class RealmRaidWorker(TaskWorker):
         rest of this class cannot see: every other counter here is bumped by a
         handler that matched.
         """
+        if not self._unknown_passes:
+            self._unknown_since = time.monotonic()
         self._unknown_passes += 1
-        if self._unknown_passes < UNKNOWN_SCREEN_LIMIT:
+        adrift_for = time.monotonic() - self._unknown_since
+        if (self._unknown_passes < UNKNOWN_SCREEN_LIMIT
+                and adrift_for < UNKNOWN_SCREEN_SECONDS):
             return
         self._unknown_passes = 0
         self._escapes += 1

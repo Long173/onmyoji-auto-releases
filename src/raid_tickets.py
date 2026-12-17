@@ -148,8 +148,7 @@ class TicketReader:
 
     @staticmethod
     def _band(frame: np.ndarray) -> np.ndarray:
-        (x1, y1), (x2, y2) = geometry.RAID_TICKET_BOX
-        return frame[y1:y2, x1:x2]
+        return geometry.cut(frame, geometry.RAID_TICKET_BOX)
 
     def read_band(self, band: np.ndarray) -> Optional[bool]:
         """The reading itself, given the strip of pixels. Separated for tests."""

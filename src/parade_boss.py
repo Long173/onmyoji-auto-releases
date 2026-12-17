@@ -42,6 +42,7 @@ from typing import List, Optional, Tuple
 import cv2
 import numpy as np
 
+import geometry
 import parade_pick
 from game_control import read_image
 from paths import template
@@ -85,11 +86,17 @@ LEAD_SECONDS = 0.4
 AIM_X_RANGE = (10, 1110)
 
 
+def _rows(frame: np.ndarray, rows: Tuple[int, int]) -> geometry.Region:
+    """The rows to look in, reaching lower on a screen with more of them."""
+    whole = geometry.Geometry(frame.shape[1], frame.shape[0])
+    return whole.region(((0, rows[0]), (0, rows[1])))
+
+
 def badge_at(frame: np.ndarray) -> Optional[Point]:
     """Where the "Picked" badge is, in reference units — or None."""
     small = parade_pick.at_reference(frame)
     badge = cv2.cvtColor(read_image(TPL_BADGE), cv2.COLOR_BGR2GRAY)
-    top, bottom = BADGE_ROWS
+    (_, top), (_, bottom) = _rows(small, BADGE_ROWS)
     stage = cv2.cvtColor(small[top:bottom], cv2.COLOR_BGR2GRAY)
     result = cv2.matchTemplate(stage, badge, cv2.TM_CCOEFF_NORMED)
     _, score, _, (x, y) = cv2.minMaxLoc(result)
@@ -131,7 +138,7 @@ def _scaled(image: np.ndarray) -> np.ndarray:
 def helpers(frame: np.ndarray) -> List[Tuple[str, Tuple[int, int]]]:
     """(kind, where to throw) for each labelled flier in sight, reference units."""
     small = parade_pick.at_reference(frame)
-    top, bottom = HELPER_ROWS
+    (_, top), (_, bottom) = _rows(small, HELPER_ROWS)
     stage = small[top:bottom]
     scout = _scaled(stage)
     found = []

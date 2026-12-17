@@ -111,12 +111,12 @@ class EventClickerWorker(TaskWorker):
         # points use — so one saved setting is still right on a window whose
         # client area is not the reference size.
         chosen = tuple(point) if point else geometry.EVENT_CLICK_POINT
-        self._point = self._geometry.point(chosen)
+        self._point = self._geometry.picked(chosen)
         # The main point first, waiting the interval after it, then any points
         # the player added, each with its own wait. With none added this is the
         # one point on its cadence, exactly as before they existed.
         self._steps = [(self._point, float(interval))] + [
-            (self._geometry.point((int(x), int(y))), float(wait))
+            (self._geometry.picked((int(x), int(y))), float(wait))
             for x, y, wait in steps
         ]
         self._next = 0

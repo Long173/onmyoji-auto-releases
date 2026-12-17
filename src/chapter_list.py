@@ -106,8 +106,9 @@ class ChapterList:
 def read_rows(frame: np.ndarray, word: np.ndarray,
               numbers: Dict[int, np.ndarray]) -> List[Tuple[int, Point]]:
     """(chapter, centre of its label) for each readable row, in reference pixels."""
-    (x1, y1), (x2, y2) = geometry.EXPLORATION_CHAPTER_LIST
-    band = frame[y1:y2, x1:x2]
+    # The list hangs from the top, so its corner is where it always is.
+    (x1, y1), _ = geometry.EXPLORATION_CHAPTER_LIST
+    band = geometry.cut(frame, geometry.EXPLORATION_CHAPTER_LIST)
     if band.shape[0] < word.shape[0] or band.shape[1] < word.shape[1]:
         return []
     scores = cv2.matchTemplate(band, word, cv2.TM_CCOEFF_NORMED)

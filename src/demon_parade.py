@@ -68,6 +68,7 @@ import parade_figures
 import parade_pick
 import parade_rare
 import parade_results
+import parade_stage
 import paths
 import wanted_invite
 from game_control import CaptureError, GameControl, read_image
@@ -108,6 +109,12 @@ TPL_IN_ROUND = template("DemonParade", "inRound.png")
 # freeze stopped the throwing at the one moment everything stands still. Cut
 # from the frost itself, it scores 1.00 under it and at most 0.74 anywhere else.
 TPL_IN_ROUND_FROZEN = template("DemonParade", "inRoundFrozen.png")
+# Both again as a 16:10 screen draws them. The stage shows through the slider
+# and the frost is spread over the whole screen, so behind the same cap there is
+# another bit of each: 0.91 for the plain one, and 0.59 under the frost, where
+# a freeze once more passed for the end of the round.
+TPL_IN_ROUND_TALL = template("DemonParade", "inRoundTall.png")
+TPL_IN_ROUND_FROZEN_TALL = template("DemonParade", "inRoundFrozenTall.png")
 # Quitting the pick screen lands in the town, not on the parade's entry screen,
 # and the parade's sign over the town leads back in. Two clients, two signs: a
 # hanging lantern on the PC client and a wooden board on BlueStacks. The lantern
@@ -323,9 +330,10 @@ class DemonParadeWorker(TaskWorker):
         # _lineup_is_too_small.
         self._reroll_below = reroll_below
 
+        self._stage = parade_stage.Stage(self._geometry)
         self._enter = self._geometry.point(geometry.PARADE_ENTER)
         self._pick_points = tuple(
-            self._geometry.point(p) for p in geometry.PARADE_PICK_POINTS
+            self._stage.point(p) for p in geometry.PARADE_PICK_POINTS
         )
         self._start = self._geometry.point(geometry.PARADE_START)
         self._back = self._geometry.point(geometry.PARADE_BACK)
@@ -371,7 +379,7 @@ class DemonParadeWorker(TaskWorker):
         points = []
         for y in geometry.PARADE_THROW_ROWS:
             for x in range(start_x, stop_x, geometry.PARADE_THROW_STEP):
-                points.append(self._geometry.point((x, y)))
+                points.append(self._stage.point((x, y)))
         return tuple(points)
 
     # ---------- lifecycle ----------
@@ -631,10 +639,14 @@ class DemonParadeWorker(TaskWorker):
         finally:
             self._control.end_frame()
 
+    def _stage_shot(self):
+        """A fresh look at the stage, as :mod:`parade_stage` shows it."""
+        return self._stage.view(self._control.full_shot())
+
     def _measure_lineup(self):
         """The candidate most likely to be SSR/SP, or None if none measure."""
         try:
-            return parade_pick.choose(self._control.full_shot())
+            return parade_pick.choose(self._stage_shot())
         except CaptureError:
             return None
 
@@ -647,7 +659,7 @@ class DemonParadeWorker(TaskWorker):
         :mod:`parade_rare`.
         """
         try:
-            frame = self._control.full_shot()
+            frame = self._stage_shot()
         except CaptureError:
             return None
         found = None
@@ -672,10 +684,10 @@ class DemonParadeWorker(TaskWorker):
     def _light_up(self, candidate):
         """Tap a candidate until it lights up; the lit frame, or None."""
         for tap in candidate.taps:
-            self._control.click(self._geometry.point(tap))
+            self._control.click(self._stage.point(tap))
             self._sleep(SURVEY_SETTLE_SECONDS)
             try:
-                frame = self._control.full_shot()
+                frame = self._stage_shot()
             except CaptureError:
                 continue
             if parade_pick.is_lit(frame, candidate):
@@ -736,10 +748,10 @@ class DemonParadeWorker(TaskWorker):
             logger.info("No boss silhouettes to measure; picking blind")
             return False
         for tap in choice.taps:
-            self._control.click(self._geometry.point(tap))
+            self._control.click(self._stage.point(tap))
             self._sleep(PICK_SETTLE_SECONDS)
             try:
-                lit = parade_pick.is_lit(self._control.full_shot(), choice)
+                lit = parade_pick.is_lit(self._stage_shot(), choice)
             except CaptureError:
                 lit = False
             if lit:
@@ -750,6 +762,10 @@ class DemonParadeWorker(TaskWorker):
                 return True
         logger.info("Column %d would not light up; picking blind", choice.column + 1)
         return False
+
+    def _on_slider(self, x):
+        """A place along the beans slider, which stands on the bottom."""
+        return self._geometry.point(geometry.bottom((x, geometry.PARADE_SLIDER_Y)))
 
     def _find_knob(self):
         """Where the slider knob is now, in client x. None if it cannot be seen.
@@ -764,10 +780,7 @@ class DemonParadeWorker(TaskWorker):
             frame = self._control.full_shot()
         except CaptureError:
             return None
-        scale_x, scale_y = self._geometry.scale
-        y = round(geometry.PARADE_SLIDER_Y * scale_y)
-        x1 = round(geometry.PARADE_SLIDER_SCAN[0] * scale_x)
-        x2 = round(geometry.PARADE_SLIDER_SCAN[1] * scale_x)
+        (x1, y), (x2, _) = (self._on_slider(x) for x in geometry.PARADE_SLIDER_SCAN)
         if y >= frame.shape[0] or x2 > frame.shape[1]:
             return None
         band = frame[max(0, y - 2):y + 3, x1:x2]
@@ -795,7 +808,7 @@ class DemonParadeWorker(TaskWorker):
         """
         scale_x = self._geometry.scale[0]
         target_x = geometry.PARADE_SLIDER_X[self._beans]
-        target = self._geometry.point((target_x, geometry.PARADE_SLIDER_Y))
+        target = self._on_slider(target_x)
         tolerance = max(1, round(geometry.PARADE_SLIDER_TOLERANCE * scale_x))
         radius = round(geometry.PARADE_KNOB_RADIUS * scale_x)
         # Ten is the top of the slider, and the top is not in the same place
@@ -856,7 +869,7 @@ class DemonParadeWorker(TaskWorker):
                 self._control.invalidate_frame()
                 self._control.begin_frame()
                 try:
-                    frames.append(self._control.full_shot().copy())
+                    frames.append(self._stage_shot().copy())
                 finally:
                     self._control.end_frame()
             except CaptureError:
@@ -867,13 +880,13 @@ class DemonParadeWorker(TaskWorker):
         return np.median(np.stack(frames).astype(np.uint8), axis=0).astype(np.uint8)
 
     def _figures(self, frame, background):
-        """Where the shikigami are in this frame, biggest first."""
+        """Where the shikigami are in this view of the stage, left to right."""
         if background is None or frame is None or frame.shape != background.shape:
             return []
         difference = cv2.absdiff(frame, background).max(axis=2)
         mask = (difference > FIGURE_DIFFERENCE).astype(np.uint8) * 255
         top, bottom = geometry.PARADE_FIGURE_BAND
-        scale_y = self._geometry.scale[1]
+        scale_y = frame.shape[0] / geometry.REFERENCE_CLIENT_SIZE[1]
         mask[:round(top * scale_y)] = 0
         mask[round(bottom * scale_y):] = 0
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
@@ -1034,7 +1047,7 @@ class DemonParadeWorker(TaskWorker):
             # Against the top of the cycle, like the throws below: the looking
             # took time, and a click now could land past the end of the window.
             if aim is not None and helper is None and cycle_started < stop_throwing:
-                self._control.click(self._geometry.point(aim))
+                self._control.click(self._stage.point(aim))
                 self._throw_index += 1
                 thrown += 1
                 tally["boss"] += 1
@@ -1058,7 +1071,9 @@ class DemonParadeWorker(TaskWorker):
                 self._sleep(max(0.0, BOSS_THROW_SECONDS - spent))
                 continue
 
-            targets = self._figures(frame, background)
+            targets = [(*self._stage.on_screen((x, y)), area, figure)
+                       for x, y, area, figure in self._figures(
+                           self._stage.view(frame), background)]
             # Read from the top of this cycle, not now: looking at the screen
             # takes time, and a fresh reading here can already be past the end
             # of the window the loop condition just admitted us into — which
@@ -1097,8 +1112,10 @@ class DemonParadeWorker(TaskWorker):
 
     def _in_round(self) -> bool:
         """Whether the beans slider is up, frosted over by Freeze or not."""
-        return (self._find(TPL_IN_ROUND) is not None
-                or self._find(TPL_IN_ROUND_FROZEN) is not None)
+        marks = (TPL_IN_ROUND, TPL_IN_ROUND_FROZEN)
+        if self._geometry.extra_height:
+            marks = (TPL_IN_ROUND_TALL, TPL_IN_ROUND_FROZEN_TALL)
+        return any(self._find(mark) is not None for mark in marks)
 
     def _helper_target(self, frame, throws, last, now):
         """(kind, point) of a labelled flier still owed a bean, or None.
@@ -1133,7 +1150,7 @@ class DemonParadeWorker(TaskWorker):
             return None
 
     def _boss_sighting(self, frame, background, following=False):
-        """(the "Picked" badge, the figures' bodies) in reference units.
+        """(the "Picked" badge, the figures' bodies) in the stage's reference units.
 
         The bodies are only looked for when there is a boss to match them to —
         the badge is in sight, or the boss is being followed — since most of a
@@ -1143,11 +1160,13 @@ class DemonParadeWorker(TaskWorker):
         with nothing in it.
         """
         try:
-            small = parade_pick.at_reference(frame)
-            badge = parade_boss.badge_at(small)
-            if badge is None and not following:
+            badge = parade_boss.badge_at(parade_pick.at_reference(frame))
+            if badge is not None:
+                badge = self._stage.seen_at(badge)
+            elif not following:
                 return None, []
-            return badge, parade_boss.bodies(small, background)
+            stage = parade_pick.at_reference(self._stage.view(frame))
+            return badge, parade_boss.bodies(stage, background)
         except Exception:
             logger.debug("Could not look for the boss", exc_info=True)
             return None, []
@@ -1164,6 +1183,18 @@ class DemonParadeWorker(TaskWorker):
             return False
         return float(score) >= COUNTER_ZERO_ACCURACY
 
+    def _result_scroll(self):
+        """(the picture the scroll is on, its scale), in the 16:9 shape.
+
+        The scroll opens in the middle, so a tall screen's top and bottom are
+        left out of it.
+        """
+        frame = self._control.full_shot()
+        if not self._geometry.extra_height:
+            return frame, self._geometry.scale
+        whole = geometry.centre(((0, 0), geometry.REFERENCE_CLIENT_SIZE))
+        return geometry.cut(parade_pick.at_reference(frame), whole), (1.0, 1.0)
+
     def _read_shards(self) -> None:
         """Tally what the scroll says, before the click that closes it.
 
@@ -1172,8 +1203,8 @@ class DemonParadeWorker(TaskWorker):
         still a round played.
         """
         try:
-            frame = self._control.full_shot()
-            cards = parade_results.read_cards(frame, *self._geometry.scale)
+            frame, scale = self._result_scroll()
+            cards = parade_results.read_cards(frame, *scale)
         except Exception:
             logger.warning("Could not read the result scroll", exc_info=True)
             return
@@ -1189,7 +1220,7 @@ class DemonParadeWorker(TaskWorker):
             return
 
         if any(None in card for card in cards):
-            self._save_unknown(frame)
+            self._save_unknown(frame, scale)
 
         got = []
         rare = 0
@@ -1208,7 +1239,7 @@ class DemonParadeWorker(TaskWorker):
         logger.info("Round %d shards: %s — boss cards: %d, SSR/SP: %d",
                     self._completed + 1, ", ".join(got), boss, rare)
 
-    def _save_unknown(self, frame) -> None:
+    def _save_unknown(self, frame, scale) -> None:
         """Keep the crops that could not be read, so the library can grow.
 
         There are hundreds of shikigami and the library starts with seven, so
@@ -1220,7 +1251,7 @@ class DemonParadeWorker(TaskWorker):
         try:
             folder = paths.CACHE_DIR / "parade-unknown"
             folder.mkdir(parents=True, exist_ok=True)
-            crops = parade_results.unknown_crops(frame, *self._geometry.scale)
+            crops = parade_results.unknown_crops(frame, *scale)
             stamp = int(self.elapsed_seconds * 10)
             for label, patch in crops.items():
                 target = folder / ("r%02d-%s-%05d.png" % (self._completed + 1, label, stamp))

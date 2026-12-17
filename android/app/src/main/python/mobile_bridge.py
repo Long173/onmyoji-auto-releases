@@ -71,12 +71,15 @@ def _field(field) -> Dict[str, Any]:
 
 
 def reference_point(x: int, y: int, width: int, height: int) -> str:
-    """A press on the phone's screen, in the coordinates settings are kept in."""
+    """A press on the phone's screen, in the coordinates settings are kept in.
+
+    Undone by ``Geometry.picked``: a fraction of the screen, whatever its shape.
+    """
     import geometry
-    from mobile_control import centred_box
+    from mobile_control import picking_box
 
     reference = geometry.REFERENCE_CLIENT_SIZE
-    left, top, inner_width, inner_height = centred_box(width, height)
+    left, top, inner_width, inner_height = picking_box(width, height)
     return "%d,%d" % (
         _within(round((x - left) * reference[0] / inner_width), reference[0]),
         _within(round((y - top) * reference[1] / inner_height), reference[1]))

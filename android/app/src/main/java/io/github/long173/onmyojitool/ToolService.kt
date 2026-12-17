@@ -24,6 +24,7 @@ class ToolService : AccessibilityService(), Panel.Host {
     private var status = Status()
     private var starting = false
     private var catcher: View? = null
+    private var anchor: View? = null
 
     private val tick = object : Runnable {
         override fun run() {
@@ -38,6 +39,7 @@ class ToolService : AccessibilityService(), Panel.Host {
         panel = Panel(this, choices, this)
         screen = Screen(this, bubble)
         isOn = true
+        dropAnchor()
         bubble.show()
         Engine.load(this) { error ->
             if (error != null) bubble.say("Không khởi động được: $error")
@@ -54,7 +56,22 @@ class ToolService : AccessibilityService(), Panel.Host {
             panel.close()
             bubble.hide()
         }
+        anchor?.let { getSystemService(WindowManager::class.java).removeView(it) }
+        anchor = null
         return super.onUnbind(intent)
+    }
+
+    /**
+     * One clear pixel that stays up for as long as the switch is on. Xiaomi freezes
+     * every app with nothing on the screen the moment a game starts, and a frozen
+     * tool never hears that the game is there to show the bubble over.
+     */
+    private fun dropAnchor() {
+        if (anchor != null) return
+        anchor = View(this).also {
+            getSystemService(WindowManager::class.java).addView(
+                it, overlay(1, 1, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE))
+        }
     }
 
     override fun onInterrupt() = Unit
@@ -75,6 +92,10 @@ class ToolService : AccessibilityService(), Panel.Host {
         // The shade, a banner or the volume bar, over the game. Nothing says when it
         // is gone, so hands off for a few seconds.
         if (owner == "com.android.systemui") return screen.holdOff(SYSTEM_HOLD_MS)
+        // Something small floating over whatever is in front: Xiaomi's game sidebar,
+        // a keyboard, a chat head. An app coming forward reports its activity's own
+        // class; these report the framework's. The game is still there, so only wait.
+        if (window.startsWith("android.")) return screen.holdOff(SYSTEM_HOLD_MS)
         val game = owner.startsWith(GAME_PACKAGE) || window == "$CODE.FakeGameActivity"
         screen.gameInFront = game
         if (game || owner == packageName) {
