@@ -37,17 +37,19 @@
 
 Chạy ngay trong giả lập, không cần mở tool trên Windows. Đủ 7 tác vụ, điều khiển bằng bong bóng nổi trên game.
 
-1. Tải **[OnmyojiTool-Android-3.40.apk](https://github.com/Long173/onmyoji-auto-releases/releases/download/android-3.40/OnmyojiTool-Android-3.40.apk)**, kéo vào cửa sổ giả lập để cài.
+1. Tải **[OnmyojiTool-Android-3.40.1.apk](https://github.com/Long173/onmyoji-auto-releases/releases/download/android-3.40.1/OnmyojiTool-Android-3.40.1.apk)**, kéo vào cửa sổ giả lập để cài.
 2. Mở Onmyoji Tool, bật quyền **Trợ năng**.
 3. Vào game, chạm bong bóng, chọn tác vụ, bấm **Bắt đầu**. Giữ bong bóng để dừng.
 
 ▶️ [Video hướng dẫn bản Android](https://youtu.be/MTDG7uz8thA)
 
-Cần Android 11 trở lên và màn hình 16:9 (ví dụ 1600x900), đã thử trên MuMu. Trên điện thoại, máy tính bảng vẫn đang thử nghiệm.
+Cần Android 11 trở lên và màn hình 16:9 hoặc 16:10 (ví dụ 1600x900, 2560x1600), tool tự nhận. Đã thử trên MuMu và máy tính bảng Redmi Pad 2 Pro. Trên điện thoại vẫn đang thử nghiệm.
+
+Có bản mới thì tải về cài đè lên, cài đặt cũ vẫn giữ.
 
 **Bị Google Play Protect chặn cài?** Giả lập không bị, còn trên điện thoại, máy tính bảng thì chọn 1 trong 2 cách:
 
-- **Cài từ máy tính (adb):** bật Gỡ lỗi USB trên máy, cắm cáp, rồi chạy `adb install OnmyojiTool-Android-3.40.apk` ([tải adb](https://developer.android.com/tools/releases/platform-tools)).
+- **Cài từ máy tính (adb):** bật Gỡ lỗi USB trên máy, cắm cáp, rồi chạy `adb install OnmyojiTool-Android-3.40.1.apk` ([tải adb](https://developer.android.com/tools/releases/platform-tools)).
 - **Tạm tắt Play Protect:** CH Play → ảnh đại diện → Play Protect → cài đặt → tắt quét ứng dụng. Cài xong **bật lại ngay**.
 
 Chỉ dùng file APK tải từ trang GitHub này.
