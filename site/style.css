@@ -193,6 +193,7 @@ main { overflow-x: clip; }
 .android ol { list-style: none; counter-reset: step; margin: 28px 0 34px; padding: 0; border-top: 1px solid var(--divider); }
 .android li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--divider); font-size: 16px; color: var(--text-muted); }
 .android li::before { content: counter(step); font-family: var(--serif-display); font-size: 24px; line-height: 1; color: var(--accent); }
+.android .note { margin-top: 18px; padding-left: 16px; border-left: 2px solid var(--accent); font-size: 15px; line-height: 1.65; color: var(--text-muted); }
 @media (max-width: 860px) { .android { grid-template-columns: minmax(0, 1fr); } }
 
 /* Questions: the title stays in view on the left while the list is read. */

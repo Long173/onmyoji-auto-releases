@@ -43,7 +43,14 @@ Chạy ngay trong giả lập, không cần mở tool trên Windows. Đủ 7 tá
 
 ▶️ [Video hướng dẫn bản Android](https://youtu.be/MTDG7uz8thA)
 
-Cần Android 11 trở lên và màn hình 16:9 (ví dụ 1600x900), đã thử trên MuMu. Trên điện thoại vẫn đang thử nghiệm, Google Play Protect có thể chặn cài.
+Cần Android 11 trở lên và màn hình 16:9 (ví dụ 1600x900), đã thử trên MuMu. Trên điện thoại, máy tính bảng vẫn đang thử nghiệm.
+
+**Bị Google Play Protect chặn cài?** Giả lập không bị, còn trên điện thoại, máy tính bảng thì chọn 1 trong 2 cách:
+
+- **Cài từ máy tính (adb):** bật Gỡ lỗi USB trên máy, cắm cáp, rồi chạy `adb install OnmyojiTool-Android-3.40.apk` ([tải adb](https://developer.android.com/tools/releases/platform-tools)).
+- **Tạm tắt Play Protect:** CH Play → ảnh đại diện → Play Protect → cài đặt → tắt quét ứng dụng. Cài xong **bật lại ngay**.
+
+Chỉ dùng file APK tải từ trang GitHub này.
 
 ## Windows / diệt virus cảnh báo?
 

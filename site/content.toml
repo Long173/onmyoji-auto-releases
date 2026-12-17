@@ -204,8 +204,8 @@ q = "Sao quét cửa sổ không thấy giả lập?"
 a = "Vào cài đặt của giả lập, bật ADB rồi quét lại. Trên BlueStacks: Cài đặt → Nâng cao → Android Debug Bridge."
 
 [[faq]]
-q = "Điện thoại chặn, không cho cài APK?"
-a = "Google hay chặn app tải ngoài CH Play có xin quyền Trợ năng, mà tool cần quyền đó để nhìn màn hình và bấm giúp bạn. Vì vậy bản APK hiện dành cho giả lập: kéo file vào cửa sổ giả lập là cài được. Trên điện thoại vẫn đang thử nghiệm."
+q = "Điện thoại, máy tính bảng chặn, không cho cài APK?"
+a = "Google Play Protect chặn app tải ngoài CH Play có xin quyền Trợ năng, mà tool cần quyền đó để bấm giúp bạn. Có 2 cách cài: nối máy tính rồi cài bằng lệnh adb install, hoặc vào CH Play → ảnh đại diện → Play Protect → cài đặt, tắt quét, cài xong bật lại ngay. Chỉ dùng file tải từ GitHub của tool. Giả lập thì không bị chặn."
 
 [[faq]]
 q = "Dùng auto có rủi ro gì không?"
