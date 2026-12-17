@@ -2,9 +2,9 @@
 
 [![Test](https://github.com/Long173/onmyoji-auto-releases/actions/workflows/test.yml/badge.svg)](https://github.com/Long173/onmyoji-auto-releases/actions/workflows/test.yml)
 
-**Onmyoji Tool** là tool auto Onmyoji (Âm Dương Sư) miễn phí, mã nguồn công khai, chạy trên Windows 10/11 với game bản Steam lẫn giả lập Android. Game tự cày, bạn cứ làm việc của bạn.
+**Onmyoji Tool** là tool auto Onmyoji (Âm Dương Sư) miễn phí, mã nguồn công khai, chạy trên Windows 10/11 với game bản Steam lẫn giả lập Android. Chơi trên giả lập thì có thêm bản APK cài thẳng vào trong. Game tự cày, bạn cứ làm việc của bạn.
 
-🌐 **[Trang giới thiệu + video hướng dẫn](https://long173.github.io/onmyoji-auto-releases/)** · ⬇️ **[Tải bản mới nhất](https://github.com/Long173/onmyoji-auto-releases/releases/latest)**
+🌐 **[Trang giới thiệu + video hướng dẫn](https://long173.github.io/onmyoji-auto-releases/)** · ⬇️ **[Tải bản Windows](https://github.com/Long173/onmyoji-auto-releases/releases/latest)** · 📱 **[Tải APK](#bản-android-apk)**
 
 ## Tính năng
 
@@ -32,6 +32,18 @@
 `F1` tạm dừng tất cả · `F2` dừng tất cả · có bản mới tool tự báo.
 
 **Giả lập:** bật ADB trong cài đặt giả lập (BlueStacks: Cài đặt → Nâng cao), để màn hình 16:9 rồi quét như thường.
+
+## Bản Android (APK)
+
+Chạy ngay trong giả lập, không cần mở tool trên Windows. Đủ 7 tác vụ, điều khiển bằng bong bóng nổi trên game.
+
+1. Tải **[OnmyojiTool-Android-3.40.apk](https://github.com/Long173/onmyoji-auto-releases/releases/download/android-3.40/OnmyojiTool-Android-3.40.apk)**, kéo vào cửa sổ giả lập để cài.
+2. Mở Onmyoji Tool, bật quyền **Trợ năng**.
+3. Vào game, chạm bong bóng, chọn tác vụ, bấm **Bắt đầu**. Giữ bong bóng để dừng.
+
+▶️ [Video hướng dẫn bản Android](https://youtu.be/MTDG7uz8thA)
+
+Cần Android 11 trở lên và màn hình 16:9 (ví dụ 1600x900), đã thử trên MuMu. Trên điện thoại vẫn đang thử nghiệm, Google Play Protect có thể chặn cài.
 
 ## Windows / diệt virus cảnh báo?
 

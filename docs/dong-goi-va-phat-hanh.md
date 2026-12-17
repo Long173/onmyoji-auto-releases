@@ -288,6 +288,10 @@ gradle -p android assembleDebug -Pabis=x86      # cho máy ảo x86
   `apkBuild` trong `android/app/build.gradle.kts`.
 - Phát hành thành release riêng, tag `android-3.40`. **Không** đánh dấu "latest": bản
   Windows đọc manifest qua `/releases/latest/`, và release Android không có manifest.
+  Rồi sửa số phiên bản trong mục `[android]` của `site/content.toml` và trong README.
+- Đính thêm file APK mới nhất vào release Windows đang là "latest", mỗi lần ra bản Windows
+  đều làm lại, để người vào Releases thấy cả hai file. Tool chỉ tải file .zip ghi trong
+  manifest nên không ảnh hưởng việc tự cập nhật.
 - Khi thử app, lệnh `uiautomator` sẽ làm dịch vụ Trợ năng khởi động lại và đóng bảng; dùng
   `input tap` theo toạ độ.
 

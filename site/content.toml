@@ -166,6 +166,14 @@ limits = [
 [tasks.area_boss.options]
 difficulty = "Normal hoặc Ultra, chọn riêng cho từng cửa sổ nên mỗi acc đánh một độ khó được. Nút Difficulty trong game ghi chế độ sẽ chuyển sang, nên tác vụ tự đổi giúp cho đúng."
 
+# ── Bản Android ─────────────────────────────────────────────────────────────
+# Phát hành riêng (tag android-<version>), nên có số phiên bản riêng. Ra APK
+# mới thì sửa ở đây và trong README.
+
+[android]
+version = "3.40"
+video = "https://youtu.be/MTDG7uz8thA"
+
 # ── Hỏi đáp trên trang chính ────────────────────────────────────────────────
 # Filled in by the build: ${hover_setting} is the app's own label for that
 # switch, ${contact} a link to the first contact that has one (src/contact.py),
@@ -194,6 +202,10 @@ a = "Thường là do chuột đang nằm trên cửa sổ game, đưa chuột r
 [[faq]]
 q = "Sao quét cửa sổ không thấy giả lập?"
 a = "Vào cài đặt của giả lập, bật ADB rồi quét lại. Trên BlueStacks: Cài đặt → Nâng cao → Android Debug Bridge."
+
+[[faq]]
+q = "Điện thoại chặn, không cho cài APK?"
+a = "Google hay chặn app tải ngoài CH Play có xin quyền Trợ năng, mà tool cần quyền đó để nhìn màn hình và bấm giúp bạn. Vì vậy bản APK hiện dành cho giả lập: kéo file vào cửa sổ giả lập là cài được. Trên điện thoại vẫn đang thử nghiệm."
 
 [[faq]]
 q = "Dùng auto có rủi ro gì không?"

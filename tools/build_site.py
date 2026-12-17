@@ -107,6 +107,18 @@ def load_faq(path: Path = CONTENT) -> List[Dict[str, str]]:
         return tomllib.load(handle)["faq"]
 
 
+def load_android(path: Path = CONTENT) -> Dict[str, str]:
+    """The Android app's version and video. It is released on its own."""
+    with path.open("rb") as handle:
+        return tomllib.load(handle)["android"]
+
+
+def apk_url(version: str) -> str:
+    """Straight to the file: the Android release is never the latest one."""
+    return "%s/releases/download/android-%s/%s-Android-%s.apk" % (
+        updater.REPO_URL, version, ASSET_STEM, version)
+
+
 def site_url() -> str:
     return "https://%s.github.io/%s/" % (updater.GITHUB_OWNER.lower(),
                                          updater.GITHUB_REPO)
@@ -330,7 +342,12 @@ VIDEO_POSTER = (
 
 
 def video_block(spec: tasks.TaskSpec) -> str:
-    """The task's video, played right on the page.
+    """The task's video, or nothing while it has none."""
+    return video_player(spec.video, spec.name, "auto " + spec.name) if spec.video else ""
+
+
+def video_player(url: str, name: str, poster_name: str) -> str:
+    """A video, played right on the page.
 
     The frame opens on a poster (``srcdoc``) and only becomes YouTube's player
     when the poster is clicked — no script needed, and nobody pays for a 1 MB
@@ -338,19 +355,17 @@ def video_block(spec: tasks.TaskSpec) -> str:
     either. A browser that ignores ``srcdoc`` loads the player straight away,
     which still works.
     """
-    if not spec.video:
-        return ""
-    vid = video_id(spec.video)
+    vid = video_id(url)
     player = "https://www.youtube-nocookie.com/embed/%s?autoplay=1&rel=0" % vid
     poster = (VIDEO_POSTER.replace("{player}", e(player)).replace("{vid}", e(vid))
-              .replace("{name}", e("hướng dẫn auto " + spec.name)))
+              .replace("{name}", e("hướng dẫn " + poster_name)))
     return (
         '<div class="video"><div class="frame">'
         '<iframe src="%s" srcdoc="%s" title="Video hướng dẫn %s" loading="lazy" '
         'allow="autoplay; encrypted-media; picture-in-picture; fullscreen" '
         'allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'
         '</div><p class="video-alt"><a href="%s">Mở trên YouTube ↗</a></p></div>'
-        % (e(player), e(poster), e(spec.name), e(spec.video)))
+        % (e(player), e(poster), e(name), e(url)))
 
 
 def options_block(spec: tasks.TaskSpec, notes: Dict[str, str]) -> str:
@@ -429,6 +444,7 @@ def index_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
                version: str) -> str:
     lead, tail = free_notice()
     names = ", ".join(spec.name for spec in specs)
+    android = load_android()
     body = render(
         "index.html",
         version=e(version), download=releases_url(), repo=updater.REPO_URL,
@@ -437,6 +453,8 @@ def index_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
         free_lead=e(lead), free_tail=e(tail),
         licence_note=e(contact.LICENCE_NOTE), licence_name=e(contact.LICENCE_NAME),
         invite_answers=e(invite_answers()), faq=faq_block(load_faq(), version),
+        apk=e(apk_url(android["version"])), apk_version=e(android["version"]),
+        android_video=video_player(android["video"], "bản Android", "bản Android"),
     )
     description = ("Tool auto Onmyoji miễn phí cho PC Windows: %s. "
                    "Chạy nền nhiều cửa sổ." % names)

@@ -347,6 +347,31 @@ def test_the_readme_links_to_the_site():
         assert "](%stac-vu/%s.html)" % (build_site.site_url(), CONTENT[spec.id]["slug"]) in readme
 
 
+def test_the_home_page_offers_the_android_app_with_its_video(site):
+    out, _ = site
+    text = (out / "index.html").read_text(encoding="utf-8")
+    android = build_site.load_android()
+    section = text.split('<section id="android"')[1].split("</section>")[0]
+    assert 'href="%s"' % build_site.apk_url(android["version"]) in section
+    assert build_site.video_id(android["video"]) in section
+    assert 'href="index.html#android"' in text
+
+
+def test_the_apk_address_is_the_one_that_was_published():
+    # The Android app has a release of its own, never marked latest, so its
+    # address carries its own version and not the Windows app's.
+    assert build_site.apk_url("3.40") == (
+        build_site.updater.REPO_URL
+        + "/releases/download/android-3.40/OnmyojiTool-Android-3.40.apk")
+
+
+def test_the_readme_offers_the_same_apk_as_the_site():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    android = build_site.load_android()
+    assert build_site.apk_url(android["version"]) in readme
+    assert android["video"] in readme
+
+
 def test_the_home_page_keeps_its_search_console_tag(site):
     # Google re-checks it: without the tag the site's owner loses access to
     # its Search Console property.

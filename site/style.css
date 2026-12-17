@@ -137,7 +137,7 @@ main { overflow-x: clip; }
 .hero .lede a { color: inherit; text-decoration: underline; text-decoration-color: var(--border-hover); text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .hero .lede a:hover { color: var(--accent-hover); }
 .hero .actions { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 14px; }
-.hero .fine { margin-top: 22px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--text-dim); }
+.fine { margin-top: 22px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--text-dim); }
 
 /* A drawing of the tool's own task centre, not a screenshot: a screenshot
    would carry a real game window, and with it somebody's account. */
@@ -185,6 +185,15 @@ main { overflow-x: clip; }
 .steps h3 { margin-top: 10px; font-size: 19px; }
 .steps p { margin-top: 8px; font-size: 15px; color: var(--text-muted); }
 .steps code { font-size: 14px; color: var(--text-secondary); }
+
+/* The Android app: what to do beside the video that shows it done. */
+.android { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px 72px; align-items: center; }
+.android .video { margin-top: 0; }
+.android .intro { margin-top: 36px; font-size: 17px; color: var(--text-secondary); }
+.android ol { list-style: none; counter-reset: step; margin: 28px 0 34px; padding: 0; border-top: 1px solid var(--divider); }
+.android li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--divider); font-size: 16px; color: var(--text-muted); }
+.android li::before { content: counter(step); font-family: var(--serif-display); font-size: 24px; line-height: 1; color: var(--accent); }
+@media (max-width: 860px) { .android { grid-template-columns: minmax(0, 1fr); } }
 
 /* Questions: the title stays in view on the left while the list is read. */
 .faq { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 32px 72px; align-items: start; }
@@ -344,7 +353,7 @@ body::after {
 }
 
 /* A brush stroke under each section title. */
-.section > .h2::after, .pin-head .h2::after, .faq .h2::after {
+.section > .h2::after, .pin-head .h2::after, .android .h2::after, .faq .h2::after {
   content: ""; display: block; width: 120px; height: 9px; margin-top: 18px; opacity: .85;
   background: linear-gradient(90deg, var(--vermilion), rgba(180, 67, 47, 0));
   border-radius: 0 50% 50% 0 / 0 100% 100% 0;
@@ -434,7 +443,7 @@ body::after {
 @supports (animation-timeline: view()) {
   /* 5 · the brush stroke under a title is drawn as it comes into view */
   @keyframes draw { from { scale: 0 1; opacity: 0; } }
-  .section > .h2::after, .pin-head .h2::after, .faq .h2::after {
+  .section > .h2::after, .pin-head .h2::after, .android .h2::after, .faq .h2::after {
     transform-origin: left; animation: draw linear both;
     animation-timeline: view(); animation-range: entry 30% cover 40%;
   }
