@@ -260,6 +260,37 @@ Muốn diệt tận gốc thì phải bỏ one-file, đóng gói kiểu **one-di
 gì lúc chạy, khởi động nhanh hơn hẳn, không đụng `%TEMP%`. Đổi lại phải phát
 hành cả thư mục (zip) và updater phải thay được thư mục chứ không chỉ một file.
 
+## Bản Android (`android/`)
+
+Một app Kotlin mỏng (bong bóng, bảng tác vụ, chụp và chạm qua quyền Trợ năng) chạy
+chính các vòng lặp trong `src/` bằng Chaquopy. `src/*.py` và `screenshots/` được chép
+vào lúc build, nên sửa tác vụ một chỗ là cả hai bản cùng đổi.
+
+Cần JDK 17, Android SDK 35, Gradle 8.9 và Python 3.10 (bản mới nhất có OpenCV cho
+Android). Đường dẫn riêng của từng máy nằm trong `android/local.properties`:
+
+```properties
+sdk.dir=...
+build.python=.../python.exe
+signing.dir=...
+```
+
+```bash
+gradle -p android assembleDebug                 # có kèm game giả để thử
+gradle -p android assembleRelease               # bản phát hành, đã ký
+gradle -p android assembleDebug -Pabis=x86      # cho máy ảo x86
+```
+
+- **Khoá ký** (`onmyoji-tool.jks` và `signing.properties`) nằm ngoài repo, trong
+  `signing.dir`. Mất khoá là người dùng phải gỡ app rồi cài lại mới lên được bản mới,
+  nên phải có bản sao lưu.
+- Số phiên bản lấy từ `theme.APP_VERSION`. Ra APK lần hai cho cùng phiên bản thì tăng
+  `apkBuild` trong `android/app/build.gradle.kts`.
+- Phát hành thành release riêng, tag `android-3.40`. **Không** đánh dấu "latest": bản
+  Windows đọc manifest qua `/releases/latest/`, và release Android không có manifest.
+- Khi thử app, lệnh `uiautomator` sẽ làm dịch vụ Trợ năng khởi động lại và đóng bảng; dùng
+  `input tap` theo toạ độ.
+
 ## Trang giới thiệu (GitHub Pages)
 
 Trang ở `https://long173.github.io/onmyoji-auto-releases/` là HTML tĩnh do

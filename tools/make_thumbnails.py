@@ -1,4 +1,4 @@
-"""Draw the YouTube thumbnails for the tutorial videos, one per task.
+"""Draw the YouTube thumbnails for the tutorial videos: one per task, one for Android.
 
     python tools/make_thumbnails.py            # all of them
     python tools/make_thumbnails.py souls duel
@@ -49,6 +49,7 @@ class Thumb(NamedTuple):
     lines: Tuple[str, ...]      # the task, broken where it reads best
     english: str                # what the game itself calls it
     position: str = "50% 50%"   # which part of the scene to keep
+    kanji: str = ""             # the seal, for one that is not a task on the site
 
 
 THUMBS: Dict[str, Thumb] = {
@@ -59,6 +60,7 @@ THUMBS: Dict[str, Thumb] = {
     "souls": Thumb(("NGỰ", "HỒN"), "Souls", "60% 50%"),
     "duel": Thumb(("ĐẤU", "PVP"), "Duel", "94% 50%"),
     "area_boss": Thumb(("ĐỊA", "VỰC"), "Area Boss"),
+    "android": Thumb(("TRÊN", "ANDROID"), "Giả lập", kanji="陰陽師"),
 }
 
 PAGE = """<!doctype html><html lang="vi"><meta charset="utf-8"><style>
@@ -150,7 +152,8 @@ def main(argv=None) -> int:
     content = tomllib.loads((ROOT / "site" / "content.toml").read_text(encoding="utf-8"))
     chrome = browser()
     for task_id in args.tasks or THUMBS:
-        print(draw(task_id, content["tasks"][task_id]["kanji"], chrome))
+        kanji = THUMBS[task_id].kanji or content["tasks"][task_id]["kanji"]
+        print(draw(task_id, kanji, chrome))
     return 0
 
 
