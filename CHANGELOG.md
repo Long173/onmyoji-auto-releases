@@ -4,6 +4,14 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.41
+
+- Tác vụ mới **Khế linh (Bondling)**: chọn con cần bắt và số con cần tích, tool
+  Search tới khi đủ rồi bắt từng con. Không bao giờ bấm Echo Pact.
+- Tác vụ bị kẹt thì tool báo, kẹt lâu thì tự dừng.
+
+---
+
 ## 3.40
 
 - Tác vụ mới **Địa vực (Area Boss)**: đánh lần lượt boss trong mục Add, thua thì
