@@ -4,6 +4,14 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.42
+
+- Đóng gói lại để phần mềm diệt virus không còn báo nhầm. Thư mục tool có thêm
+  file `Onmyoji Tool.pkg` chứa code của tool: giữ nó cạnh `Onmyoji Tool.exe`,
+  đừng xoá. Bản tự cập nhật sẽ tự thêm file này.
+
+---
+
 ## 3.41
 
 - Tác vụ mới **Khế linh (Bondling)**: chọn con cần bắt và số con cần tích, tool
