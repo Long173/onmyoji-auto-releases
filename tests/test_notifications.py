@@ -211,7 +211,7 @@ def test_only_tasks_that_announce_their_finish_skip_the_toggle():
     import tasks
 
     announcing = {spec.id for spec in tasks.TASKS if spec.announces_finish}
-    assert announcing == {"souls"}
+    assert announcing == {"souls", "bondling"}
 
 
 def test_a_finished_run_announces_once_and_stops(captured):

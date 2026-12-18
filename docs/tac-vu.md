@@ -178,6 +178,75 @@ acc bị kéo về cùng một độ khó. Mở lại tool thì cả hai nhận 
 nào. Chưa chạy thật: hai acc khác độ khó cùng lúc. Chưa biết game báo gì khi đánh con
 thứ 4 trong ngày.
 
+## Khế linh: đọc số dưới từng con, **không bao giờ bấm dấu +**
+
+Dựng từ hai lượt chơi tay và một buổi chạy thật ngày 18/12/2026 (`recordings/bondling*`,
+`bond_challenge1*`, `bond_search*`). Code ở `src/bondling.py`, đọc số ở
+`src/bondling_count.py`.
+
+```
+bản đồ ── Search (6 sushi) ──> Ready → trận → quà ──> bản đồ
+  │                     thắng thì thỉnh thoảng thêm 1 con ngẫu nhiên của bản đồ
+  │ số dưới con đã chọn đủ
+  v
+Pact-forming ── Challenge (6 sushi) ──> Ready → trận → ném đĩa
+      ^                                                │
+      │     bắt được: thẻ khế linh → quà ──────────────┤
+      └── hụt: "Pact Not Formed" ── Try Again ─────────┘
+```
+
+Mỗi bản đồ (Heian-Kyo, Ominous Land) có 4 con. Dưới mỗi con là "+" (chưa có) hoặc
+"×N" (N con đang chờ, tối đa 99). Tác vụ Search tới khi con đã chọn đủ số người dùng
+đặt, rồi bắt từng con tới khi hết, rồi lại Search.
+
+**Dấu + mở Echo Pact, tốn Star Stone.** Tác vụ đọc số trước, chỉ bấm khi đọc ra
+×N. Nếu màn Echo Pact vẫn hiện (ví dụ người chơi tự bấm), tác vụ đóng bằng dấu X ở
+góc trên, không bao giờ chạm nút "Echo Pact". Bấm X 5 lần mà không đóng thì dừng.
+
+**Đọc số bằng màu, không bằng Otsu.** Chữ màu kem: sáng (≥170) và gần như không màu
+(độ bão hoà ≤120). Ở Ominous Land, Otsu chia ranh giới giữa viên thuốc nâu và bầu
+trời vàng nhạt, nên trả về cả viên thuốc thành một khối.
+
+- Dấu "+" là một khối gần vuông khoảng 18×18, chỉ 30–50% có mực. Một con khế linh
+  trắng đi ngang qua ô số thì to và đặc hơn, nên không bị đọc thành "+".
+- Dấu "×" khoảng 7×7 và phải đứng ngay trước chữ số. Mảnh vụn cỡ chữ số của một dấu
+  "+" bị che dở không có "×" đi trước, nên không thành số.
+- Chữ số cao 12–13 px, so với các ảnh mẫu 10×15 trong `screenshots/Bondling/digits/`
+  (`4.png`, `4_b.png`...). Cùng một chữ số vẽ hơi khác nhau giữa hai bản đồ: chữ 4 ở
+  Ominous Land chỉ khớp 0,83 với chữ 4 lấy ở Heian-Kyo. Cùng một chữ số với mẫu của
+  chính nó đạt 0,92–1,00; các cặp dễ nhầm cao nhất là 5↔6 (0,86), 8↔6 (0,84),
+  3↔8 (0,82). Vì vậy chỉ nhận một chữ số khi điểm ≥0,88 và hơn chữ số đứng thứ hai
+  ít nhất 0,06. Trước khi có mẫu số 8, chữ 8 từng bị đọc thành 3.
+
+Ô có "×" mà không đọc ra số vẫn nghĩa là còn ít nhất một con. Lúc đang bắt thì vậy là
+đủ để vào bắt. Lúc đang tích thì tác vụ Search thêm 5 lượt chờ số đọc được, rồi coi
+như đã đủ số và chuyển sang bắt, thay vì Search mãi. Ô bị che hẳn (không thấy "+"
+lẫn "×") thì chờ; quá 5 lượt mà đang tích thì Search, vì Search không cần biết số.
+Đang bắt mà thấy "+" thì phải thấy 2 lượt liền mới thôi bắt, và dù thế nào cũng
+không bấm vào "+".
+
+Thấy chữ số mới hay một bản đồ vẽ khác: cắt thêm mẫu bằng cách lưu ảnh bản đồ (cỡ
+1122×633) rồi lấy cửa sổ quanh chữ số như `bondling_count.digit_window`, đặt tên
+`<số>_<chữ cái>.png`.
+
+**Mỗi lần vào Pact-forming chỉ bắt một con.** Bắt được (thấy thẻ khế linh) thì quay ra
+bản đồ đọc lại số, không đọc dòng "Remaining". Màn Pact-forming do người chơi mở sẵn
+cũng bị thoát ra, vì có thể là con khác.
+
+**Cài đặt bắt do game nhớ.** Loại đĩa, Commune with Runes và Auto pact-form người
+chơi chọn trong game (Setting On ở màn Pact-forming). Tắt Auto pact-form thì sau mỗi
+trận game dừng ở màn chọn đĩa (143/2/0) và tác vụ để yên màn đó, nên ghi chú trong
+app yêu cầu bật. Bắt hụt thì chờ game tự thử lại (2 giây đếm ngược); 6 giây không
+thử thì tác vụ bấm Try Again. Bắt hụt không trừ số con, chỉ tốn đĩa.
+
+**Search không phải lần nào cũng ra con.** Bốn lần Search liên tiếp ngày 18/12 không
+ra con nào, nên số đứng yên lâu là bình thường. Mỗi trận có màn quà, và màn đó được
+tính là tiến triển cho bộ chống kẹt.
+
+Hết sushi thì game mở bảng mua, tác vụ dừng mà không bấm gì (dùng lại ảnh mẫu
+`AreaBoss/supplies.png`). Ready, "Tap to continue" và màn thua cũng dùng lại ảnh mẫu
+của Địa vực và Ngự hồn.
+
 ## Phụ bản ngự hồn: nhận biết nút bằng **màu**, không phải hình
 
 Nút "Fight" trong phòng co-op có hai trạng thái: **vàng** khi bấm được, **xám**

@@ -693,6 +693,64 @@ def build_area_boss(hwnd, control, config, on_finished, on_error):
     )
 
 
+# ── Bondling (Khế linh) ─────────────────────────────────────────────────────
+
+# Shown as "name · map", in the order the game draws them; bondling.BONDLINGS
+# holds the same eight, and a test keeps the two lists in step. Kept here as
+# text so this module needs neither OpenCV nor the worker to list them.
+BONDLING_OPTIONS = (
+    "Tomb Guard · Heian-Kyo",
+    "Azure Basan · Heian-Kyo",
+    "Snowball · Heian-Kyo",
+    "Kuro · Heian-Kyo",
+    "Seductress · Ominous Land",
+    "Soul Edge · Ominous Land",
+    "Lunar Lepus · Ominous Land",
+    "Fox Fire · Ominous Land",
+)
+
+BONDLING_FIELDS = (
+    Field("bondling", DROPDOWN, "Khế linh cần bắt", BONDLING_OPTIONS,
+          "Lunar Lepus · Ominous Land"),
+    Field("stock", NUMBER, "Tích đủ rồi mới bắt", default=10, minimum=1,
+          maximum=99, suffix=" con"),
+    Field("rounds", NUMBER, "Dừng sau", default=10, minimum=1, maximum=999,
+          suffix=" con bắt được", disabled_when=("unlimited", True)),
+    Field("unlimited", TOGGLE, "Chạy vĩnh viễn", default=True),
+    Field("", NOTE, "Trước khi chạy, mở Setting On ở màn Pact-forming trong "
+                    "game và BẬT \"Auto pact-form\" cùng \"Use Disc "
+                    "continuously\". Tắt thì game dừng ở màn chọn đĩa sau mỗi "
+                    "trận và tác vụ sẽ đứng chờ."),
+    Field("", NOTE, "Loại đĩa và Commune with Runes chọn trong game, game tự "
+                    "nhớ; tool không đổi. Khoá đội hình (Line-up) thì game tự "
+                    "Ready, không khoá thì tool bấm Ready giúp."),
+    Field("", NOTE, "Mở màn Bondling Fairyland rồi bấm Bắt đầu. Tool bấm Search "
+                    "(6 sushi mỗi lần, thắng thì thỉnh thoảng ra một con ngẫu "
+                    "nhiên trong bản đồ) tới khi con đã chọn đủ số, rồi vào bắt "
+                    "từng con tới khi hết, rồi lại Search."),
+    Field("", NOTE, "Ô ghi dấu + (chưa có con nào) tool không bao giờ bấm: nó mở "
+                    "Echo Pact, tốn Star Stone. Hết sushi thì tác vụ dừng, "
+                    "không mua gì."),
+)
+
+
+def build_bondling(hwnd, control, config, on_finished, on_error):
+    import bondling
+
+    name = str(config["bondling"]).split(" · ")[0]
+    return bondling.BondlingWorker(
+        hwnd=hwnd,
+        bondling=bondling.BY_NAME[name].id,
+        stock=int(config["stock"]),
+        # 0 = keep going, said with a checkbox in the UI.
+        captures=0 if as_bool(config["unlimited"]) else int(config["rounds"]),
+        accept_wanted_quest=config["wanted_invite"] == ACCEPT,
+        control=control,
+        on_finished=on_finished,
+        on_error=on_error,
+    )
+
+
 # ── the registry ────────────────────────────────────────────────────────────
 
 # Every task here is implemented. A spec may also be *declared* without a
@@ -781,6 +839,18 @@ TASKS: Tuple[TaskSpec, ...] = (
         fields=AREA_BOSS_FIELDS,
         build=build_area_boss,
         video="https://youtu.be/_p09fMMLpxo",
+    ),
+    TaskSpec(
+        id="bondling",
+        name="Khế linh",
+        kicker="Tác vụ · Bondling",
+        summary="Search tới khi khế linh đã chọn đủ số, rồi vào bắt từng con "
+                "tới khi hết. Không bao giờ bấm Echo Pact.",
+        progress_label="con đã bắt",
+        fields=BONDLING_FIELDS,
+        build=build_bondling,
+        video="https://youtu.be/JYffCnnIXJM",
+        announces_finish=True,
     ),
 )
 

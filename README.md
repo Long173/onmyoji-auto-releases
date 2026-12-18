@@ -16,6 +16,7 @@
 | **[Phụ bản ngự hồn](https://long173.github.io/onmyoji-auto-releases/tac-vu/ngu-hon.html)** | Chạy phòng co-op, tự bấm Bắt đầu và qua màn kết thúc |
 | **[Đấu PvP](https://long173.github.io/onmyoji-auto-releases/tac-vu/dau-pvp.html)** | Tự vào trận, auto đánh tới khi đạt điểm mục tiêu |
 | **[Địa vực](https://long173.github.io/onmyoji-auto-releases/tac-vu/dia-vuc.html)** | Đánh lần lượt Area Boss trong mục Add, thua thì đánh lại, đủ 3 con thì dừng |
+| **[Khế linh](https://long173.github.io/onmyoji-auto-releases/tac-vu/bat-khe-linh.html)** | Search tới khi đủ số con đã chọn, rồi bắt hết; không bấm Echo Pact |
 | **[Event](https://long173.github.io/onmyoji-auto-releases/tac-vu/event.html)** | Tự bấm lặp lại để đánh event |
 
 - **Chạy nền:** không chiếm chuột, không cần để game ở trước, thu nhỏ vẫn chạy.

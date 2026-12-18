@@ -166,6 +166,32 @@ limits = [
 [tasks.area_boss.options]
 difficulty = "Normal hoặc Ultra, chọn riêng cho từng cửa sổ nên mỗi acc đánh một độ khó được. Nút Difficulty trong game ghi chế độ sẽ chuyển sang, nên tác vụ tự đổi giúp cho đúng."
 
+[tasks.bondling]
+slug = "bat-khe-linh"
+description = "Auto Onmyoji bắt Khế linh (Bondling): Search tới khi con đã chọn đủ số, rồi vào bắt từng con tới khi hết. Không bấm Echo Pact, không mua gì. Miễn phí."
+kanji = "契灵"
+where = "Màn Bondling Fairyland"
+start = "Trong game, mở Setting On ở màn Pact-forming và bật Auto pact-form cùng Use Disc continuously. Chọn sẵn loại đĩa và Commune with Runes. Mở Bondling Fairyland rồi bấm Bắt đầu."
+steps = [
+    "Sang bản đồ có con đã chọn (Heian-Kyo hoặc Ominous Land).",
+    "Đọc số con đang chờ ghi dưới con đó.",
+    "Chưa đủ số đã đặt thì bấm Search. Thắng trận thì thỉnh thoảng ra thêm một con ngẫu nhiên của bản đồ.",
+    "Đủ số thì mở con đó, bấm Challenge và Ready. Bắt hụt thì để game tự thử lại, game không tự thử thì tool bấm Try Again.",
+    "Mỗi con bắt được, quay ra bản đồ đọc lại số, bắt tiếp tới khi hết rồi lại Search.",
+]
+limits = [
+    "Phải bật Auto pact-form trong game. Tắt thì game dừng ở màn chọn đĩa sau mỗi trận và tác vụ đứng chờ.",
+    "Không đổi loại đĩa hay Commune with Runes, game tự nhớ lựa chọn của bạn.",
+    "Ô ghi dấu + tool không bao giờ bấm, vì nó mở Echo Pact (tốn Star Stone). Lỡ mở thì tool đóng bằng dấu X.",
+    "Mỗi lần Search hay Challenge tốn 6 sushi. Hết sushi thì tự dừng, không mua gì.",
+]
+
+[tasks.bondling.options]
+bondling = "Con muốn bắt, kèm bản đồ của nó. Search chỉ ra con của bản đồ đang đứng, nên tool tự sang đúng bản đồ."
+stock = "Số con phải tích đủ trước khi vào bắt. Đủ rồi thì bắt tới khi hết, rồi lại tích."
+rounds = "Số con bắt được thì dừng."
+unlimited = "Bỏ qua số con, chạy tới khi bạn bấm Dừng hoặc hết sushi."
+
 # ── Bản Android ─────────────────────────────────────────────────────────────
 # Phát hành riêng (tag android-<version>), nên có số phiên bản riêng. Ra APK
 # mới thì sửa ở đây và trong README.

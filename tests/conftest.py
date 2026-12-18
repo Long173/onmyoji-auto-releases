@@ -124,6 +124,7 @@ STUBBED_WORKERS = {
     "exploration": ("exploration", "ExplorationWorker"),
     "duel": ("duel", "DuelWorker"),
     "area_boss": ("area_boss", "AreaBossWorker"),
+    "bondling": ("bondling", "BondlingWorker"),
 }
 
 
