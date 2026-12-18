@@ -178,7 +178,8 @@ video = "https://youtu.be/MTDG7uz8thA"
 # Filled in by the build: ${hover_setting} is the app's own label for that
 # switch, ${contact} a link to the first contact that has one (src/contact.py),
 # ${hash_command} and ${manifest} the check of a downloaded file. A blank line
-# starts a new paragraph.
+# starts a new paragraph. A question with an `id` can be linked to as #id: the
+# page scrolls to it and opens it.
 
 [[faq]]
 q = "Vì sao quét trên VirusTotal lại có cảnh báo?"
@@ -204,8 +205,9 @@ q = "Sao quét cửa sổ không thấy giả lập?"
 a = "Vào cài đặt của giả lập, bật ADB rồi quét lại. Trên BlueStacks: Cài đặt → Nâng cao → Android Debug Bridge."
 
 [[faq]]
+id = "cai-apk"
 q = "Điện thoại, máy tính bảng chặn, không cho cài APK?"
-a = "Google Play Protect chặn app tải ngoài CH Play có xin quyền Trợ năng, mà tool cần quyền đó để bấm giúp bạn. Có 2 cách cài: nối máy tính rồi cài bằng lệnh adb install, hoặc vào CH Play → ảnh đại diện → Play Protect → cài đặt, tắt quét, cài xong bật lại ngay. Chỉ dùng file tải từ GitHub của tool. Giả lập thì không bị chặn."
+a = "Google Play Protect chặn app tải ngoài CH Play có xin quyền Trợ năng, mà tool cần quyền đó để bấm giúp bạn. Có 2 cách cài: nối máy tính rồi cài bằng lệnh adb install, hoặc vào CH Play → ảnh đại diện → Play Protect → cài đặt, tắt quét, cài xong bật lại ngay. Chỉ dùng file tải từ GitHub của tool."
 
 [[faq]]
 q = "Dùng auto có rủi ro gì không?"

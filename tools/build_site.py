@@ -258,7 +258,8 @@ def invite_answers() -> str:
 
 
 def faq_block(faq: Sequence[Dict[str, str]], version: str) -> str:
-    """Questions that open on a click, with no script: <details> does it."""
+    """Questions that open on a click: <details> does it. One with an ``id`` can
+    be linked to, and the page's script opens it then."""
     values = {
         "hover_setting": e(app_field("pause_while_hovering").label),
         "contact": contact_link(),
@@ -267,8 +268,8 @@ def faq_block(faq: Sequence[Dict[str, str]], version: str) -> str:
         "manifest": '<a href="%s">latest-v2.json</a>' % e(updater.DEFAULT_MANIFEST_URL),
     }
     return "\n".join(
-        '<details class="qa"><summary>%s</summary>%s</details>'
-        % (e(entry["q"]), "".join(
+        '<details class="qa"%s><summary>%s</summary>%s</details>'
+        % (' id="%s"' % e(entry["id"]) if "id" in entry else "", e(entry["q"]), "".join(
             "<p>%s</p>" % Template(e(part)).substitute(values)
             for part in entry["a"].strip().split("\n\n")))
         for entry in faq)

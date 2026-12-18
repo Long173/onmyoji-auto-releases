@@ -446,9 +446,19 @@ def test_the_home_page_answers_every_question(site):
     out, _ = site
     text = (out / "index.html").read_text(encoding="utf-8")
     faq = build_site.load_faq()
-    assert faq and text.count('<details class="qa">') == len(faq)
+    assert faq and text.count('<details class="qa"') == len(faq)
     for entry in faq:
         assert "<summary>%s</summary>" % build_site.e(entry["q"]) in text
+
+
+def test_the_install_note_links_to_the_question_that_answers_it(site):
+    # An id nobody has would leave the reader where they were, with no error.
+    out, _ = site
+    text = (out / "index.html").read_text(encoding="utf-8")
+    question = next(entry for entry in build_site.load_faq() if "id" in entry)
+    assert '<a href="#%s">Xem cách làm</a>' % question["id"] in text
+    assert '<details class="qa" id="%s"><summary>%s' % (
+        question["id"], build_site.e(question["q"])) in text
 
 
 def test_an_answer_quotes_the_setting_by_the_apps_own_label(site):

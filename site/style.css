@@ -202,6 +202,7 @@ main { overflow-x: clip; }
 .faq-list { border-bottom: 1px solid var(--divider); }
 .qa { border-top: 1px solid var(--divider); }
 .qa summary { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 20px 0; list-style: none; cursor: pointer; font-size: 19px; line-height: 1.4; color: var(--text); transition: color .2s var(--ease); }
+.qa { scroll-margin-top: 48px; }
 .qa summary::-webkit-details-marker { display: none; }
 .qa summary::after { content: "+"; flex: 0 0 auto; font-family: var(--mono); font-size: 20px; line-height: 1; color: var(--accent); transition: rotate .25s var(--ease); }
 .qa[open] summary::after { rotate: 45deg; }
