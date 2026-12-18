@@ -254,6 +254,15 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,   # one-dir: the libraries live beside the .exe
+    # The archive of compiled code goes in `Onmyoji Tool.pkg` beside the .exe
+    # instead of being glued onto its end. Measured on VirusTotal (2026-12-18),
+    # two builds of the same commit with the same self-built bootloader: the
+    # usual .exe with the archive appended, 1/67 (SecureAge); the 300 KB .exe
+    # with the .pkg beside it, 0/67. SecureAge had flagged every release but two
+    # since 3.22, and a small program carrying a large compressed blob is the
+    # shape of a dropper. The .pkg must ship with the .exe: without it the app
+    # does not start. publish_release.SHIPPED lists it.
+    append_pkg=False,
     name="Onmyoji Tool",
     version=version_resource,
     debug=False,

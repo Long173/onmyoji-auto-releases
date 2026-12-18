@@ -121,7 +121,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: onmyoji-tool-dry-run
-          path: onmyoji-auto/dist/Onmyoji Tool/Onmyoji Tool.exe
+          path: |
+            onmyoji-auto/dist/Onmyoji Tool/Onmyoji Tool.exe
+            onmyoji-auto/dist/Onmyoji Tool/Onmyoji Tool.pkg
           retention-days: 7
 
       - name: Phát hành

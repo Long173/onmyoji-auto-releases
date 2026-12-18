@@ -18,9 +18,29 @@ Ra `dist/Onmyoji Tool/` — **một thư mục, 200 MB, 457 file**:
 
 ```text
 Onmyoji Tool\
-    Onmyoji Tool.exe     4.9 MB
+    Onmyoji Tool.exe     0.3 MB   phần khởi động
+    Onmyoji Tool.pkg     4.3 MB   code của app đã biên dịch
     _internal\           thư viện, font, ảnh mẫu, dữ liệu wiki
 ```
+
+**Vì sao code nằm ở file `.pkg` riêng (từ 3.42).** Mặc định PyInstaller gắn
+khối code đã nén vào đuôi `.exe`: một chương trình nhỏ mang theo một khối dữ
+liệu nén lớn, đúng hình dạng của mã độc kiểu dropper. SecureAge APEX (phần mềm
+diệt virus chấm điểm bằng AI) báo gần như mọi bản từ 3.22 đến 3.41, chỉ trừ 3.34
+và 3.35. Đo ngày 18/12/2026 trên VirusTotal, hai bản build từ cùng một commit,
+cùng bootloader tự biên dịch:
+
+| Cách đóng gói | VirusTotal |
+|---|---|
+| Khối code gắn vào đuôi `.exe` (như trước) | 1/67, SecureAge |
+| `append_pkg=False`: `.exe` 300 KB, code ở `Onmyoji Tool.pkg` | **0/67** |
+
+Nên spec đặt `append_pkg=False`. Thiếu file `.pkg` thì app không mở được, vì
+vậy `stage()` từ chối nén một bản build không có nó.
+
+Đã thử thêm Nuitka (biên dịch Python ra C) nhưng nó tệ hơn: SecureAge hết báo
+thì Microsoft lại báo `Trojan:Win32/Wacatac.B!ml`. Microsoft chính là Windows
+Defender, nên báo nhầm kiểu này mới thật sự đến tay người dùng.
 
 `tools/publish_release.py` nén thư mục này thành `.zip` (~82 MB) để phát hành.
 
@@ -61,8 +81,8 @@ checkout `onmyoji_wiki`.
 ### Người nhận cần biết
 
 - **Chạy được ngay**, không cài gì thêm. Giải nén rồi chạy `Onmyoji Tool.exe`
-  bên trong thư mục — **đừng lôi riêng file exe ra**, nó cần `_internal/` nằm
-  cạnh. Lần đầu chạy app tự tạo `logs/` và `cache/` trong thư mục đó.
+  bên trong thư mục — **đừng lôi riêng file exe ra**, nó cần `Onmyoji Tool.pkg`
+  và `_internal/` nằm cạnh. Lần đầu chạy app tự tạo `logs/` và `cache/` trong thư mục đó.
 - **Windows SmartScreen sẽ cảnh báo** vì file chưa ký số — bấm *More info* →
   *Run anyway*. Một số phần mềm diệt virus cũng có thể báo nhầm: app dùng
   `PostMessage` để gửi click, kiểu hành vi đó hay bị chấm điểm nghi ngờ.
@@ -156,7 +176,7 @@ sẽ không thấy gì. Script đã đặt sẵn `draft: false`.
 
 ### Trong zip chỉ có thứ PyInstaller sinh ra
 
-`stage()` chỉ nén `Onmyoji Tool.exe` và `_internal/`. Mọi thứ khác trong
+`stage()` chỉ nén `Onmyoji Tool.exe`, `Onmyoji Tool.pkg` và `_internal/`. Mọi thứ khác trong
 `dist/Onmyoji Tool/` là do **chạy thử** bản build mà có.
 
 Đây không phải chuyện sạch sẽ hình thức. Lần diễn tập cập nhật đầu tiên cho
@@ -193,6 +213,7 @@ Thư mục app chứa cả **thứ của app** lẫn **thứ của người dùn
 ```text
 Onmyoji Tool\
     Onmyoji Tool.exe     thay
+    Onmyoji Tool.pkg     thay (có từ 3.42; bản cũ cập nhật lên thì được thêm vào)
     _internal\           thay
     logs\ cache\ .env wiki\    giữ nguyên
 ```

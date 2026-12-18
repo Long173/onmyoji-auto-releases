@@ -238,7 +238,10 @@ def replace_asset(owner: str, repo: str, release: dict, name: str,
 # — logs\, cache\, and, worst of all, a .env. Zipping the folder wholesale
 # published the developer's log over every user's, and would have published
 # their Supabase keys the first time they tested a build with a .env beside it.
-SHIPPED = ("Onmyoji Tool.exe", "_internal")
+# The .pkg is the compiled code, kept beside the .exe rather than appended to it
+# (see append_pkg in the spec). The updater copies whatever the archive carries,
+# so builds that predate it pick it up on their next update too.
+SHIPPED = ("Onmyoji Tool.exe", "Onmyoji Tool.pkg", "_internal")
 
 
 def stage(version: str) -> Tuple[Path, str, int]:

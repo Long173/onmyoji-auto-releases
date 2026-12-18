@@ -6,7 +6,7 @@ names a newer version, downloads the .zip, checks its SHA-256 against the
 manifest, then swaps the build in and restarts.
 
 A .zip rather than an .exe because the app is packaged one-dir: what ships is
-a folder holding the .exe and `_internal/`. See the spec file for why one-file
+a folder holding the .exe, its `.pkg` and `_internal/`. See the spec file for why one-file
 was abandoned.
 
 Manifest shape::
@@ -281,6 +281,7 @@ def staged_path() -> Path:
 #
 #     Onmyoji Tool\
 #         Onmyoji Tool.exe     replaced
+#         Onmyoji Tool.pkg     replaced (compiled code; absent before 3.42)
 #         _internal\           replaced
 #         logs\  cache\  .env  wiki\      left alone
 #

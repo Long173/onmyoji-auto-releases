@@ -358,6 +358,7 @@ def built(tmp_path, monkeypatch):
     build = tmp_path / "Onmyoji Tool"
     (build / "_internal").mkdir(parents=True)
     (build / "Onmyoji Tool.exe").write_bytes(b"MZ build")
+    (build / "Onmyoji Tool.pkg").write_bytes(b"MEI archive")
     (build / "_internal" / "python312.dll").write_bytes(b"dll")
     # None of the following belongs to anyone but the developer.
     (build / "logs").mkdir()
@@ -383,6 +384,7 @@ def test_the_archive_carries_the_build(built):
     names = names_in(named)
     assert "Onmyoji Tool/Onmyoji Tool.exe" in names
     assert "Onmyoji Tool/_internal/python312.dll" in names
+    assert "Onmyoji Tool/Onmyoji Tool.pkg" in names
     assert size == named.stat().st_size
     assert len(digest) == 64
 
@@ -418,6 +420,22 @@ def test_a_build_missing_its_internals_is_refused(built):
 
     with pytest.raises(publisher.PublishError, match="_internal"):
         publisher.stage("3.1")
+
+
+def test_a_build_missing_its_archive_is_refused(built):
+    """The .exe does not start without the .pkg beside it."""
+    (built / "Onmyoji Tool.pkg").unlink()
+
+    with pytest.raises(publisher.PublishError, match="Onmyoji Tool.pkg"):
+        publisher.stage("3.1")
+
+
+def test_the_spec_keeps_the_archive_beside_the_exe():
+    """Appending it again brings back the SecureAge flag (measured 1/67 vs 0/67)."""
+    spec = (Path(__file__).resolve().parents[1] / "onmyoji_auto.spec").read_text(encoding="utf-8")
+
+    assert "append_pkg=False" in spec
+    assert "Onmyoji Tool.pkg" in publisher.SHIPPED
 
 
 # ── a changelog that has quietly stopped ────────────────────────────────────
