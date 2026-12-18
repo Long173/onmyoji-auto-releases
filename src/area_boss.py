@@ -225,8 +225,9 @@ class AreaBossWorker(TaskWorker):
                 self._control.begin_frame()
                 if self._step():
                     return True
+                self._end_pass()
             except CaptureError:
-                self._sleep(CAPTURE_RETRY_SECONDS)
+                self._capture_failed(CAPTURE_RETRY_SECONDS)
             finally:
                 self._control.end_frame()
         return False
@@ -254,6 +255,7 @@ class AreaBossWorker(TaskWorker):
                 "%d boss đã hạ." % self._wins)
         if on_result:
             self._result_at = time.monotonic()
+            self._stall.moved_on("result")
             self._press("result", self._geometry.point(RESULT_TAP),
                         wait=AFTER_TAP_SECONDS, repeat=0)
             return False
@@ -320,6 +322,7 @@ class AreaBossWorker(TaskWorker):
                            "nên không bấm Ready. Bạn bấm Ready hoặc thoát ra, "
                            "tác vụ sẽ chạy tiếp.")
         self._sleep(POLL_SECONDS)
+        self._stall.restart()           # waiting on the player, who was told
         return False
 
     # ---------- the result ----------
@@ -429,6 +432,7 @@ class AreaBossWorker(TaskWorker):
                 "hết lượt). Lượt này hạ %d boss." % (CHALLENGE_LIMIT, self._wins))
         if self._press("challenge", challenge, wait=AFTER_CHALLENGE_SECONDS):
             self._challenges += 1
+            self._stall.moved_on("challenge")
             self._readies = self._no_button = 0
             self._fought = True
         return False

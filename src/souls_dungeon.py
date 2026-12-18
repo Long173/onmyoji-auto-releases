@@ -89,6 +89,11 @@ CAPTURE_RETRY_SECONDS = 1.0
 class SoulsDungeonWorker(TaskWorker):
     """Runs the souls loop until stopped, or until the round count is reached."""
 
+    # Longer than the default: a member's window shows nothing this loop knows
+    # while its leader takes a break, and that is people, not a stuck screen.
+    STALL_WARN_SECONDS = 10 * 60.0
+    STALL_STOP_SECONDS = 30 * 60.0
+
     def __init__(
         self,
         hwnd: int,
@@ -194,9 +199,10 @@ class SoulsDungeonWorker(TaskWorker):
                 self._control.begin_frame()
                 if self._step():
                     return True
+                self._end_pass()
             except CaptureError:
                 # Transient: window resized, minimised or being recreated.
-                self._sleep(CAPTURE_RETRY_SECONDS)
+                self._capture_failed(CAPTURE_RETRY_SECONDS)
             finally:
                 self._control.end_frame()
         return False
@@ -232,6 +238,8 @@ class SoulsDungeonWorker(TaskWorker):
         if self._handle_fight_button():
             return False
 
+        if self._seat_is_empty():
+            self._stall.restart()       # a member, waiting for a third player
         self._sleep(BATTLE_POLL_SECONDS)
         return False
 
@@ -279,6 +287,7 @@ class SoulsDungeonWorker(TaskWorker):
         them 6 and 16 seconds apart, which no real fight takes.
         """
         if on_result:
+            self._stall.moved_on("result")
             self._quiet_passes = 0
             if not self._in_result:
                 self._in_result = True
@@ -329,9 +338,11 @@ class SoulsDungeonWorker(TaskWorker):
         if not self._fight_is_lit():
             # In the room, teammates not back yet. Wait rather than click.
             self._sleep(BATTLE_POLL_SECONDS)
+            self._stall.restart()
             return True
         if self._full_party and not self._party_is_full():
             self._sleep(PARTY_POLL_SECONDS)
+            self._stall.restart()
             return True
         logger.info("Starting battle %d", self._completed + 1)
         self._control.click(self._fight_button)
@@ -339,6 +350,10 @@ class SoulsDungeonWorker(TaskWorker):
         self._waiting_logged = False
         self._sleep(AFTER_FIGHT_SECONDS)
         return True
+
+    def _seat_is_empty(self) -> bool:
+        return self._find(TPL_EMPTY_SLOT, EMPTY_SLOT_ACCURACY,
+                          region=self._guest_slots) is not None
 
     def _party_is_full(self) -> bool:
         """Whether both guest seats have been taken, and stayed taken.

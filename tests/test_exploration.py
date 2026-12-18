@@ -672,6 +672,9 @@ def raider(monkeypatch):
             self._stop_event = None
             self._resume_event = None
 
+        def set_notice(self, callback):
+            pass
+
         def raid_until_out_of_tickets(self):
             calls["ran"] += 1
             calls["signals"] = (self._stop_event, self._resume_event)

@@ -492,8 +492,9 @@ class DemonParadeWorker(TaskWorker):
                 self._control.begin_frame()
                 if self._step():
                     return True
+                self._end_pass()
             except CaptureError:
-                self._sleep(CAPTURE_RETRY_SECONDS)
+                self._capture_failed(CAPTURE_RETRY_SECONDS)
             finally:
                 self._control.end_frame()
         return False
@@ -510,6 +511,7 @@ class DemonParadeWorker(TaskWorker):
             return self._handle_result()
         if self._in_round():
             self._throw_until_round_ends()
+            self._stall.moved_on("round")
             return False
         if self._find(TPL_PICK) is not None:
             self._handle_pick()

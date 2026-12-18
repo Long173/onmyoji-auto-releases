@@ -270,6 +270,10 @@ class RealmRaidWorker(TaskWorker):
     device contexts.
     """
 
+    # Kept under exploration.RAID_BUDGET_SECONDS: a raid borrowed by the map
+    # farm has to be called stuck before its time simply runs out.
+    STALL_STOP_SECONDS = 10 * 60.0
+
     def __init__(
         self,
         hwnd: int,
@@ -444,10 +448,11 @@ class RealmRaidWorker(TaskWorker):
                 self._control.begin_frame()
                 if self._step():
                     return True
+                self._end_pass()
             except CaptureError:
                 # Transient: the window was resized, minimised or is being
                 # recreated. Device contexts were dropped; retry shortly.
-                self._sleep(CAPTURE_RETRY_SECONDS)
+                self._capture_failed(CAPTURE_RETRY_SECONDS)
             finally:
                 self._control.end_frame()
         return False
@@ -742,9 +747,7 @@ class RealmRaidWorker(TaskWorker):
             if not self._out_of_tickets_logged:
                 logger.info("Out of tickets; staying up because auto-stop is off")
                 self._out_of_tickets_logged = True
-            self._reset_ticket_doubt()
-            self._sleep(TICKET_RECHECK_SECONDS)
-            return TICKETS_PENDING
+            return self._stay_up_without_tickets()
 
         if self._probing and self._saw_battle:
             # Checked before anything else: a battle having happened settles the
@@ -791,9 +794,7 @@ class RealmRaidWorker(TaskWorker):
                 logger.info("Guild attempts are gone; staying up because "
                             "auto-stop is off")
                 self._out_of_tickets_logged = True
-            self._reset_ticket_doubt()
-            self._sleep(TICKET_RECHECK_SECONDS)
-            return TICKETS_PENDING
+            return self._stay_up_without_tickets()
 
         if self._probing:
             # The probe attacked and nothing followed. One of those can be a
@@ -822,9 +823,7 @@ class RealmRaidWorker(TaskWorker):
             # Start over rather than settling here. Tickets come back, and a
             # loop that has stopped asking would never notice: one live run sat
             # at zero_reads=511 doing nothing at all.
-            self._reset_ticket_doubt()
-            self._sleep(TICKET_RECHECK_SECONDS)
-            return TICKETS_PENDING
+            return self._stay_up_without_tickets()
 
         logger.info(
             "Counter reads zero over %d readings — attacking to check, because "
@@ -832,6 +831,13 @@ class RealmRaidWorker(TaskWorker):
             self._zero_reads,
         )
         return self._begin_probe()
+
+    def _stay_up_without_tickets(self) -> str:
+        """Wait for tickets to come back, as "auto-stop off" asks."""
+        self._reset_ticket_doubt()
+        self._sleep(TICKET_RECHECK_SECONDS)
+        self._stall.restart()
+        return TICKETS_PENDING
 
     def _can_go_to_guild(self) -> bool:
         """Whether an empty individual board should hand over to the guild one."""
@@ -977,6 +983,7 @@ class RealmRaidWorker(TaskWorker):
         self._start_clicks = 0
         # Waiting is what the game asked for; it is not being stuck on a card.
         self._stuck_count = 0
+        self._stall.restart()
         self._cooldown_until = time.monotonic() + COOLDOWN_BACKOFF_SECONDS
 
     def _attack_is_grey(self, button: Point) -> bool:
@@ -1291,6 +1298,7 @@ class RealmRaidWorker(TaskWorker):
         the tickets were gone. A defeat counts too: the ticket was still spent.
         """
         self._saw_battle = True
+        self._stall.moved_on("battle")
         # An attack that produced a battle is an attack that worked.
         self._start_clicks = 0
         # And a board that can be fought is a board that is not stuck.
@@ -1314,6 +1322,7 @@ class RealmRaidWorker(TaskWorker):
                 self._announce("Thua một trận phá kết giới (lần %d trong lượt "
                                "chạy này)." % self._defeats)
         self._control.click(position)
+        self._stall.moved_on("defeat")
         self._refresh_pending = True
         if self._stop_on_defeat:
             # Asked for as "Thua thì dừng": the panel is closed, then the run

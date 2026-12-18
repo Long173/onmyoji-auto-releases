@@ -130,7 +130,12 @@ def test_closing_before_any_capture_is_harmless(control):
 
 
 def test_the_raid_loop_never_writes_a_capture_to_disk():
-    """save_shot exists for debugging; no code path calls it during a run."""
+    """save_shot exists for debugging; no code path calls it during a run.
+
+    One exception, and only that one: the picture of a screen a run is stuck
+    on. It is taken twice a stall at most and ``stall`` keeps the last twenty,
+    so it cannot grow the way a capture per pass would.
+    """
     import inspect
     from pathlib import Path
 
@@ -142,5 +147,9 @@ def test_the_raid_loop_never_writes_a_capture_to_disk():
             if "save_shot" in line and "def save_shot" not in line:
                 callers.append("%s: %s" % (path.name, line.strip()))
 
+    allowed = [c for c in callers if c.startswith("task_worker.py: ")
+               and "stall.save_shot(" in c]
+    assert len(allowed) == 1
+    callers = [c for c in callers if c not in allowed]
     assert not callers, "something writes captures to disk: %s" % callers
     assert inspect.isfunction(GameControl.save_shot), "the helper itself is gone"

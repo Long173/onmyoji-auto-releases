@@ -150,6 +150,7 @@ import wanted_invite
 from chapter_list import TPL_CHAPTER_WORD, ChapterList
 from game_control import CaptureError, GameControl
 from paths import template
+from stall import StalledError
 from task_worker import Callback, TaskWorker
 from raid_tickets import TicketReader
 
@@ -467,10 +468,11 @@ class ExplorationWorker(TaskWorker):
             try:
                 self._control.begin_frame()
                 self._step()
+                self._end_pass()
             except CaptureError:
                 # Transient: the window resized, was minimised, or is being
                 # rebuilt. Nothing to read this pass.
-                self._sleep(IDLE_SECONDS)
+                self._capture_failed(IDLE_SECONDS)
             finally:
                 self._control.end_frame()
 
@@ -500,6 +502,7 @@ class ExplorationWorker(TaskWorker):
         target = self._control.find(TPL_TAP_CONTINUE, THRESHOLD)
         if target is None:
             return False
+        self._stall.moved_on("reward")
         self._control.click(target)
         self._sleep(AFTER_TAP_SECONDS)
         return True
@@ -614,6 +617,9 @@ class ExplorationWorker(TaskWorker):
         )
         # Pause is shared outright: whichever loop is running should hold still.
         self.share_pause_with(raider)
+        # Its own watch tells the player about a stuck raid, through this
+        # worker's line to them.
+        raider.set_notice(self._on_notice)
         # Stop is *relayed* rather than shared, which is the difference that
         # matters. Sharing it would mean the only way to end an overrunning raid
         # was to end this worker too; relaying lets the window be taken back
@@ -628,9 +634,21 @@ class ExplorationWorker(TaskWorker):
         watcher.start()
         try:
             return raider.raid_until_out_of_tickets()
+        except StalledError as exc:
+            # The raid is stuck, not the map farm: leave the board and go on.
+            # Without raiding again — the tickets still read 30/30, so the next
+            # lap would walk straight back into the same stall.
+            logger.warning("The raid got nowhere — farming only for the rest "
+                           "of this run (%s)", exc)
+            self._tickets = None
+            self._announce("Phá kết giới bị kẹt nên tạm bỏ qua. Tác vụ vẫn "
+                           "farm map tiếp, không đi phá nữa cho tới lần chạy sau.")
+            return False
         finally:
             guard.set()          # releases the watcher
             self._control.invalidate_frame()
+            # The raid kept its own time; none of it was this loop standing still.
+            self._stall.restart()
 
     def _watch_raid(self, guard: threading.Event, deadline: float) -> None:
         """Stop the borrowed loop when this worker stops, or when it overruns."""
@@ -813,6 +831,7 @@ class ExplorationWorker(TaskWorker):
                         what, target)
             return True
         self._nests += 1
+        self._stall.moved_on("nest")
         logger.info("%s %d at %s", what, self._nests, target)
         return True
 

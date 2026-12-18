@@ -62,6 +62,16 @@ STARTUP_SCRATCH_KEY = r"Software\OnmyojiToolTests\Run"
 
 
 @pytest.fixture(autouse=True)
+def stall_shots(tmp_path, monkeypatch):
+    """Where a stuck run saves its picture, kept out of the real logs folder."""
+    import stall
+
+    folder = tmp_path / "ket"
+    monkeypatch.setattr(stall, "SHOT_DIR", folder)
+    return folder
+
+
+@pytest.fixture(autouse=True)
 def no_real_startup_entry(tmp_path, monkeypatch):
     """Keep every test off the real "start with Windows" entry.
 

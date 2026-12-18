@@ -25,6 +25,7 @@ import threading
 import time
 from typing import Any, Callable, Optional
 
+import stall
 from adb_control import open_control
 from game_control import GameControl
 from geometry import Geometry
@@ -48,6 +49,12 @@ class TaskWorker(threading.Thread):
     Subclasses implement ``run`` and call :meth:`_begin_timing` when they start
     working.
     """
+
+    # How long a run may get nowhere before the player is told, and before it
+    # ends. A loop whose healthy quiet spells are longer sets its own; see
+    # :mod:`stall` for what counts as getting somewhere.
+    STALL_WARN_SECONDS = 5 * 60.0
+    STALL_STOP_SECONDS = 15 * 60.0
 
     def __init__(
         self,
@@ -81,6 +88,8 @@ class TaskWorker(threading.Thread):
         self._cursor_holding = False
         self._started_at: Optional[float] = None
         self._elapsed_at_pause = 0.0
+        self._stall = stall.StallWatch(self.STALL_WARN_SECONDS,
+                                       self.STALL_STOP_SECONDS)
 
     # ---------- lifecycle ----------
 
@@ -184,11 +193,48 @@ class TaskWorker(threading.Thread):
             )
         if holding:
             self._sleep(CURSOR_HOLD_POLL_SECONDS)
+            self._stall.skip_time()
         return holding
 
     def _wait_while_paused(self) -> None:
         while not self._resume_event.is_set() and not self._stop_event.is_set():
             self._resume_event.wait(PAUSE_POLL_SECONDS)
+            self._stall.skip_time()
+
+    def _capture_failed(self, seconds: float) -> None:
+        """Nothing could be captured this pass: wait, and do not call it stuck.
+
+        The window was resized, is minimised or is being rebuilt. One that
+        stays minimised is announced by the dashboard already.
+        """
+        self._sleep(seconds)
+        self._stall.skip_time()
+
+    # ---------- getting nowhere ----------
+
+    def _end_pass(self) -> None:
+        """Called by every loop after a pass: speak up, or end a stuck run.
+
+        Raises :class:`stall.StalledError`, which each ``run`` already reports
+        the way it reports any failure.
+        """
+        verdict = self._stall.end_pass()
+        if verdict is None:
+            return
+        saved = stall.save_shot(self._control.last_frame(), self.name)
+        picture = " Ảnh màn hình lúc kẹt nằm trong logs/ket." if saved else ""
+        if verdict == stall.STOP:
+            raise stall.StalledError(
+                "Dừng vì kẹt: %d phút liền không có tiến triển.%s"
+                % (self.STALL_STOP_SECONDS // 60, picture))
+        logger.warning("Nothing has moved on for %.0fs — telling the player",
+                       self.STALL_WARN_SECONDS)
+        self._announce(
+            "Có thể đang kẹt: %d phút rồi không có tiến triển. Bạn xem lại màn "
+            "hình game nhé, thêm %d phút nữa vẫn vậy thì tác vụ tự dừng.%s"
+            % (self.STALL_WARN_SECONDS // 60,
+               (self.STALL_STOP_SECONDS - self.STALL_WARN_SECONDS) // 60,
+               picture))
 
     # ---------- talking to the UI ----------
 

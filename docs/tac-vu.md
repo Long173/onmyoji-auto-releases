@@ -297,6 +297,39 @@ màn hình thật). Đúng với mọi mẫu số, `/30` hay `/50`.
 Đo trên khung hình thật: `0` = **1.000**, `3` = 0.357, `/` = −0.363, và mô
 phỏng tử số hai chữ số = −0.380. Ngưỡng đặt 0.72.
 
+## Khi bị kẹt: báo, rồi tự dừng
+
+Log sáu tuần của một người chơi có 19 đợt Phá Kết Giới đứng trước màn hình không
+nhận ra, đợt dài nhất 2 giờ 44 phút, và một đợt bấm đúng một thẻ 2.695 lần trong
+73 phút. Tất cả chỉ nằm trong log, không ai hay. Hai kiểu đó khác hẳn nhau (một
+bên không khớp mẫu nào, một bên khớp mãi một mẫu), nên `stall.py` không đếm số
+lần nhận ra màn hình mà đo **bao lâu rồi chưa có tiến triển**.
+
+| Tác vụ | Báo sau | Dừng sau | Thế nào là có tiến triển |
+|---|---|---|---|
+| Phá Kết Giới | 5 phút | 10 phút | xong, đang đánh hoặc thua một trận |
+| Thám hiểm chương | 5 phút | 15 phút | vào được trận, nhận thưởng |
+| Ném đậu | 5 phút | 15 phút | ném xong một vòng |
+| Địa vực | 5 phút | 15 phút | vào trận, có kết quả |
+| Phụ bản ngự hồn | 10 phút | 30 phút | có màn kết quả |
+| Event | 10 phút | 30 phút | hình trong game còn thay đổi |
+| Đấu PvP | 15 phút | 30 phút | có kết quả, hoặc nút cần bấm hiện ra |
+
+Cả hai lần đều lưu ảnh vào `logs/ket/` (giữ 20 ảnh mới nhất), là thứ cần có để
+dạy tool nhận ra màn đó. Dừng vì kẹt được báo như lỗi.
+
+- Tiến triển tính lúc màn hình **hiện ra**, không phải lúc nó còn đó: bảng thưởng
+  bấm mãi không đóng vẫn là kẹt.
+- Chờ có chủ đích thì đồng hồ về 0: hồi chiêu phá kết giới hội, hết vé mà tắt "Tự
+  dừng khi hết vé", phòng ngự hồn chưa đủ người, màn xếp đội để bạn tự bấm.
+- Lúc tạm dừng, chuột đang nằm trên game, không chụp được cửa sổ, hay máy ngủ thì
+  **không tính giờ**, nhưng cũng không xoá giờ đã tính.
+- Thám hiểm đi phá kết giới mà kẹt thì bỏ phá, về farm tiếp tới hết lượt chạy.
+
+Viết tác vụ mới: gọi `self._end_pass()` sau mỗi `_step()`,
+`self._stall.moved_on("...")` khi có tiến triển, `self._stall.restart()` khi chờ
+có chủ đích. `tests/test_stall.py` tự bắt mọi tác vụ phải có phần này.
+
 ## Lời mời truy (co-op Wanted Quest)
 
 Người chơi khác mời truy thì hộp thoại đè lên bàn cờ và nuốt mọi click bên

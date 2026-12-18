@@ -102,6 +102,12 @@ CAPTURE_RETRY_SECONDS = 1.0
 class DuelWorker(TaskWorker):
     """Runs ranked Duel matches until stopped, the target score, or closing time."""
 
+    # A match played on Auto shows this loop nothing it knows from the first
+    # turn to the result, and so does the queue for an opponent before it. A
+    # recorded 20-minute session held one picture for 410 s of a single match.
+    STALL_WARN_SECONDS = 15 * 60.0
+    STALL_STOP_SECONDS = 30 * 60.0
+
     def __init__(
         self,
         hwnd: int,
@@ -203,8 +209,9 @@ class DuelWorker(TaskWorker):
                 self._control.begin_frame()
                 if self._step():
                     return True
+                self._end_pass()
             except CaptureError:
-                self._sleep(CAPTURE_RETRY_SECONDS)
+                self._capture_failed(CAPTURE_RETRY_SECONDS)
             finally:
                 self._control.end_frame()
         return False
@@ -293,6 +300,7 @@ class DuelWorker(TaskWorker):
 
     def _count_result(self) -> None:
         """Count a match on its result screen, once per match."""
+        self._stall.moved_on("result")
         if self._result_armed:
             self._result_armed = False
             self._completed += 1
@@ -314,6 +322,7 @@ class DuelWorker(TaskWorker):
         where = self._find(template_path, accuracy=accuracy, region=region)
         if where is None:
             return False
+        self._stall.moved_on(template_path)
         now = time.monotonic()
         last = self._pressed_at.get(template_path)
         if last is not None and now - last < repeat:

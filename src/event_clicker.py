@@ -62,6 +62,7 @@ from typing import Optional, Sequence, Tuple
 import geometry
 import wanted_invite
 from game_control import CaptureError, GameControl
+from stall import PictureVariety
 from task_worker import Callback, TaskWorker
 
 logger = logging.getLogger(__name__)
@@ -82,6 +83,11 @@ CAPTURE_RETRY_SECONDS = 1.0
 
 class EventClickerWorker(TaskWorker):
     """Clicks one point on a fixed cadence until stopped."""
+
+    # Longer than the default: judging by looks alone is the weakest evidence
+    # any of the loops has, and a long event battle can look much the same.
+    STALL_WARN_SECONDS = 10 * 60.0
+    STALL_STOP_SECONDS = 30 * 60.0
 
     def __init__(
         self,
@@ -120,6 +126,9 @@ class EventClickerWorker(TaskWorker):
             for x, y, wait in steps
         ]
         self._next = 0
+        # No screen is read here, so whether the run is alive can only be told
+        # from whether the picture keeps changing.
+        self._pictures = PictureVariety()
         self._clicks = 0
         self._invites_handled = 0
 
@@ -167,11 +176,12 @@ class EventClickerWorker(TaskWorker):
             try:
                 self._control.begin_frame()
                 self._step()
+                self._end_pass()
             except CaptureError:
                 # Transient: window resized, minimised or being recreated. The
                 # invite check needs a frame; the click does not, but waiting a
                 # beat beats clicking into a window mid-rebuild.
-                self._sleep(CAPTURE_RETRY_SECONDS)
+                self._capture_failed(CAPTURE_RETRY_SECONDS)
             finally:
                 self._control.end_frame()
 
@@ -181,6 +191,9 @@ class EventClickerWorker(TaskWorker):
             return
         if self._handle_wanted_invite():
             return
+        # The invite check above has just captured this pass's frame.
+        if self._pictures.is_moving(self._control.last_frame()):
+            self._stall.restart()
         # Counted only if it went out. The control withholds clicks while the
         # player's cursor is over the game, and a figure that counts those is a
         # figure that drifts from what the game was actually told.
