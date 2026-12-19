@@ -299,6 +299,30 @@ def test_the_home_page_describes_the_app_to_search_engines(site):
     assert "aggregateRating" not in data and "review" not in data
 
 
+def test_the_download_button_hands_over_the_zip_itself(site):
+    """The release page asked people to find the .zip under Assets, and many
+    asked how. Every download button is the file of the version described."""
+    out, pages = site
+    version = build_site.app_version()
+    url = build_site.zip_url(version)
+    assert url == "%s/releases/download/v%s/OnmyojiTool-%s.zip" % (
+        build_site.updater.REPO_URL, version, version)
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        buttons = re.findall(r'<a class="btn[^"]*" href="([^"]*)">T\u1ea3i (?:v\u1ec1|b\u1ea3n)', text)
+        assert buttons and set(buttons) == {url}, page.name
+        assert "/releases/latest\"" not in text.split("<main", 1)[0], page.name
+
+
+def test_the_zip_is_named_as_the_release_tool_names_it():
+    import publish_release
+
+    version = build_site.app_version()
+    owner, repo = build_site.updater.GITHUB_OWNER, build_site.updater.GITHUB_REPO
+    assert build_site.zip_url(version) == publish_release.guessed_url(
+        owner, repo, "v" + version, "%s-%s.zip" % (publish_release.ASSET_STEM, version))
+
+
 def test_the_site_lives_at_its_own_domain():
     """A folder of long173.github.io was named "GitHub Pages documentation" on
     Google: a site name is only ever read at the root of a domain."""

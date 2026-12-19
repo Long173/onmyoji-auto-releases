@@ -134,6 +134,14 @@ def releases_url() -> str:
     return updater.REPO_URL + "/releases/latest"
 
 
+def zip_url(version: str) -> str:
+    """The .zip of ``version`` itself. The release page made people find the
+    file under Assets, and many asked how. Named as publish_release names it;
+    the page workflow checks the file is there before it deploys."""
+    return "%s/releases/download/v%s/%s-%s.zip" % (
+        updater.REPO_URL, version, ASSET_STEM, version)
+
+
 def video_id(url: str) -> str:
     """'https://youtu.be/x82jNG8wTIk' -> 'x82jNG8wTIk'."""
     return url.rstrip("/").rsplit("/", 1)[-1].split("?", 1)[0]
@@ -436,7 +444,7 @@ def software_schema(description: str, version: str) -> str:
         "operatingSystem": "Windows 10, Windows 11",
         "applicationCategory": "GameApplication",
         "softwareVersion": version,
-        "downloadUrl": releases_url(),
+        "downloadUrl": zip_url(version),
         "image": site_url() + "icon.png",
         "inLanguage": "vi",
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "VND"},
@@ -496,7 +504,7 @@ def page(*, root: str, title: str, description: str, path: str, body: str,
         root=root, home=root or "./", title=e(title), description=e(description), task_menu=menu,
         canonical=site_url() + path, site_url=site_url(), version=e(version),
         tasks_current=' aria-current="page"' if tasks_current else "",
-        download=releases_url(), repo=updater.REPO_URL, body=body,
+        download=zip_url(version), repo=updater.REPO_URL, body=body,
         font_preloads=font_preloads(root),
         contacts=contacts_block(), structured_data=structured_data,
     )
@@ -509,7 +517,8 @@ def index_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
     android = load_android()
     body = render(
         "index.html",
-        version=e(version), download=releases_url(), repo=updater.REPO_URL,
+        version=e(version), download=zip_url(version), releases=releases_url(),
+        repo=updater.REPO_URL,
         task_links=task_links(specs, content), task_count=count_word(len(specs)),
         task_cards=task_cards(specs, content), mock_cards=mock_cards(),
         free_lead=e(lead), free_tail=e(tail),

@@ -82,6 +82,16 @@ jobs:
       - name: Dựng trang
         run: python tools/build_site.py --out _site
 
+      - name: File .zip nút Tải trỏ tới phải có thật
+        # Nút Tải trỏ thẳng file .zip của phiên bản trong theme.py. Chạy tay
+        # từ main sau khi đã tăng APP_VERSION mà chưa phát hành thì file đó
+        # chưa có: dừng ở đây thay vì đưa lên một nút tải 404.
+        shell: bash
+        run: |
+          url=$(python -c "import sys; sys.path.insert(0, 'tools'); import build_site as b; print(b.zip_url(b.app_version()))" | tr -d '\r')
+          echo "$url"
+          curl -fsIL -o /dev/null "$url"
+
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5
