@@ -56,9 +56,18 @@ def a_frame(value=40):
     return np.full(SIZE, value, dtype=np.uint8)
 
 
-def run_briefly(made: WindowRecorder, seconds: float = 0.6) -> WindowRecorder:
+def run_briefly(made: WindowRecorder, seconds: float = 0.6,
+                frames: int = 3, limit: float = 5.0) -> WindowRecorder:
+    """Record for ``seconds``, and longer if fewer than ``frames`` were written.
+
+    A fixed sleep alone failed on a slow CI runner: 0.6 s gave 1 frame, and the
+    release of 3.42 had to be run again.
+    """
     made.start()
     time.sleep(seconds)
+    deadline = time.monotonic() + limit
+    while made.frames < frames and made.is_alive() and time.monotonic() < deadline:
+        time.sleep(0.05)
     made.stop()
     made.join(timeout=5)
     assert not made.is_alive(), "the recorder thread did not finish"
