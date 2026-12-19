@@ -229,6 +229,8 @@ class Device:
     width: int
     height: int
     package: str
+    # Which emulator this is, told by its own apps; "" when none is known.
+    brand: str = ""
 
     @property
     def port(self) -> int:
@@ -243,6 +245,23 @@ BRANDS = (
     ("bluestacks", "BlueStacks"), ("ldplayer", "LDPlayer"), ("nox", "Nox"),
     ("mumu", "MuMu"), ("microvirt", "MEmu"), ("memu", "MEmu"),
 )
+
+
+# Which emulator a device is, told by the apps it ships with. The card is named
+# after this rather than after the adb: with MuMu and LDPlayer both installed,
+# MuMu's adb was found first and an LDPlayer card read "MuMu · 5555".
+DEVICE_BRANDS = (
+    ("com.bluestacks.", "BlueStacks"), ("com.ldmnq.", "LDPlayer"),
+    ("com.bignox.", "Nox"), ("com.mumu.", "MuMu"), ("com.microvirt.", "MEmu"),
+)
+
+
+def device_brand(packages: Iterable[str]) -> str:
+    """The emulator a package list belongs to, or "" if none is recognised."""
+    for prefix, name in DEVICE_BRANDS:
+        if any(package.startswith(prefix) for package in packages):
+            return name
+    return ""
 
 
 def brand_of(path: str) -> str:
@@ -310,15 +329,12 @@ class Adb:
                           timeout=SCAN_TIMEOUT_SECONDS).decode(errors="replace").lower()
         return "connected" in answer and "cannot" not in answer
 
-    def game_package(self, serial: str) -> str:
-        """The installed Onmyoji package, or "" if the game is not there."""
-        listing = self.shell(serial, "pm list packages %s" % GAME_PACKAGE_PREFIX,
-                             timeout=SCAN_TIMEOUT_SECONDS)
-        for line in listing.splitlines():
-            name = line.strip().replace("package:", "", 1)
-            if name.startswith(GAME_PACKAGE_PREFIX):
-                return name
-        return ""
+    def packages(self, serial: str) -> List[str]:
+        """Every installed package. Asked once and read twice: for the game,
+        and for the emulator's own apps that say which emulator it is."""
+        listing = self.shell(serial, "pm list packages", timeout=SCAN_TIMEOUT_SECONDS)
+        return [line.strip().replace("package:", "", 1)
+                for line in listing.splitlines() if line.strip()]
 
     def screen_size(self, serial: str) -> Tuple[int, int]:
         """(width, height) of the screen, landscape, or (0, 0) if unknown.
@@ -390,14 +406,17 @@ class Adb:
                 continue
             seen_boots.add(boot)
             try:
-                package = self.game_package(serial)
+                installed = self.packages(serial)
             except AdbError:
                 logger.debug("Skipping %s", serial, exc_info=True)
                 continue
+            package = next((name for name in installed
+                            if name.startswith(GAME_PACKAGE_PREFIX)), "")
             if not package:
                 continue
             width, height = self.screen_size(serial)
-            found.append(Device(serial, width, height, package))
+            found.append(Device(serial, width, height, package,
+                                device_brand(installed)))
         return found
 
     # ── the screen ──────────────────────────────────────────────────────────

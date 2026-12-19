@@ -40,7 +40,9 @@ def screencap_bytes(frame_bgr: np.ndarray, header: int = 16) -> bytes:
 class FakeDevice:
     """Answers adb commands for one or more emulators. Records what it is told."""
 
-    def __init__(self, frame=None, packages=None, online=(SERIAL,), open_ports=(5555,)):
+    def __init__(self, frame=None, packages=None, online=(SERIAL,), open_ports=(5555,),
+                 system=()):
+        self.system = list(system)      # the emulator's own apps, e.g. its launcher
         self.frame = frame if frame is not None else np.zeros((900, 1600, 3), np.uint8)
         self.packages = packages if packages is not None else {SERIAL: "com.netease.onmyoji.gb"}
         self.serials = list(online)
@@ -67,8 +69,8 @@ class FakeDevice:
         if rest[0] == "shell" and rest[1] == "wm size":
             return self.wm_size.encode()
         if rest[0] == "shell" and rest[1].startswith("pm list packages"):
-            package = self.packages.get(serial)
-            return ("package:%s\n" % package).encode() if package else b""
+            names = self.system + [p for p in [self.packages.get(serial)] if p]
+            return "".join("package:%s\n" % n for n in names).encode()
         if rest[0] == "shell":
             return b""
         raise AssertionError("unexpected adb call %r" % (rest,))
@@ -193,6 +195,24 @@ def test_a_scan_shows_each_emulator_as_a_game_window(monkeypatch):
     assert window.handle_text == "ADB 127.0.0.1:5555"
     assert window.title == "Giả lập · 5555"
     assert window_scanner.is_alive(window.hwnd)
+
+
+def test_a_card_is_named_after_the_emulator_it_shows_not_the_adb(monkeypatch):
+    """MuMu's adb found first, LDPlayer running: the card said "MuMu · 5555"."""
+    device = FakeDevice(system=("com.ldmnq.launcher3",))
+    mumu_adb = r"D:\Program Files\Netease\MuMuPlayer\nx_main\adb.exe"
+    monkeypatch.setattr(adb, "shared", lambda: adb.Adb(mumu_adb, runner=device))
+    monkeypatch.setattr(adb, "port_is_open", lambda port, *a, **k: False)
+    [window] = real_scan_emulators()
+    assert window.title == "LDPlayer · 5555"
+
+
+def test_an_emulator_that_cannot_be_told_is_named_after_the_adb(monkeypatch):
+    mumu_adb = r"D:\Program Files\Netease\MuMuPlayer\nx_main\adb.exe"
+    monkeypatch.setattr(adb, "shared", lambda: adb.Adb(mumu_adb, runner=FakeDevice()))
+    monkeypatch.setattr(adb, "port_is_open", lambda port, *a, **k: False)
+    [window] = real_scan_emulators()
+    assert window.title == "MuMu · 5555"
 
 
 def test_no_adb_means_no_emulators(monkeypatch):
@@ -358,6 +378,21 @@ def test_a_session_on_an_emulator_does_not_resize_a_window(monkeypatch):
 ])
 def test_a_card_is_named_after_the_emulator_that_brought_adb(path, brand):
     assert adb.brand_of(path) == brand
+
+
+@pytest.mark.parametrize("system, brand", [
+    (("com.bluestacks.launcher",), "BlueStacks"),
+    (("com.ldmnq.launcher3",), "LDPlayer"),
+    (("com.bignox.app.store.hd",), "Nox"),
+    (("com.mumu.launcher", "com.mumu.store"), "MuMu"),
+    (("com.microvirt.launcher",), "MEmu"),
+    (("com.android.launcher3",), ""),
+])
+def test_an_emulator_is_told_by_its_own_apps(system, brand):
+    device = FakeDevice(system=system)
+    [found] = adb.Adb("adb", runner=device).discover(ports=(), probe=lambda p: False)
+    assert found.brand == brand
+    assert found.package == "com.netease.onmyoji.gb"
 
 
 # ── finding adb ─────────────────────────────────────────────────────────────

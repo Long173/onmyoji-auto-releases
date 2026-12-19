@@ -164,7 +164,8 @@ def scan_emulators() -> List[GameWindow]:
         # by, and an emulator keeps its port from one launch to the next.
         label = device.port or device.serial
         found.append(GameWindow(
-            emulator_key(device.serial), "%s · %s" % (tool.brand, label),
+            emulator_key(device.serial),
+            "%s · %s" % (device.brand or tool.brand, label),
             device.width, device.height, serial=device.serial,
         ))
     if found:
