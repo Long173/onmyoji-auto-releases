@@ -108,7 +108,7 @@ def load_faq(path: Path = CONTENT) -> List[Dict[str, str]]:
 
 
 def load_android(path: Path = CONTENT) -> Dict[str, str]:
-    """The Android app's version and video. It is released on its own."""
+    """The Android app's version, video and video date. It is released on its own."""
     with path.open("rb") as handle:
         return tomllib.load(handle)["android"]
 
@@ -342,6 +342,20 @@ VIDEO_POSTER = (
 )
 
 
+# Captures of the screen each task starts from, one per task page, named by
+# its slug. Taken at the reference client size with player names blurred.
+SHOT_DIR = "shots"
+SHOT_SIZE = (1122, 633)
+
+
+def shot_block(slug: str, text: str) -> str:
+    """The picture of the screen to open before pressing Start."""
+    return (
+        '<figure class="shot"><img src="../%s/%s.webp" alt="%s" width="%d" '
+        'height="%d" loading="lazy" decoding="async"><figcaption>%s</figcaption>'
+        '</figure>' % (SHOT_DIR, e(slug), e(text), SHOT_SIZE[0], SHOT_SIZE[1], e(text)))
+
+
 def video_block(spec: tasks.TaskSpec) -> str:
     """The task's video, or nothing while it has none."""
     return video_player(spec.video, spec.name, "auto " + spec.name) if spec.video else ""
@@ -421,6 +435,32 @@ def software_schema(description: str, version: str) -> str:
         "inLanguage": "vi",
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "VND"},
     }
+    return json_ld(data)
+
+
+def video_schema(url: str, title: str, description: str, uploaded: str) -> str:
+    """schema.org's description of a YouTube video shown on the page.
+
+    The player only loads once clicked (see ``video_player``), so a crawler
+    reading the page finds no video in it; this tells it there is one. Google
+    lists a video in results only with ``uploadDate``, hence ``video_date``
+    in content.toml.
+    """
+    vid = video_id(url)
+    return json_ld({
+        "@context": "https://schema.org",
+        "@type": "VideoObject",
+        "name": title,
+        "description": description,
+        "thumbnailUrl": "https://i.ytimg.com/vi/%s/hqdefault.jpg" % vid,
+        "uploadDate": uploaded,
+        "embedUrl": "https://www.youtube.com/embed/%s" % vid,
+        "url": url,
+        "inLanguage": "vi",
+    })
+
+
+def json_ld(data: Dict[str, Any]) -> str:
     # "</script>" inside a value would close the element; JSON reads the
     # escape back as the same character.
     text = json.dumps(data, ensure_ascii=False, indent=1).replace("<", "\\u003c")
@@ -432,7 +472,9 @@ def page(*, root: str, title: str, description: str, path: str, body: str,
          structured_data: str = "") -> str:
     return render(
         "page.html",
-        root=root, title=e(title), description=e(description), task_menu=menu,
+        # Home is linked as its folder, the address Google keeps for it
+        # (the canonical), never as index.html.
+        root=root, home=root or "./", title=e(title), description=e(description), task_menu=menu,
         canonical=site_url() + path, site_url=site_url(), version=e(version),
         tasks_current=' aria-current="page"' if tasks_current else "",
         download=releases_url(), repo=updater.REPO_URL, body=body,
@@ -459,8 +501,13 @@ def index_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
     )
     description = ("Tool auto Onmyoji miễn phí cho PC Windows: %s. "
                    "Chạy nền nhiều cửa sổ." % names)
+    android_video = video_schema(
+        android["video"], "Hướng dẫn cài và dùng Onmyoji Tool bản Android",
+        "Cài file APK Onmyoji Tool trên điện thoại, máy tính bảng Android, "
+        "bật Trợ năng rồi chọn tác vụ auto từ bong bóng nổi trên game.",
+        android["video_date"])
     return page(root="", title=HOME_TITLE, description=description,
-                structured_data=software_schema(description, version),
+                structured_data=software_schema(description, version) + android_video,
                 path="", body=body, version=version,
                 menu=task_menu(specs, content, ""))
 
@@ -481,6 +528,7 @@ def task_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
         tags="".join('<span class="chip">%s</span>\n' % e(tag)
                      for tag in entry.get("tags", [])),
         video=video_block(spec), start=e(entry["start"]),
+        shot=shot_block(entry["slug"], entry["shot"]),
         steps="\n".join('<li><span>%02d</span><p>%s</p></li>' % (n, e(text))
                         for n, text in enumerate(entry["steps"], 1)),
         options=options_block(spec, entry.get("options", {})),
@@ -490,8 +538,11 @@ def task_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
         invite_answers=e(invite_answers()),
         invite_default=e(str(invite_field().default)),
     )
+    video = (video_schema(spec.video, "Hướng dẫn auto %s Onmyoji PC" % spec.name,
+                          entry["description"], entry["video_date"])
+             if spec.video else "")
     return page(root="../", title="Auto %s Onmyoji PC — Onmyoji Tool" % spec.name,
-                description=entry["description"],
+                description=entry["description"], structured_data=video,
                 path="%s/%s.html" % (TASK_DIR, entry["slug"]), body=body,
                 version=version, tasks_current=True,
                 menu=task_menu(specs, content, "../", spec.id))
@@ -603,6 +654,7 @@ def build(out: Path = DEFAULT_OUT, *, fonts: bool = True) -> List[Path]:
     shutil.copyfile(SITE / "style.css", out / "style.css")
     shutil.copyfile(ICON, out / "icon.png")
     shutil.copyfile(SHARE_CARD, out / SHARE_CARD.name)
+    shutil.copytree(SITE / SHOT_DIR, out / SHOT_DIR)
     # GitHub Pages runs Jekyll over a published folder unless told not to.
     (out / ".nojekyll").write_text("", encoding="utf-8")
     if fonts:

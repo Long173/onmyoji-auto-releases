@@ -188,6 +188,11 @@ def test_no_placeholder_survives(site):
         assert "${" not in page.read_text(encoding="utf-8"), page.name
 
 
+def served(path):
+    """The file a web server answers a link with: a folder means its index.html."""
+    return path / "index.html" if path.is_dir() else path
+
+
 def test_every_local_link_points_at_a_file(site):
     out, pages = site
     built_only_with_fonts = {"fonts"}
@@ -196,7 +201,7 @@ def test_every_local_link_points_at_a_file(site):
         for target in re.findall(r'(?:href|src)="([^"]+)"', text):
             if target.startswith(("http://", "https://", "#", "data:")):
                 continue
-            path = (page.parent / target.split("#", 1)[0]).resolve()
+            path = served((page.parent / target.split("#", 1)[0]).resolve())
             if path.relative_to(out.resolve()).parts[0] in built_only_with_fonts:
                 continue
             assert path.exists(), "%s links to missing %s" % (page.name, target)
@@ -298,6 +303,95 @@ def test_the_home_page_describes_the_app_to_search_engines(site):
     assert "aggregateRating" not in data and "review" not in data
 
 
+def structured(path):
+    import json
+
+    return [json.loads(block) for block in re.findall(
+        r'<script type="application/ld\+json">(.*?)</script>', head_of(path), re.DOTALL)]
+
+
+def videos_in(path):
+    return [data for data in structured(path) if data["@type"] == "VideoObject"]
+
+
+def assert_video(data, url):
+    from datetime import datetime
+
+    vid = build_site.video_id(url)
+    assert data["embedUrl"] == "https://www.youtube.com/embed/%s" % vid
+    assert vid in data["thumbnailUrl"] and data["url"] == url
+    assert data["name"].strip() and data["description"].strip()
+    # Google lists no video without a date, and wants one with its zone.
+    assert datetime.fromisoformat(data["uploadDate"]).tzinfo is not None
+
+
+@pytest.mark.parametrize("spec", [s for s in SPECS if s.video], ids=lambda s: s.id)
+def test_every_task_video_has_its_upload_date(spec):
+    assert CONTENT[spec.id].get("video_date"), (
+        "copy the upload date of %s into [tasks.%s] video_date" % (spec.video, spec.id))
+
+
+def test_every_task_page_tells_search_engines_about_its_video(site):
+    out, _ = site
+    for spec in SPECS:
+        page = out / build_site.TASK_DIR / ("%s.html" % CONTENT[spec.id]["slug"])
+        found = videos_in(page)
+        if not spec.video:
+            assert not found, spec.id
+            continue
+        assert len(found) == 1, spec.id
+        assert_video(found[0], spec.video)
+        assert spec.name in found[0]["name"]
+
+
+def test_the_home_page_tells_search_engines_about_the_android_video(site):
+    out, _ = site
+    found = videos_in(out / "index.html")
+    assert len(found) == 1
+    assert_video(found[0], build_site.load_android()["video"])
+
+
+@pytest.mark.parametrize("spec", SPECS, ids=lambda s: s.id)
+def test_every_task_has_a_picture_of_its_screen(spec):
+    entry = CONTENT[spec.id]
+    assert str(entry.get("shot", "")).strip(), "%s needs a shot caption" % spec.id
+    assert (build_site.SITE / build_site.SHOT_DIR / ("%s.webp" % entry["slug"])).exists(), (
+        "capture site/shots/%s.webp" % entry["slug"])
+
+
+def test_every_task_page_shows_its_screen_with_a_description(site):
+    out, _ = site
+    for spec in SPECS:
+        entry = CONTENT[spec.id]
+        text = (out / build_site.TASK_DIR / ("%s.html" % entry["slug"])).read_text(encoding="utf-8")
+        img = re.search(r'<img src="\.\./shots/%s\.webp"[^>]*>' % re.escape(entry["slug"]), text)
+        assert img, spec.id
+        assert 'alt="%s"' % build_site.e(entry["shot"]) in img.group(0)
+        # Sized, so the page does not jump when it arrives; lazy, as it sits
+        # below the fold.
+        assert 'width="' in img.group(0) and 'loading="lazy"' in img.group(0)
+
+
+def test_no_page_links_home_as_index_html(site):
+    """Home's address is its folder; index.html is the same page by another name."""
+    _, pages = site
+    for page in pages:
+        assert 'index.html"' not in page.read_text(encoding="utf-8"), page.name
+        assert "index.html#" not in page.read_text(encoding="utf-8"), page.name
+
+
+def test_every_page_is_counted_without_cookies(site):
+    """GoatCounter: page views only, no cookie, so no consent banner is needed.
+    Loaded async at the end of the body, so it never holds the page up."""
+    _, pages = site
+    tag = ('<script data-goatcounter="https://onmyoji-tool.goatcounter.com/count" '
+           'async src="https://gc.zgo.at/count.js"></script>')
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        assert text.count(tag) == 1, page.name
+        assert text.index(tag) > text.index("</main>"), page.name
+
+
 def test_structured_data_cannot_close_its_own_element():
     block = build_site.software_schema("a</script><b>", "1")
     assert block.count("</script>") == 1 and block.rstrip().endswith("</script>")
@@ -330,7 +424,7 @@ def test_every_page_body_links_home_or_to_the_tasks_and_to_the_repo(site):
         main = page.read_text(encoding="utf-8").split("<main", 1)[1].split("</main>", 1)[0]
         assert re.search(r'<a [^>]*href="%s">[^<]*GitHub' % re.escape(repo), main), page.name
         if page != out / "index.html":
-            assert 'href="../index.html"' in main, page.name
+            assert 'href="../"' in main, page.name
 
 
 def test_the_home_page_names_each_task_as_a_link():
@@ -354,7 +448,7 @@ def test_the_home_page_offers_the_android_app_with_its_video(site):
     section = text.split('<section id="android"')[1].split("</section>")[0]
     assert 'href="%s"' % build_site.apk_url(android["version"]) in section
     assert build_site.video_id(android["video"]) in section
-    assert 'href="index.html#android"' in text
+    assert 'href="./#android"' in text
 
 
 def test_the_apk_address_is_the_one_that_was_published():
@@ -391,7 +485,7 @@ def test_every_anchor_link_lands_on_an_id(site):
         for target, anchor in re.findall(r'href="([^"#]*)#([^"]+)"', text):
             if target.startswith(("http://", "https://")):
                 continue
-            landing = (page.parent / target) if target else page
+            landing = served(page.parent / target) if target else page
             assert 'id="%s"' % anchor in landing.read_text(encoding="utf-8"), (
                 "%s links to #%s, which %s does not have" % (page.name, anchor, landing.name))
 

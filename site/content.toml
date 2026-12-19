@@ -5,7 +5,11 @@
 # tools/build_site.py, so it cannot drift from the app. What lives here is the
 # prose a visitor needs and the app has no field for: which screen to open,
 # what the loop does, what it cannot do, and one line per option — plus
-# `description`, the ~140 characters a search result shows under the title.
+# `description`, the ~140 characters a search result shows under the title,
+# and `video_date`, when the task's video went up on YouTube (copy it from the
+# video's page). Google will not list a video in results without that date.
+# `shot` describes site/shots/<slug>.webp, a capture of the screen the task
+# starts from (player names blurred): it is the picture's alt text and caption.
 #
 # tests/test_site.py holds this file to the registry: every task must have an
 # entry here, and every option it declares must have a note — a task or an
@@ -13,6 +17,8 @@
 
 [tasks.realm_raid]
 slug = "pha-ket-gioi"
+shot = "Bảng Phá Kết Giới cá nhân trong Onmyoji: tác vụ chọn kết giới còn đánh được và tấn công."
+video_date = "2026-10-08T06:32:22-07:00"
 description = "Auto Onmyoji Phá Kết Giới (Realm Raid): tự chọn kết giới, tấn công, nhận thưởng, hết vé thì dừng hoặc sang kết giới hội. Miễn phí, chạy nền."
 kanji = "結界突破"
 where = "Màn Phá Kết Giới"
@@ -37,6 +43,8 @@ notify_on_defeat = "Mỗi trận thua hiện một thông báo của Windows, t�
 
 [tasks.beans]
 slug = "nem-dau"
+shot = "Màn Ném đậu (Demon Parade) trong Onmyoji: mở màn này rồi bấm Bắt đầu, mỗi lượt tác vụ vào tốn một vé."
+video_date = "2026-10-08T06:33:00-07:00"
 description = "Auto Onmyoji Ném đậu (Demon Parade): tự vào lượt, chọn quỷ vương, rải đậu suốt vòng, hết vé thì dừng. Tool miễn phí, chạy nền trên Windows."
 kanji = "百鬼夜行"
 where = "Chơi một mình"
@@ -59,6 +67,8 @@ unlimited = "Bỏ qua số vòng, chạy tới khi hết vé."
 
 [tasks.event]
 slug = "event"
+shot = "Màn vào trận của một event Onmyoji: đặt chỗ tự nhấn trùng nút Challenge."
+video_date = "2026-10-08T06:34:53-07:00"
 description = "Auto Onmyoji Event: tự nhấn lặp lại chỗ bạn chọn để vào trận và qua màn kết thúc, không phụ thuộc chữ trên nút. Miễn phí, chạy nền trên Windows."
 kanji = "祭事"
 where = "Màn event"
@@ -82,6 +92,8 @@ extra_steps = "Thêm điểm nếu event cần nhấn chỗ khác nữa: một t
 
 [tasks.exploration]
 slug = "tham-hiem"
+shot = "Bản đồ thế giới Onmyoji, danh sách chương bên phải: tác vụ Thám hiểm bắt đầu từ đây."
+video_date = "2026-10-08T06:35:13-07:00"
 description = "Auto Onmyoji Thám hiểm chương (Exploration): tự tìm quái, gặp boss thì đánh trước, xong vào lại chương. Tool miễn phí, chạy nền trên Windows."
 kanji = "探索"
 where = "Bản đồ thế giới"
@@ -103,6 +115,8 @@ raid_relay = "Mỗi lần về bảng chương, tác vụ đọc ô vé phá k�
 
 [tasks.souls]
 slug = "ngu-hon"
+shot = "Phòng chờ co-op Ngự hồn trong Onmyoji: cửa sổ chủ phòng bấm Fight khi phòng đủ người."
+video_date = "2026-10-08T06:35:36-07:00"
 description = "Auto Onmyoji Phụ bản ngự hồn (Souls): chạy phòng co-op nhiều cửa sổ, tự bấm Bắt đầu và qua màn kết thúc, đủ số trận thì dừng. Miễn phí."
 kanji = "御魂"
 where = "Phòng co-op"
@@ -125,6 +139,8 @@ full_party = "Bật thì chủ phòng chỉ bấm Bắt đầu khi cả hai ch�
 
 [tasks.duel]
 slug = "dau-pvp"
+shot = "Sảnh Đấu (Duel) trong Onmyoji: tác vụ đọc điểm ở đây rồi bấm Battle."
+video_date = "2026-10-09T20:56:24-07:00"
 description = "Auto Onmyoji Đấu PvP (Duel): tự ghép trận, bật auto đánh, qua màn kết quả rồi đánh tiếp tới điểm mục tiêu. Miễn phí, chạy nền trên Windows."
 kanji = "闘技"
 where = "Sảnh Đấu"
@@ -145,6 +161,8 @@ target = "Trước mỗi trận tác vụ đọc điểm dưới bậc ở sản
 
 [tasks.area_boss]
 slug = "dia-vuc"
+shot = "Màn Area Boss trong Onmyoji với bảng Filter: tác vụ đánh lần lượt các boss trong mục Add."
+video_date = "2026-12-16T07:27:29-08:00"
 description = "Auto Onmyoji Địa vực (Area Boss): đánh lần lượt boss trong mục Add, thua thì đánh lại, hạ đủ 3 con thì dừng. Miễn phí, chạy nền trên Windows."
 kanji = "地域鬼王"
 where = "Màn Area Boss hoặc bản đồ Thám hiểm"
@@ -168,6 +186,8 @@ difficulty = "Normal hoặc Ultra, chọn riêng cho từng cửa sổ nên mỗ
 
 [tasks.bondling]
 slug = "bat-khe-linh"
+shot = "Màn Bondling Fairyland trong Onmyoji: tác vụ Search tới khi đủ số rồi bắt từng Khế linh."
+video_date = "2026-12-17T23:48:52-08:00"
 description = "Auto Onmyoji bắt Khế linh (Bondling): Search tới khi con đã chọn đủ số, rồi vào bắt từng con tới khi hết. Không bấm Echo Pact, không mua gì. Miễn phí."
 kanji = "契灵"
 where = "Màn Bondling Fairyland"
@@ -199,6 +219,7 @@ unlimited = "Bỏ qua số con, chạy tới khi bạn bấm Dừng hoặc hết
 [android]
 version = "3.40.1"
 video = "https://youtu.be/MTDG7uz8thA"
+video_date = "2026-12-16T17:11:27-08:00"
 
 # ── Hỏi đáp trên trang chính ────────────────────────────────────────────────
 # Filled in by the build: ${hover_setting} is the app's own label for that

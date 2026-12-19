@@ -309,7 +309,8 @@ gradle -p android assembleDebug -Pabis=x86      # cho máy ảo x86
   `apkBuild` trong `android/app/build.gradle.kts`.
 - Phát hành thành release riêng, tag `android-3.40`. **Không** đánh dấu "latest": bản
   Windows đọc manifest qua `/releases/latest/`, và release Android không có manifest.
-  Rồi sửa số phiên bản trong mục `[android]` của `site/content.toml` và trong README.
+  Rồi sửa số phiên bản trong mục `[android]` của `site/content.toml` và trong README
+  (có video mới thì sửa cả `video` lẫn `video_date`).
 - Đính thêm file APK mới nhất vào release Windows đang là "latest", mỗi lần ra bản Windows
   đều làm lại, để người vào Releases thấy cả hai file. Tool chỉ tải file .zip ghi trong
   manifest nên không ảnh hưởng việc tự cập nhật.
@@ -335,6 +336,13 @@ từ `src/contact.py`. Chỉ phần chữ app không có — mở màn nào trư
 `site/content.toml`. `tests/test_site.py` đỏ khi thêm tác vụ hay tuỳ chọn mà
 quên viết câu đó, nên trang không thể lặng lẽ thiếu.
 
+Video cũng vậy: thêm link video cho tác vụ trong `src/tasks.py` thì chép luôn
+ngày đăng (dòng `itemprop="uploadDate"` trong mã trang YouTube) vào
+`video_date` của tác vụ đó trong `site/content.toml`; video bản Android thì vào
+mục `[android]`. Trình phát trên trang chỉ tải khi được bấm nên bot không thấy
+video; dựng trang sẽ ghi thêm `VideoObject` cho Google, và Google không hiện
+video trong kết quả nếu thiếu ngày đăng. Test đỏ nếu quên.
+
 Workflow `.github/workflows/pages.yml` dựng và đưa trang lên **sau khi
 Release của một tag phát hành chạy xanh**, không theo mỗi lần push main —
 trang giới thiệu đúng bản người dùng tải được. Nó không chạy thẳng theo tag vì
@@ -349,6 +357,12 @@ Cho Google: script dựng cả `sitemap.xml` và `robots.txt`. Bot chỉ đọc
 trong thư mục con này, nên sitemap phải tự gửi một lần trong Google Search
 Console: thêm property dạng *URL prefix* với địa chỉ trang ở trên, xác minh, rồi
 vào Sitemaps nhập `sitemap.xml`.
+
+Lượt xem trang đếm bằng GoatCounter (tài khoản `onmyoji-tool`, xem ở
+https://onmyoji-tool.goatcounter.com): một thẻ script cuối `site/templates/page.html`.
+Không cookie, không lưu IP, nên không cần bảng hỏi đồng ý cookie. Script tự bỏ qua
+`localhost`, nên xem thử ở máy không làm sai số. Người dùng trình chặn quảng cáo
+thường không được đếm.
 
 Ảnh hiện ra khi chia sẻ link (Facebook, Zalo, Discord) là `site/share-card.png`,
 chụp từ `site/share-card.html`. Sửa file HTML thì chụp lại bằng Chrome, đúng

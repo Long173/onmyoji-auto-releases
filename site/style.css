@@ -248,6 +248,9 @@ main { overflow-x: clip; }
 .callout { margin-top: 56px; border: 1px solid var(--border); border-left: 3px solid var(--accent); background: var(--card); border-radius: 4px; padding: 22px 26px; }
 .callout h2 { font-family: var(--mono); font-size: 12px; letter-spacing: .18em; color: var(--accent); }
 .callout p { margin-top: 6px; }
+.shot { margin: 18px 0 0; }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 4px; background: var(--inset); }
+.callout .shot figcaption { margin-top: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: .04em; color: var(--text-muted); }
 
 .loop { list-style: none; margin: 24px 0 0; padding: 0; }
 .loop li { display: flex; gap: 22px; padding: 16px 0; border-top: 1px solid var(--divider); }
