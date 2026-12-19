@@ -4,20 +4,20 @@
 
 **Onmyoji Tool** là tool auto Onmyoji (Âm Dương Sư) miễn phí, mã nguồn công khai, chạy trên Windows 10/11 với game bản Steam lẫn giả lập Android. Không có máy tính thì có bản APK cho điện thoại, máy tính bảng Android. Game tự cày, bạn cứ làm việc của bạn.
 
-🌐 **[Trang giới thiệu + video hướng dẫn](https://long173.github.io/onmyoji-auto-releases/)** · ⬇️ **[Tải bản Windows](https://github.com/Long173/onmyoji-auto-releases/releases/latest)** · 📱 **[Tải APK](#bản-android-apk)**
+🌐 **[Trang giới thiệu + video hướng dẫn](https://onmyojitool.id.vn/)** · ⬇️ **[Tải bản Windows](https://github.com/Long173/onmyoji-auto-releases/releases/latest)** · 📱 **[Tải APK](#bản-android-apk)**
 
 ## Tính năng
 
 | Tác vụ | Tool tự làm |
 | --- | --- |
-| **[Phá Kết Giới](https://long173.github.io/onmyoji-auto-releases/tac-vu/pha-ket-gioi.html)** | Phá kết giới theo target đã chọn, hết vé thì dừng |
-| **[Ném đậu](https://long173.github.io/onmyoji-auto-releases/tac-vu/nem-dau.html)** | Vào Demon Parade, rải đậu cả vòng, hết vé thì dừng |
-| **[Thám hiểm chương](https://long173.github.io/onmyoji-auto-releases/tac-vu/tham-hiem.html)** | Đánh quái, thấy boss thì đánh boss, xong vào lại chương |
-| **[Phụ bản ngự hồn](https://long173.github.io/onmyoji-auto-releases/tac-vu/ngu-hon.html)** | Chạy phòng co-op, tự bấm Bắt đầu và qua màn kết thúc |
-| **[Đấu PvP](https://long173.github.io/onmyoji-auto-releases/tac-vu/dau-pvp.html)** | Tự vào trận, auto đánh tới khi đạt điểm mục tiêu |
-| **[Địa vực](https://long173.github.io/onmyoji-auto-releases/tac-vu/dia-vuc.html)** | Đánh lần lượt Area Boss trong mục Add, thua thì đánh lại, đủ 3 con thì dừng |
-| **[Khế linh](https://long173.github.io/onmyoji-auto-releases/tac-vu/bat-khe-linh.html)** | Search tới khi đủ số con đã chọn, rồi bắt hết; không bấm Echo Pact |
-| **[Event](https://long173.github.io/onmyoji-auto-releases/tac-vu/event.html)** | Tự bấm lặp lại để đánh event |
+| **[Phá Kết Giới](https://onmyojitool.id.vn/tac-vu/pha-ket-gioi.html)** | Phá kết giới theo target đã chọn, hết vé thì dừng |
+| **[Ném đậu](https://onmyojitool.id.vn/tac-vu/nem-dau.html)** | Vào Demon Parade, rải đậu cả vòng, hết vé thì dừng |
+| **[Thám hiểm chương](https://onmyojitool.id.vn/tac-vu/tham-hiem.html)** | Đánh quái, thấy boss thì đánh boss, xong vào lại chương |
+| **[Phụ bản ngự hồn](https://onmyojitool.id.vn/tac-vu/ngu-hon.html)** | Chạy phòng co-op, tự bấm Bắt đầu và qua màn kết thúc |
+| **[Đấu PvP](https://onmyojitool.id.vn/tac-vu/dau-pvp.html)** | Tự vào trận, auto đánh tới khi đạt điểm mục tiêu |
+| **[Địa vực](https://onmyojitool.id.vn/tac-vu/dia-vuc.html)** | Đánh lần lượt Area Boss trong mục Add, thua thì đánh lại, đủ 3 con thì dừng |
+| **[Khế linh](https://onmyojitool.id.vn/tac-vu/bat-khe-linh.html)** | Search tới khi đủ số con đã chọn, rồi bắt hết; không bấm Echo Pact |
+| **[Event](https://onmyojitool.id.vn/tac-vu/event.html)** | Tự bấm lặp lại để đánh event |
 
 - **Chạy nền:** không chiếm chuột, không cần để game ở trước, thu nhỏ vẫn chạy.
 - **Nhiều cửa sổ cùng lúc:** mỗi cửa sổ game một việc.

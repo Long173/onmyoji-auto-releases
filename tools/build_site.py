@@ -119,9 +119,15 @@ def apk_url(version: str) -> str:
         updater.REPO_URL, version, ASSET_STEM, version)
 
 
+# The site's own domain (registered at Mat Bao, DNS pointing at GitHub Pages;
+# the custom domain is set in the repo's Pages settings, not by a CNAME file,
+# because the site is deployed by Actions). The old address,
+# long173.github.io/onmyoji-auto-releases/, redirects here.
+SITE_DOMAIN = "onmyojitool.id.vn"
+
+
 def site_url() -> str:
-    return "https://%s.github.io/%s/" % (updater.GITHUB_OWNER.lower(),
-                                         updater.GITHUB_REPO)
+    return "https://%s/" % SITE_DOMAIN
 
 
 def releases_url() -> str:
@@ -438,6 +444,19 @@ def software_schema(description: str, version: str) -> str:
     return json_ld(data)
 
 
+def website_schema() -> str:
+    """The site's name for Google, which otherwise names a result after the
+    host — "GitHub Pages documentation" while this was a github.io folder.
+    Read only on the home page at the root of the domain."""
+    return json_ld({
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Onmyoji Tool",
+        "url": site_url(),
+        "inLanguage": "vi",
+    })
+
+
 def video_schema(url: str, title: str, description: str, uploaded: str) -> str:
     """schema.org's description of a YouTube video shown on the page.
 
@@ -507,7 +526,8 @@ def index_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
         "bật Trợ năng rồi chọn tác vụ auto từ bong bóng nổi trên game.",
         android["video_date"])
     return page(root="", title=HOME_TITLE, description=description,
-                structured_data=software_schema(description, version) + android_video,
+                structured_data=(website_schema() + software_schema(description, version)
+                         + android_video),
                 path="", body=body, version=version,
                 menu=task_menu(specs, content, ""))
 
@@ -564,9 +584,8 @@ def sitemap(paths: Sequence[str]) -> str:
 
 
 def robots() -> str:
-    """Crawlers read robots.txt only at the root of a host, and this site is a
-    folder of long173.github.io — so this copy informs people and tools, while
-    the sitemap itself is handed to Search Console by hand (see docs)."""
+    """Read by crawlers: the site sits at the root of its own domain, so this
+    is the robots.txt of the host, and it names the sitemap."""
     return "User-agent: *\nAllow: /\n\nSitemap: %ssitemap.xml\n" % site_url()
 
 

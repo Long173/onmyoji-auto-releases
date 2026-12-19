@@ -319,7 +319,7 @@ gradle -p android assembleDebug -Pabis=x86      # cho máy ảo x86
 
 ## Trang giới thiệu (GitHub Pages)
 
-Trang ở `https://long173.github.io/onmyoji-auto-releases/` là HTML tĩnh do
+Trang ở `https://onmyojitool.id.vn/` là HTML tĩnh do
 `tools/build_site.py` dựng — không framework, không Node:
 
 ```bash
@@ -352,11 +352,19 @@ trên trang, hoặc Release đỏ ở bước sau khi đã phát hành, thì ch�
 
 Một lần duy nhất: Settings → Pages → Source chọn **GitHub Actions**.
 
-Cho Google: script dựng cả `sitemap.xml` và `robots.txt`. Bot chỉ đọc
-`robots.txt` ở gốc tên miền (`long173.github.io/robots.txt`), không đọc bản nằm
-trong thư mục con này, nên sitemap phải tự gửi một lần trong Google Search
-Console: thêm property dạng *URL prefix* với địa chỉ trang ở trên, xác minh, rồi
-vào Sitemaps nhập `sitemap.xml`.
+Tên miền `onmyojitool.id.vn` đăng ký ở Mắt Bão (gia hạn hằng năm, chủ tên
+miền phải ký bản khai với VNNIC). DNS ở Mắt Bão: bản ghi A `@` trỏ bốn IP của
+GitHub Pages `185.199.108.153` đến `185.199.111.153`, CNAME `www` trỏ
+`long173.github.io`. Tên miền đặt trong Settings → Pages → Custom domain của
+repo, không bằng file `CNAME`: trang deploy bằng Actions nên file đó bị bỏ qua.
+`SITE_DOMAIN` trong `tools/build_site.py` phải khớp. Địa chỉ cũ
+`long173.github.io/onmyoji-auto-releases/...` được GitHub tự chuyển về đây, nên
+link cũ trong YouTube, Facebook vẫn dùng được. Tên miền hết hạn hay bị VNNIC
+tạm ngưng thì cả link cũ cũng chết theo.
+
+Cho Google: script dựng cả `sitemap.xml` và `robots.txt` (ở gốc tên miền nên bot
+đọc được), cùng `WebSite` trên trang chủ để Google hiện tên trang là "Onmyoji
+Tool". Search Console dùng property dạng *Domain*, xác minh bằng bản ghi TXT.
 
 Lượt xem trang đếm bằng GoatCounter (tài khoản `onmyoji-tool`, xem ở
 https://onmyoji-tool.goatcounter.com): một thẻ script cuối `site/templates/page.html`.

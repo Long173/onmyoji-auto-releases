@@ -287,13 +287,9 @@ def test_every_task_card_has_a_heading(site):
 
 
 def test_the_home_page_describes_the_app_to_search_engines(site):
-    import json
-
     out, pages = site
-    block = re.search(r'<script type="application/ld\+json">(.*?)</script>',
-                      head_of(out / "index.html"), re.DOTALL)
-    data = json.loads(block.group(1))
-    assert data["@type"] == "SoftwareApplication"
+    [data] = [d for d in structured(out / "index.html")
+              if d["@type"] == "SoftwareApplication"]
     assert data["applicationCategory"] == "GameApplication"
     assert "Windows" in data["operatingSystem"]
     assert data["softwareVersion"] == build_site.app_version()
@@ -301,6 +297,21 @@ def test_the_home_page_describes_the_app_to_search_engines(site):
     assert data["offers"]["price"] == "0"
     # Nobody has rated it, so the page must not say so.
     assert "aggregateRating" not in data and "review" not in data
+
+
+def test_the_site_lives_at_its_own_domain():
+    """A folder of long173.github.io was named "GitHub Pages documentation" on
+    Google: a site name is only ever read at the root of a domain."""
+    assert build_site.site_url() == "https://onmyojitool.id.vn/"
+
+
+def test_the_home_page_tells_search_engines_the_site_name(site):
+    out, _ = site
+    [data] = [d for d in structured(out / "index.html") if d["@type"] == "WebSite"]
+    assert data["name"] == "Onmyoji Tool"
+    assert data["url"] == build_site.site_url()
+    for page in (out / "tac-vu").glob("*.html"):
+        assert not [d for d in structured(page) if d["@type"] == "WebSite"], page.name
 
 
 def structured(path):
