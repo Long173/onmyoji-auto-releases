@@ -4,6 +4,14 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.43
+
+- Tác vụ mới **Phó bản bí mật (Secret Zone)**: đánh lần lượt các tầng của tuần
+  để lấy quà, thua thì đánh lại, qua đủ 10 tầng thì dừng.
+- Thẻ giả lập ghi đúng tên giả lập đang chạy (LDPlayer, MuMu...).
+
+---
+
 ## 3.42
 
 - Đóng gói lại để phần mềm diệt virus ít báo nhầm hơn. Thư mục tool có thêm
