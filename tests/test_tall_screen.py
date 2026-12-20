@@ -61,7 +61,7 @@ def near(a, b, within=12):
 
 
 def test_a_16_9_screen_is_laid_out_as_it_always_was():
-    for size in ((1122, 633), (1124, 633), (1600, 900), (1063, 599), (2340, 1080)):
+    for size in ((1122, 633), (1124, 633), (1600, 900), (1063, 599)):
         layout_ = geometry.Geometry(*size)
         scale_x, scale_y = size[0] / 1122, size[1] / 633
         for place in (geometry.TAP_READY_BUTTON, geometry.RAID_CLOSE_POINT, (10, 10)):

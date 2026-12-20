@@ -63,8 +63,20 @@ def test_the_screen_is_looked_at_less_when_nothing_has_been_pressed(phone):
     assert phone["pace"]["tapped"] == [0.4] * 3
 
 
-def test_a_screen_that_is_not_16_9_is_refused_by_size(phone):
-    assert "2000x900" in phone["wide"]
+def test_a_screen_longer_than_any_measured_is_refused_by_size(phone):
+    assert "2400x900" in phone["wide"]
+
+
+def test_a_20_9_phone_is_played_edge_to_edge(phone):
+    wide = phone["phone20"]
+    assert wide["box"] == [0, 0, 2688, 1216]
+    x, y = wide["filter"]
+    assert abs(x - 2400) < 60 and abs(y - 75) < 60
+
+
+def test_a_point_picked_on_a_20_9_phone_is_pressed_where_it_was_picked(phone):
+    x, y = phone["phone20"]["picked"]
+    assert abs(x - 2000) <= 3 and abs(y - 1000) <= 3
 
 
 def test_a_16_10_tablet_is_played_edge_to_edge(phone):

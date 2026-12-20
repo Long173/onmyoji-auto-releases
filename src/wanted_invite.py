@@ -49,7 +49,7 @@ def find_reply(control, layout: Geometry, accept: bool) -> Optional[Point]:
         logger.debug("Invite buttons not aligned: %s vs %s", tick, cross)
         return None
 
-    expected_gap = layout.point((0, geometry.WANTED_BUTTON_GAP))[1]
+    expected_gap = layout.size((0, geometry.WANTED_BUTTON_GAP))[1]
     if abs((cross[1] - tick[1]) - expected_gap) > geometry.WANTED_GAP_TOLERANCE:
         logger.debug(
             "Invite button gap %d, expected ~%d", cross[1] - tick[1], expected_gap

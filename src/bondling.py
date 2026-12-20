@@ -121,7 +121,7 @@ PROMPT_REGION: Region = ((400, 590), (720, 633))
 SLOTS: Tuple[Point, ...] = ((211, 481), (395, 509), (613, 483), (836, 474))
 
 # --- Fixed places to press -------------------------------------------------
-BACK: Point = (35, 33)
+BACK: Point = geometry.left((35, 33))
 ECHO_CLOSE: Point = (842, 66)
 RESULT_TAP: Point = bottom((560, 612))
 
@@ -437,7 +437,7 @@ class BondlingWorker(TaskWorker):
         frame = self._control.reference_shot(gray=False)
         x, y = SLOTS[self._target.slot]
         hx, hy = bondling_count.HALF_SIZE
-        return geometry.cut(frame, centre(((x - hx, y - hy), (x + hx, y + hy))))
+        return geometry.cut(frame, geometry.middle(centre(((x - hx, y - hy), (x + hx, y + hy)))))
 
     def _on_unnamed_count(self) -> bool:
         """"×N" with N not read: at least one is waiting, but how many is not

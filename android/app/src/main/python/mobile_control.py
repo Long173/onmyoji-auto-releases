@@ -18,7 +18,7 @@ from adb import AdbError
 from adb_control import TAP_FAILURE_LIMIT, AdbControl
 from game_control import DEFAULT_MATCH_DELAY_SECONDS, MATCH_SPACING
 from geometry import (ASPECT_TOLERANCE, REFERENCE_CLIENT_SIZE, TALLEST_ASPECT,
-                      Point, Region, is_tall)
+                      WIDEST_ASPECT, Point, Region, is_tall, is_wide)
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +50,8 @@ class WrongShape(RuntimeError):
     def __init__(self, width: int, height: int) -> None:
         super().__init__(
             "Màn hình game đang là %dx%d. Tool mới chạy đúng trên màn "
-            "hình ngang tỉ lệ 16:9 hoặc 16:10 (ví dụ 1600x900, 2560x1600)."
+            "hình ngang tỉ lệ 16:9, 16:10 hoặc dài tới 20:9 (ví dụ 1600x900, "
+            "2560x1600, 2688x1216)."
             % (width, height))
 
 
@@ -80,8 +81,10 @@ def game_box(frame: np.ndarray) -> Box:
 
 def fills_the_screen(width: int, height: int) -> bool:
     """Whether the game can be played edge to edge on a screen this shape."""
+    if is_wide(width, height):
+        return width / height <= WIDEST_ASPECT * (1 + ASPECT_TOLERANCE)
     if not is_tall(width, height):
-        return width / height <= _wanted_aspect() * (1 + ASPECT_TOLERANCE)
+        return True
     return width / height >= TALLEST_ASPECT * (1 - ASPECT_TOLERANCE)
 
 

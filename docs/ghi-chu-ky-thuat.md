@@ -196,7 +196,24 @@ ra nên thức thần chỉ còn 0,81 cỡ cũ. `parade_stage.py` vẽ lại sâ
 mới đo bóng, đo diện tích, ngắm. Nhãn "Assist Up", dấu "Picked", thanh đậu vẫn
 là giao diện, giữ nguyên cỡ, nên tìm trên ảnh gốc.
 
-Tỉ lệ cao hơn 16:10 (4:3) và dài hơn 16:9 (điện thoại) chưa đo nên APK từ chối.
+**Màn hình dài hơn 16:9 (điện thoại 20:9).** Cùng luật đó, xoay ngang: game
+lấy theo chiều cao, giữ nguyên cỡ rồi chia phần ngang dư. Đo trên 2688x1216 (giả
+lập MuMu bằng `adb shell wm size 1216x2688`; quy về cao 633 thì ngang 1399, dư
+277px): tám màn, mọi chỗ dịch đúng 0, 138 hoặc 277, không chỗ nào dịch dọc. Toạ
+độ nói nó bám đâu theo chiều ngang bằng `left(...)` hoặc `right(...)`; để trần là
+ở giữa, vì đa số màn là một bảng giữa màn hình. Hai chiều lồng nhau được:
+`right(bottom(...))`. Vùng tìm kiếm không nói bám ngang thì tự nới sang ngang;
+vùng dùng để đọc điểm ảnh (ô màu, ô số vé, ô điểm) phải nói rõ, ví dụ
+`middle(centre(...))`, kẻo nới ra rồi đọc sai. Toạ độ *tìm thấy* trên ảnh thì đã
+ở đúng chỗ, đổi sang điểm ảnh cửa sổ bằng `Geometry.found`, không qua `point`
+(sẽ bị dịch thêm lần nữa). Riêng danh sách tầng Phó bản bí mật thường lệch 0,41
+chứ không phải ½; danh sách của bản đua tốc chưa chụp được (tài khoản thử chưa
+có), nên điểm kéo của nó đặt ở phần danh sách mà cả ba cách bám đều phủ.
+`tests/test_wide_screen.py` có ảnh thật. Sân Ném đậu trên màn dài được coi là
+giữ chiều cao và hiện thêm hai bên, nên lấy phần 16:9 ở giữa; chưa thấy bằng
+mắt vì lúc đo sự kiện đang đóng.
+
+Tỉ lệ cao hơn 16:10 (4:3) và dài hơn 2688x1216 chưa đo nên APK từ chối.
 
 ## Giới hạn
 

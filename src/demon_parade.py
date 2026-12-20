@@ -516,8 +516,9 @@ class DemonParadeWorker(TaskWorker):
         if self._find(TPL_PICK) is not None:
             self._handle_pick()
             return False
-        if self._find(TPL_ENTER) is not None:
-            return self._handle_entry()
+        enter = self._find(TPL_ENTER)
+        if enter is not None:
+            return self._handle_entry(enter)
         if self._rerolling and self._handle_town():
             return False
 
@@ -550,8 +551,13 @@ class DemonParadeWorker(TaskWorker):
         self._sleep(POLL_SECONDS)
         return True
 
-    def _handle_entry(self) -> bool:
-        """Press Enter, unless the run is done or the presses stop working."""
+    def _handle_entry(self, found: geometry.Point) -> bool:
+        """Press Enter, unless the run is done or the presses stop working.
+
+        On a screen wider than 16:9 the button is pressed where it was found:
+        the entry screen was never seen at that shape, so where it keeps is not
+        known. Elsewhere the measured place, as always.
+        """
         self._rerolling = False
         if self._rounds > 0 and self._completed >= self._rounds:
             return True
@@ -569,7 +575,7 @@ class DemonParadeWorker(TaskWorker):
             return True
 
         logger.info("Entering parade round %d", self._completed + 1)
-        self._control.click(self._enter)
+        self._control.click(found if self._geometry.extra_width else self._enter)
         self._sleep(ENTER_SETTLE_SECONDS)
         return False
 
@@ -1060,7 +1066,7 @@ class DemonParadeWorker(TaskWorker):
 
             if helper is not None and cycle_started < stop_throwing:
                 kind, point = helper
-                self._control.click(self._geometry.point(point))
+                self._control.click(self._geometry.found(point))
                 helper_throws[kind] = helper_throws.get(kind, 0) + 1
                 helper_last[kind] = cycle_started
                 last_was_beans = kind == "beans"
@@ -1177,9 +1183,9 @@ class DemonParadeWorker(TaskWorker):
         """Whether the counter at the top reads 0: the 36th figure is walking in."""
         try:
             small = parade_pick.at_reference(frame)
-            (x1, y1), (x2, y2) = COUNTER_REGION
+            counter = geometry.cut(small, geometry.top(geometry.middle(COUNTER_REGION)))
             zero = read_image(TPL_COUNTER_ZERO)
-            score = cv2.matchTemplate(small[y1:y2, x1:x2], zero, cv2.TM_CCOEFF_NORMED).max()
+            score = cv2.matchTemplate(counter, zero, cv2.TM_CCOEFF_NORMED).max()
         except Exception:
             logger.debug("Could not read the parade counter", exc_info=True)
             return False
@@ -1192,9 +1198,9 @@ class DemonParadeWorker(TaskWorker):
         left out of it.
         """
         frame = self._control.full_shot()
-        if not self._geometry.extra_height:
+        if not self._geometry.extra_height and not self._geometry.extra_width:
             return frame, self._geometry.scale
-        whole = geometry.centre(((0, 0), geometry.REFERENCE_CLIENT_SIZE))
+        whole = geometry.middle(geometry.centre(((0, 0), geometry.REFERENCE_CLIENT_SIZE)))
         return geometry.cut(parade_pick.at_reference(frame), whole), (1.0, 1.0)
 
     def _read_shards(self) -> None:

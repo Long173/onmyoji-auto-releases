@@ -319,7 +319,7 @@ class RealmRaidWorker(TaskWorker):
         self._zero_template = read_image(
             TPL_TICKET_ZERO, cv2.IMREAD_GRAYSCALE
         )
-        self._wanted_gap = self._geometry.point((0, geometry.WANTED_BUTTON_GAP))[1]
+        self._wanted_gap = self._geometry.size((0, geometry.WANTED_BUTTON_GAP))[1]
 
         self._stuck_count = 0
         self._refresh_pending = False
@@ -995,7 +995,7 @@ class RealmRaidWorker(TaskWorker):
         is pressed once anyway, and the game's own answer — a fight, or the
         cooldown popup — settles it.
         """
-        half_w, half_h = self._geometry.point(geometry.ATTACK_BUTTON_HALF_SIZE)
+        half_w, half_h = self._geometry.size(geometry.ATTACK_BUTTON_HALF_SIZE)
         patch = self._control.part_shot(
             ((button[0] - half_w, button[1] - half_h),
              (button[0] + half_w, button[1] + half_h)))
@@ -1215,7 +1215,7 @@ class RealmRaidWorker(TaskWorker):
         both sides of the comparison. An estimate near nothing recognisable
         comes back unchanged: there is nothing better to say about it.
         """
-        tolerance = max(1, self._geometry.point(
+        tolerance = max(1, self._geometry.size(
             (geometry.ATTACK_BUTTON_TOLERANCE, 0))[0])
         try:
             cards = self._control.find_all(TPL_SECTION, threshold=self._accuracy)
@@ -1238,13 +1238,13 @@ class RealmRaidWorker(TaskWorker):
         of a popup that was already open — one belonging to a card the loop
         never chose. See geometry.ATTACK_BUTTON_OFFSET for the measurements.
         """
-        dx, dy = self._geometry.point(geometry.ATTACK_BUTTON_OFFSET)
+        dx, dy = self._geometry.size(geometry.ATTACK_BUTTON_OFFSET)
         return (button[0] - dx, button[1] - dy)
 
     def _button_belongs_to(self, button: Point, card: Point) -> bool:
         """Whether this button is the one the given card opens."""
         owner = self._card_owning(button)
-        tolerance = max(1, self._geometry.point(
+        tolerance = max(1, self._geometry.size(
             (geometry.ATTACK_BUTTON_TOLERANCE, 0))[0])
         return (abs(owner[0] - card[0]) <= tolerance
                 and abs(owner[1] - card[1]) <= tolerance)

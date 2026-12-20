@@ -100,14 +100,15 @@ class ChapterList:
             logger.info("Chapter list read as %s — not consecutive; reading again",
                         numbers)
             return []
-        return [(n, self._geometry.point(p)) for n, p in rows]
+        return [(n, self._geometry.found(p)) for n, p in rows]
 
 
 def read_rows(frame: np.ndarray, word: np.ndarray,
               numbers: Dict[int, np.ndarray]) -> List[Tuple[int, Point]]:
     """(chapter, centre of its label) for each readable row, in reference pixels."""
-    # The list hangs from the top, so its corner is where it always is.
-    (x1, y1), _ = geometry.EXPLORATION_CHAPTER_LIST
+    # Where the list's corner is on this frame: it keeps to the right edge.
+    (x1, y1), _ = geometry.Geometry(frame.shape[1], frame.shape[0]).region(
+        geometry.EXPLORATION_CHAPTER_LIST)
     band = geometry.cut(frame, geometry.EXPLORATION_CHAPTER_LIST)
     if band.shape[0] < word.shape[0] or band.shape[1] < word.shape[1]:
         return []

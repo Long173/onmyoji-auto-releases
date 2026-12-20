@@ -91,6 +91,19 @@ def tall_screen(mobile_control, area_boss, geometry, picture):
         "picked": layout.picked(tuple(int(v) for v in kept.split(",")))}
 
 
+def wide_screen(mobile_control, area_boss, geometry):
+    """A 20:9 phone: played edge to edge, and a point picked on it."""
+    picture = fixture("boss_list.jpg", 2688, 1216, "wide")
+    layout = geometry.Geometry(2688, 1216)
+    control = mobile_control.MobileControl(Screen(picture))
+    kept = mobile_bridge.reference_point(2000, 1000, 2688, 1216)
+    return {
+        "box": mobile_control.game_box(picture),
+        "filter": control.find(area_boss.TPL_FILTER, threshold=0.8,
+                               region=layout.region(area_boss.FILTER_REGION)),
+        "picked": layout.picked(tuple(int(v) for v in kept.split(",")))}
+
+
 def glances(mobile_control, area_boss):
     """What a find costs and answers, with the thing there and not there."""
     import cv2 as cv
@@ -179,9 +192,10 @@ def main():
 
     looks = glances(mobile_control, area_boss)
 
-    wide = mobile_bridge.start("area_boss", "{}", Screen(fixture("map.png", 2000, 900)))
+    wide = mobile_bridge.start("area_boss", "{}", Screen(fixture("map.png", 2400, 900)))
     tall_picture = fixture("boss_list.jpg", 2560, 1600, "tall")
     tall = tall_screen(mobile_control, area_boss, geometry, tall_picture)
+    phone20 = wide_screen(mobile_control, area_boss, geometry)
     square = mobile_bridge.start("area_boss", "{}", Screen(
         cv2.resize(tall_picture, (2048, 1536))))
     black = mobile_bridge.start("area_boss", "{}", Screen(
@@ -199,7 +213,7 @@ def main():
     print(json.dumps({
         "described": json.loads(mobile_bridge.describe()),
         "looks": looks, "pace": pace(mobile_control),
-        "found": found, "wide": wide, "dark": dark, "tall": tall,
+        "found": found, "wide": wide, "dark": dark, "tall": tall, "phone20": phone20,
         "square": square, "black": black, "started": started,
         "twice": twice, "ultra": ultra, "running": running,
         "stopped": stopped, "again": again,

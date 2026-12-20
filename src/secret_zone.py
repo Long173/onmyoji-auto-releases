@@ -85,8 +85,8 @@ MANUAL_REGION: Region = ((0, 520), (170, 633))
 # Below both result panels, clear of the victory's Share button.
 RESULT_TAP: Point = bottom((560, 620))
 # One drag moves the list about three rows. Up the screen shows later floors.
-LIST_TOP: Point = centre((330, 140))
-LIST_BOTTOM: Point = centre((330, 500))
+LIST_TOP: Point = geometry.left(centre((420, 140)))
+LIST_BOTTOM: Point = geometry.left(centre((420, 500)))
 
 # Half the size of the patch whose colour tells a picked row from the others,
 # around the centre of its "Not cleared". The text is thin; the median is the
@@ -306,7 +306,7 @@ class SecretZoneWorker(TaskWorker):
     def _is_picked(self, floor: Point) -> bool:
         """Whether the row at ``floor`` is the gold one, the floor picked."""
         frame = self._control.full_shot()
-        half_x, half_y = self._geometry.point(PATCH_HALF)
+        half_x, half_y = self._geometry.size(PATCH_HALF)
         x, y = floor
         patch = frame[max(0, y - half_y):y + half_y, max(0, x - half_x):x + half_x]
         if patch.size == 0:

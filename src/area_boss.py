@@ -97,7 +97,7 @@ FIRST_ROW_Y = 231
 ROW_PITCH = 136
 
 # --- Fixed places to press -------------------------------------------------
-ADD_TAB: Point = (1058, 566)
+ADD_TAB: Point = geometry.right((1058, 566))
 CLOSE_PANEL: Point = centre((1062, 37))
 # On the "Tap to continue" line itself: under the "get stronger" shortcuts of a
 # defeat and left of a victory's Share, either of which would leave the task on
@@ -390,7 +390,7 @@ class AreaBossWorker(TaskWorker):
         (left, top), (right, bottom) = self._geometry.region(ROWS_REGION)
         found = self._control.find_all(TPL_ROW, threshold=self._accuracy)
         first = self._geometry.point((0, FIRST_ROW_Y))[1]
-        pitch = self._geometry.point((0, ROW_PITCH))[1]
+        pitch = self._geometry.size((0, ROW_PITCH))[1]
         return {round((y - first) / pitch): (x, y) for x, y in found
                 if left <= x <= right and top <= y <= bottom}
 
