@@ -751,6 +751,30 @@ def build_bondling(hwnd, control, config, on_finished, on_error):
     )
 
 
+# ── Secret Zone (Phó bản bí mật) ────────────────────────────────────────────
+
+SECRET_ZONE_FIELDS = (
+    Field("", NOTE, "Mở màn Secret Zone của tuần rồi bấm Bắt đầu. Tác vụ đánh "
+                    "tầng ghi Not cleared, thắng thì game tự sang tầng kế, qua "
+                    "đủ 10 tầng thì dừng. Tầng đã qua thì bỏ qua."),
+    Field("", NOTE, "Đội hình bạn chọn sẵn trong game. Khoá đội hình thì vào "
+                    "trận luôn, không khoá thì tác vụ bấm Ready."),
+    Field("", NOTE, "Thua thì đánh lại tầng đó không giới hạn, mỗi lượt tốn 3 "
+                    "sushi. Hết sushi thì tác vụ dừng, không mua gì."),
+)
+
+
+def build_secret_zone(hwnd, control, config, on_finished, on_error):
+    import secret_zone
+
+    return secret_zone.SecretZoneWorker(
+        hwnd=hwnd,
+        accept_wanted_quest=config["wanted_invite"] == ACCEPT,
+        control=control,
+        on_finished=on_finished,
+        on_error=on_error,
+    )
+
 # ── the registry ────────────────────────────────────────────────────────────
 
 # Every task here is implemented. A spec may also be *declared* without a
@@ -851,6 +875,17 @@ TASKS: Tuple[TaskSpec, ...] = (
         build=build_bondling,
         video="https://youtu.be/JYffCnnIXJM",
         announces_finish=True,
+    ),
+    TaskSpec(
+        id="secret_zone",
+        name="Phó bản bí mật",
+        kicker="Tác vụ · Secret Zone",
+        summary="Đánh lần lượt các tầng Secret Zone của tuần, thua thì đánh "
+                "lại, qua đủ 10 tầng thì dừng.",
+        progress_label="tầng đã qua",
+        fields=SECRET_ZONE_FIELDS,
+        build=build_secret_zone,
+        video="https://youtu.be/6cyVMedL3Tk",
     ),
 )
 

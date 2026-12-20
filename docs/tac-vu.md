@@ -247,6 +247,35 @@ Hết sushi thì game mở bảng mua, tác vụ dừng mà không bấm gì (d�
 `AreaBoss/supplies.png`). Ready, "Tap to continue" và màn thua cũng dùng lại ảnh mẫu
 của Địa vực và Ngự hồn.
 
+## Phó bản bí mật: tầng cần đánh là tầng ghi **Not cleared**
+
+Dựng ngày 20/12/2026 từ một lượt chơi tay trên MuMu (`recordings/sz_floor1`: qua tầng
+1 và 2), vài màn danh sách kéo và chọn tay, cùng một khung hình PC lúc đã xong tuần.
+Code ở `src/secret_zone.py`. Mục tiêu là quà mỗi tuần, không phải đua top tốc độ.
+
+**Danh sách 10 tầng tự nói tầng nào cần đánh.** Tầng đã qua hiện giờ đánh, tầng kế
+ghi "Not cleared", các tầng sau ghi "Locked". Thắng xong game tự chọn tầng kế. Người
+chơi bấm vào tầng đã qua thì hàng đó thành vàng, còn chữ "Not cleared" nằm trên hàng
+xám: chữ khớp mẫu như nhau ở cả hai màu, nên hàng đang chọn được nhận bằng **độ bão
+hoà màu** quanh chữ (vàng ~83, xám ~10, ngưỡng 40). Con búp bê đứng ở hàng đang chọn
+cũng đi theo cú bấm, và đung đưa nên khớp mẫu không ổn (0.65 tới 1.00), không dùng.
+
+**Không thấy "Not cleared" thì kéo danh sách.** Thấy "Locked" thì tầng cần đánh ở
+phía trên; chỉ thấy tầng đã qua thì nó ở phía dưới. Mỗi lần kéo trôi khoảng 3 hàng.
+
+**Xong tuần khi thấy hàng tầng 10 mà không còn hàng nào ghi "Not cleared" hay
+"Locked".** Tầng mở lần lượt nên tầng 10 đã qua là cả 10 tầng đã qua. Không đọc giờ
+đánh hay "Total time": có Secret Zone không hiện giờ. Danh sách đang ở đầu thì kéo
+xuống tới khi thấy tầng 10. Phải thấy như vậy 5 lần liền mới tính.
+
+Đội hình khoá thì challenge vào thẳng trận; chưa khoá thì dừng ở Ready (mẫu của Địa
+vực). Trận mở ra ở Manual một khung rồi game tự bật Auto, nên chỉ bấm Manual khi nó
+còn đó 3 lần liền. Màn thua chưa ghi được: tác vụ dùng màn thua chung của game ("Get
+stronger via:" và trống nứt). Mỗi lượt challenge tốn 3 sushi; game mở bảng mua AP thì
+dừng, không mua gì.
+
+Chưa chạy thật trọn 10 tầng; mới chạy khô (không bấm) trên MuMu 1600×900.
+
 ## Phụ bản ngự hồn: nhận biết nút bằng **màu**, không phải hình
 
 Nút "Fight" trong phòng co-op có hai trạng thái: **vàng** khi bấm được, **xám**

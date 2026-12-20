@@ -527,8 +527,7 @@ def index_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
         apk=e(apk_url(android["version"])), apk_version=e(android["version"]),
         android_video=video_player(android["video"], "bản Android", "bản Android"),
     )
-    description = ("Tool auto Onmyoji miễn phí cho PC Windows: %s. "
-                   "Chạy nền nhiều cửa sổ." % names)
+    description = "Tool auto Onmyoji miễn phí cho PC Windows: %s." % names
     android_video = video_schema(
         android["video"], "Hướng dẫn cài và dùng Onmyoji Tool bản Android",
         "Cài file APK Onmyoji Tool trên điện thoại, máy tính bảng Android, "

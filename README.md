@@ -17,6 +17,7 @@
 | **[Đấu PvP](https://onmyojitool.id.vn/tac-vu/dau-pvp.html)** | Tự vào trận, auto đánh tới khi đạt điểm mục tiêu |
 | **[Địa vực](https://onmyojitool.id.vn/tac-vu/dia-vuc.html)** | Đánh lần lượt Area Boss trong mục Add, thua thì đánh lại, đủ 3 con thì dừng |
 | **[Khế linh](https://onmyojitool.id.vn/tac-vu/bat-khe-linh.html)** | Search tới khi đủ số con đã chọn, rồi bắt hết; không bấm Echo Pact |
+| **[Phó bản bí mật](https://onmyojitool.id.vn/tac-vu/pho-ban-bi-mat.html)** | Đánh lần lượt 10 tầng Secret Zone của tuần để lấy quà, thua thì đánh lại |
 | **[Event](https://onmyojitool.id.vn/tac-vu/event.html)** | Tự bấm lặp lại để đánh event |
 
 - **Chạy nền:** không chiếm chuột, không cần để game ở trước, thu nhỏ vẫn chạy.

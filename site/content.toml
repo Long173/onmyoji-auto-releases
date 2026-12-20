@@ -212,6 +212,27 @@ stock = "Số con phải tích đủ trước khi vào bắt. Đủ rồi thì b
 rounds = "Số con bắt được thì dừng."
 unlimited = "Bỏ qua số con, chạy tới khi bạn bấm Dừng hoặc hết sushi."
 
+[tasks.secret_zone]
+slug = "pho-ban-bi-mat"
+shot = "Màn Secret Zone trong Onmyoji: tầng ghi Not cleared là tầng tác vụ đánh tiếp, các tầng sau còn Locked."
+description = "Auto Onmyoji phó bản bí mật (Secret Zone) của tuần: đánh lần lượt 10 tầng lấy quà, thua thì đánh lại, xong 10 tầng thì dừng. Miễn phí, chạy nền trên Windows."
+kanji = "秘聞"
+video_date = "2026-12-19T18:33:22-08:00"
+where = "Màn Secret Zone của tuần"
+start = "Chọn sẵn đội hình trong game. Mở màn Secret Zone của tuần rồi bấm Bắt đầu."
+steps = [
+    "Tìm tầng ghi Not cleared. Bạn đang chọn tầng đã qua thì tool chọn lại tầng chưa qua.",
+    "Bấm challenge. Đội hình đã khoá thì vào trận luôn, chưa khoá thì tool bấm Ready.",
+    "Trận tự đánh. Thắng thì chạm qua kết quả, game tự sang tầng kế.",
+    "Thua thì đánh lại tầng đó tới khi thắng.",
+    "Qua đủ 10 tầng thì dừng.",
+]
+limits = [
+    "Tool nhắm lấy quà mỗi tuần, không đua top tốc độ. Tầng đã qua thì bỏ qua, không đánh lại.",
+    "Không tự đổi đội hình, bạn chọn sẵn trong game.",
+    "Mỗi lượt challenge tốn 3 sushi, thua cũng tốn. Hết sushi thì tự dừng, không mua gì.",
+]
+
 # ── Bản Android ─────────────────────────────────────────────────────────────
 # Phát hành riêng (tag android-<version>), nên có số phiên bản riêng. Ra APK
 # mới thì sửa ở đây và trong README.

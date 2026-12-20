@@ -20,6 +20,7 @@ import duel
 import event_clicker
 import exploration
 import realm_raid
+import secret_zone
 import souls_dungeon
 import stall
 from game_control import CaptureError, read_image
@@ -252,6 +253,7 @@ BUILDERS = {
     "duel": lambda c, **k: duel.DuelWorker(1, control=c, reader=object(), **k),
     "area_boss": lambda c, **k: area_boss.AreaBossWorker(1, control=c, **k),
     "bondling": lambda c, **k: bondling.BondlingWorker(1, control=c, **k),
+    "secret_zone": lambda c, **k: secret_zone.SecretZoneWorker(1, control=c, **k),
 }
 
 
@@ -265,7 +267,7 @@ def play(monkeypatch, clock):
 
     monkeypatch.setattr(TaskWorker, "_sleep", sleep)
     for module in (realm_raid, duel, area_boss, souls_dungeon, exploration,
-                   demon_parade, bondling):
+                   demon_parade, bondling, secret_zone):
         monkeypatch.setattr(module.time, "monotonic", clock)
 
     def play(task, control, hours=3.0, tick=0.2, **options):
