@@ -37,9 +37,9 @@
 
 ## Bản Android (APK)
 
-Dành cho điện thoại, máy tính bảng, không cần máy tính. Đủ 7 tác vụ, điều khiển bằng bong bóng nổi trên game.
+Dành cho điện thoại, máy tính bảng, không cần máy tính. Đủ 9 tác vụ, điều khiển bằng bong bóng nổi trên game.
 
-1. Tải **[OnmyojiTool-Android-3.40.1.apk](https://github.com/Long173/onmyoji-auto-releases/releases/download/android-3.40.1/OnmyojiTool-Android-3.40.1.apk)** trên máy Android, chạm vào file để cài.
+1. Tải **[OnmyojiTool-Android-3.43.apk](https://github.com/Long173/onmyoji-auto-releases/releases/download/android-3.43/OnmyojiTool-Android-3.43.apk)** trên máy Android, chạm vào file để cài.
 2. Mở Onmyoji Tool, bật quyền **Trợ năng**.
 3. Vào game, chạm bong bóng, chọn tác vụ, bấm **Bắt đầu**. Giữ bong bóng để dừng.
 
@@ -51,7 +51,7 @@ Có bản mới thì tải về cài đè lên, cài đặt cũ vẫn giữ.
 
 **Bị Google Play Protect chặn cài?** Chọn 1 trong 2 cách:
 
-- **Cài từ máy tính (adb):** bật Gỡ lỗi USB trên máy, cắm cáp, rồi chạy `adb install OnmyojiTool-Android-3.40.1.apk` ([tải adb](https://developer.android.com/tools/releases/platform-tools)).
+- **Cài từ máy tính (adb):** bật Gỡ lỗi USB trên máy, cắm cáp, rồi chạy `adb install OnmyojiTool-Android-3.43.apk` ([tải adb](https://developer.android.com/tools/releases/platform-tools)).
 - **Tạm tắt Play Protect:** CH Play → ảnh đại diện → Play Protect → cài đặt → tắt quét ứng dụng. Cài xong **bật lại ngay**.
 
 Chỉ dùng file APK tải từ trang GitHub này.

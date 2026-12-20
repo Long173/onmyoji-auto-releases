@@ -16,7 +16,7 @@ val toolVersion = Regex("""APP_VERSION = "([\d.]+)"""")
 // Raise this for a second APK of the same tool version; Android only installs
 // over an app when the number grows. 3.40, first build -> 30401; the second is
 // 30402 and calls itself 3.40.1.
-val apkBuild = 2
+val apkBuild = 1
 val apkVersion = if (apkBuild > 1) "$toolVersion.${apkBuild - 1}" else toolVersion
 val apkCode = toolVersion.split(".").let { it[0].toInt() * 10000 + it[1].toInt() * 10 + apkBuild }
 // The release key lives outside the checkout, in the folder local.properties names
