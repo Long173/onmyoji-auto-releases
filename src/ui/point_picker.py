@@ -29,6 +29,7 @@ import geometry
 import theme
 from ui import controls, preview
 from ui.primitives import Divider, body_text, hbox, label, section_label, vbox
+from i18n import tr
 
 # Game pixels the loupe samples, square, and how much bigger it draws them.
 # Fifteen is enough context to recognise what you are pointing at; nine times
@@ -351,7 +352,7 @@ class PointPicker(QtWidgets.QDialog):
                  frame_source: Callable[[], Optional[Any]],
                  default: Tuple[int, int],
                  parent: Optional[QtWidgets.QWidget] = None,
-                 title: str = "Chọn chỗ tự nhấn",
+                 title: str = tr("Chọn chỗ tự nhấn"),
                  marks: Sequence[Mark] = (),
                  label: str = "",
                  windows: Sequence[Window] = ()) -> None:
@@ -380,22 +381,22 @@ class PointPicker(QtWidgets.QDialog):
         # set for the width they will really have — see _fit_notes.
         self._notes: list = []
         self._column = vbox(0, margins=(22, 20, 22, 18))
-        self._column.addWidget(section_label("Chọn chỗ tự nhấn"))
+        self._column.addWidget(section_label(tr("Chọn chỗ tự nhấn")))
         self._column.addSpacing(10)
         self._notes.append(body_text(
-            "Bấm vào đúng chỗ muốn auto nhấn — thường là nút bắt đầu của event. "
+            tr("Bấm vào đúng chỗ muốn auto nhấn — thường là nút bắt đầu của event. "
             "Kính lúp phóng to chỗ con trỏ đang chỉ; mũi tên trên bàn phím dịch "
             "từng điểm một, giữ Shift để dịch mười điểm. Nếu màn hình nhỏ, ảnh "
             "bị thu lại nên chuột không trỏ tới được từng điểm — dùng mũi tên "
-            "để chỉnh nốt.",
+            "để chỉnh nốt."),
             13, theme.TEXT_BODY, justify=True,
         ))
         self._column.addWidget(self._notes[-1])
         if self._marks:
             self._column.addSpacing(8)
             self._notes.append(body_text(
-                "Các điểm đã chọn hiện trên ảnh kèm số thứ tự — C là chỗ tự "
-                "nhấn chính, tool nhấn nó trước rồi tới 1, 2, 3…",
+                tr("Các điểm đã chọn hiện trên ảnh kèm số thứ tự — C là chỗ tự "
+                "nhấn chính, tool nhấn nó trước rồi tới 1, 2, 3…"),
                 12.5, theme.TEXT_MUTED, justify=True,
             ))
             self._column.addWidget(self._notes[-1])
@@ -429,7 +430,7 @@ class PointPicker(QtWidgets.QDialog):
     def _build_window_choice(self) -> QtWidgets.QHBoxLayout:
         """"Cửa sổ" and a drop-down of the open game windows, named as on their cards."""
         row = hbox(10)
-        row.addWidget(label("CỬA SỔ", theme.mono(10, tracking=0.18), theme.TEXT_LABEL))
+        row.addWidget(label(tr("CỬA SỔ"), theme.mono(10, tracking=0.18), theme.TEXT_LABEL))
         box = QtWidgets.QComboBox()
         box.setObjectName("windowChoice")
         box.addItems([name for name, _source in self._windows])
@@ -464,7 +465,7 @@ class PointPicker(QtWidgets.QDialog):
 
         row = hbox(18)
         self._chosen = label("", theme.tabular(15), theme.TEXT)
-        row.addWidget(label("ĐÃ CHỌN", theme.mono(10, tracking=0.18), theme.TEXT_LABEL))
+        row.addWidget(label(tr("ĐÃ CHỌN"), theme.mono(10, tracking=0.18), theme.TEXT_LABEL))
         row.addWidget(self._chosen)
         row.addSpacing(10)
         self._under = label("", theme.tabular(12), theme.TEXT_FAINT)
@@ -478,21 +479,21 @@ class PointPicker(QtWidgets.QDialog):
 
     def _build_buttons(self) -> QtWidgets.QHBoxLayout:
         row = hbox(9)
-        again = controls.OutlineButton("Chụp lại", padding="9px 14px")
-        again.setToolTip("Chụp lại cửa sổ game — dùng khi đã chuyển sang màn hình khác")
+        again = controls.OutlineButton(tr("Chụp lại"), padding="9px 14px")
+        again.setToolTip(tr("Chụp lại cửa sổ game — dùng khi đã chuyển sang màn hình khác"))
         again.clicked.connect(self._recapture)
         row.addWidget(again)
 
-        restore = controls.OutlineButton("Về mặc định", padding="9px 14px")
-        restore.setToolTip("Quay lại điểm %d, %d" % self._default)
+        restore = controls.OutlineButton(tr("Về mặc định"), padding="9px 14px")
+        restore.setToolTip(tr("Quay lại điểm %d, %d") % self._default)
         restore.clicked.connect(lambda: self._set_point(self._default))
         row.addWidget(restore)
 
         row.addStretch()
-        cancel = controls.OutlineButton("Huỷ", padding="9px 16px")
+        cancel = controls.OutlineButton(tr("Huỷ"), padding="9px 16px")
         cancel.clicked.connect(self.reject)
         row.addWidget(cancel)
-        use = controls.OutlineButton("Dùng điểm này", controls.ACCENT, padding="9px 16px")
+        use = controls.OutlineButton(tr("Dùng điểm này"), controls.ACCENT, padding="9px 16px")
         use.clicked.connect(self.accept)
         row.addWidget(use)
         return row
@@ -512,8 +513,8 @@ class PointPicker(QtWidgets.QDialog):
         if pixmap is None:
             self._fit_notes(0)
             self._holder_box.addWidget(body_text(
-                "Chưa chụp được cửa sổ game. Mở game lên rồi bấm “Chụp lại” — "
-                "hoặc bấm Huỷ và giữ nguyên điểm đang có.",
+                tr("Chưa chụp được cửa sổ game. Mở game lên rồi bấm “Chụp lại” — "
+                "hoặc bấm Huỷ và giữ nguyên điểm đang có."),
                 13, theme.TEXT_MUTED, justify=True,
             ))
             return
@@ -621,7 +622,7 @@ class PointPicker(QtWidgets.QDialog):
         self._show_point(*point)
 
     def _on_hover(self, x: int, y: int) -> None:
-        self._under.setText("con trỏ  %d, %d" % (x, y))
+        self._under.setText(tr("con trỏ  %d, %d") % (x, y))
 
     def _show_point(self, x: int, y: int) -> None:
         self._point = (x, y)
@@ -645,7 +646,7 @@ def choose_point(point: Tuple[int, int],
                  frame_source: Callable[[], Optional[Any]],
                  default: Tuple[int, int],
                  parent: Optional[QtWidgets.QWidget] = None,
-                 title: str = "Chọn chỗ tự nhấn",
+                 title: str = tr("Chọn chỗ tự nhấn"),
                  marks: Sequence[Mark] = (),
                  label: str = "",
                  windows: Sequence[Window] = ()

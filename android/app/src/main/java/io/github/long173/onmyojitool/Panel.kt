@@ -139,13 +139,13 @@ class Panel(
         action.removeAllViews()
         val task = task() ?: return
         val button = if (status.running) {
-            context.button("Dừng", false) { host.stop() }.apply {
+            context.button(Lang.t("Dừng", "Stop"), false) { host.stop() }.apply {
                 setTextColor(Look.DANGER)
                 background = pressable(
                     rounded(Color.TRANSPARENT, context.dp(4), Look.ERROR, context.dp(1)))
             }
         } else {
-            context.button("Bắt đầu", true) {
+            context.button(Lang.t("Bắt đầu", "Start"), true) {
                 choices.lastTask = task.id
                 host.start(task)
             }
@@ -197,7 +197,7 @@ class Panel(
 
         val notes = task.fields.filter { it.kind == "note" }
         if (notes.isEmpty()) return
-        val heading = if (notesOpen) "Ẩn lưu ý" else "Xem lưu ý"
+        val heading = if (notesOpen) Lang.t("Ẩn lưu ý", "Hide notes") else Lang.t("Xem lưu ý", "Show notes")
         detail.add(context.label(heading, 13f, Look.ACCENT).apply {
             gravity = Gravity.CENTER_VERTICAL
             minHeight = context.dp(44)
@@ -218,8 +218,9 @@ class Panel(
         val value = choices.get(scope, option)
         val control = when (option.kind) {
             "segmented" -> chips(scope, option, value)
-            "toggle" -> chips(scope, option.copy(options = listOf("Tắt", "Bật")),
-                if (value == true) "Bật" else "Tắt") { it == "Bật" }
+            "toggle" -> chips(scope, option.copy(options = listOf("off", "on"),
+                labels = listOf(Lang.t("Tắt", "Off"), Lang.t("Bật", "On"))),
+                if (value == true) "on" else "off") { it == "on" }
             "number" -> stepper(scope, option, (value as? Number)?.toInt() ?: option.min)
             "dropdown" -> picker(scope, option, value)
             "point" -> pointButton(scope, option, value)
@@ -255,9 +256,9 @@ class Panel(
     private fun chips(
         scope: String, option: Option, value: Any?, stored: (String) -> Any = { it },
     ) = context.row {
-        for (choice in option.options) {
+        option.options.forEachIndexed { index, choice ->
             val on = choice == value
-            add(context.label(choice, 13f, if (on) Look.ACCENT else Look.TEXT_MUTED).apply {
+            add(context.label(option.labels.getOrElse(index) { choice }, 13f, if (on) Look.ACCENT else Look.TEXT_MUTED).apply {
                 gravity = Gravity.CENTER
                 minHeight = context.dp(36)
                 minWidth = context.dp(48)
@@ -331,7 +332,7 @@ class Panel(
             }
         }
         add(arrow("‹", at - 1))
-        add(context.label(option.options[at], 14f, Look.TEXT).apply {
+        add(context.label(option.labels.getOrElse(at) { option.options[at] }, 14f, Look.TEXT).apply {
             gravity = Gravity.CENTER
             minWidth = context.dp(100)
         })
@@ -339,7 +340,8 @@ class Panel(
     }
 
     private fun pointButton(scope: String, option: Option, value: Any?): View {
-        val text = if (value is String) "Đã chọn, bấm để đổi" else "Chọn trên màn hình"
+        val text = if (value is String) Lang.t("Đã chọn, bấm để đổi", "Picked, tap to change")
+        else Lang.t("Chọn trên màn hình", "Pick on screen")
         return context.label(text, 13f, Look.ACCENT).apply {
             gravity = Gravity.CENTER
             minHeight = context.dp(36)
@@ -363,10 +365,11 @@ class Panel(
                 val time = "%02d:%02d".format(status.elapsed / 60, status.elapsed % 60)
                 val count = if (task.progress.isEmpty()) ""
                 else "${status.progress} ${task.progress} · "
-                "$count$time\nĐang tạm dừng, đóng bảng để chạy tiếp"
+                "$count$time\n" + Lang.t("Đang tạm dừng, đóng bảng để chạy tiếp", "Paused, close the panel to carry on")
             }
             mine && status.message.isNotEmpty() -> status.message
-            else -> "Mở sẵn màn hình của tác vụ trong game rồi bấm Bắt đầu."
+            else -> Lang.t("Mở sẵn màn hình của tác vụ trong game rồi bấm Bắt đầu.",
+                "Open the task's screen in the game, then press Start.")
         }
     }
 }

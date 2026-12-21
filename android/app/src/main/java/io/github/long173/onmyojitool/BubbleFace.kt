@@ -14,9 +14,9 @@ import android.view.ViewOutlineProvider
 /** How the last run is going, told by the ring's colour. */
 enum class Mood(val ring: Int, val says: String) {
     IDLE(Look.CONTROL, "Onmyoji Tool"),
-    BUSY(Look.ACCENT, "Onmyoji Tool, đang chạy"),
-    DONE(Look.SUCCESS, "Onmyoji Tool, đã xong"),
-    FAILED(Look.ERROR, "Onmyoji Tool, đã dừng vì lỗi"),
+    BUSY(Look.ACCENT, Lang.t("Onmyoji Tool, đang chạy", "Onmyoji Tool, running")),
+    DONE(Look.SUCCESS, Lang.t("Onmyoji Tool, đã xong", "Onmyoji Tool, finished")),
+    FAILED(Look.ERROR, Lang.t("Onmyoji Tool, đã dừng vì lỗi", "Onmyoji Tool, stopped by an error")),
 }
 
 /** The app's icon in a ring, with the count on it while a task runs. */

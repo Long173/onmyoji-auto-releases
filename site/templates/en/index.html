@@ -1,0 +1,109 @@
+<section class="wrap hero" aria-labelledby="hero-title">
+<div>
+<span class="kanji-mark" aria-hidden="true">陰陽師</span>
+<h1 id="hero-title"><span class="kicker label gold"><span class="seal" aria-hidden="true">陰陽</span>Onmyoji PC auto · Free</span>
+The game grinds.<br><span class="gold">You get on with your&nbsp;day.</span></h1>
+<p class="lede">A free auto Onmyoji tool: ${task_links} — on the Steam PC game and on Android emulators, many windows at once. It runs in the background, never takes your mouse, and keeps going with the game minimised.</p>
+<div class="actions">
+<a class="btn" href="${download}">Download ${version} (.zip) →</a>
+<a class="btn ghost" href="${repo}">Source code on GitHub</a>
+</div>
+<p class="fine">WINDOWS 10/11 · UPDATES ITSELF · <a href="${releases}">RELEASE NOTES</a> · <a href="#android">ALSO AN APK FOR&nbsp;ANDROID&nbsp;→</a></p>
+</div>
+<figure class="mock" role="img" aria-label="The task centre: each game window runs its own task" style="margin: 0">
+<div class="mock-bar" aria-hidden="true"><b>Onmyoji Tool</b><span>· TASK CENTRE</span></div>
+<div class="mock-body" aria-hidden="true">
+${mock_cards}
+</div>
+<div class="mock-foot" aria-hidden="true"><span>F1 PAUSE ALL</span><span>F2 STOP ALL</span></div>
+</figure>
+</section>
+
+<section id="features" class="band" aria-labelledby="f-title">
+<div class="wrap section">
+<p class="label">Features</p>
+<h2 id="f-title" class="h2">Plays like a patient player</h2>
+<div class="features">
+<article class="feature"><p class="num">01</p><h3>Truly in the background</h3><p>It never takes your mouse, the game need not be in front, and it keeps going minimised. Work or watch a film meanwhile.</p></article>
+<article class="feature"><p class="num">02</p><h3>Many windows at once</h3><p>Each game window does its own job, all at the same time. Next time you open it, the tool remembers which window does what.</p></article>
+<article class="feature"><p class="num">03</p><h3>Answers Wanted Quest invites</h3><p>When someone invites you to a Wanted Quest, the tool will ${invite_answers} for you, so the auto never gets stuck. Choose in Settings.</p></article>
+<article class="feature"><p class="num">04</p><h3>Steam and emulators</h3><p>Works with the Steam game, and on BlueStacks, MuMu, LDPlayer, Nox and MEmu.</p></article>
+</div>
+</div>
+</section>
+
+<section id="tasks" class="tasks-pin" aria-labelledby="t-title">
+<div class="pin">
+<div class="wrap pin-head">
+<p class="label">${task_count} tasks</p>
+<h2 id="t-title" class="h2">Every task comes with a video guide</h2>
+<div class="pin-progress" aria-hidden="true"><span></span></div>
+</div>
+<div class="track">
+${task_cards}
+</div>
+</div>
+</section>
+
+<section id="start" class="band" aria-labelledby="s-title">
+<div class="wrap section">
+<p class="label">Get started</p>
+<h2 id="s-title" class="h2">Three steps, nothing to install</h2>
+<ol class="steps">
+<li><p class="label gold">Step 1</p><h3>Download and unzip</h3><p>Run <code>Onmyoji Tool.exe</code> right inside the unzipped folder — don't move the exe out on its own.</p></li>
+<li><p class="label gold">Step 2</p><h3>Scan windows</h3><p>Open the Steam game, or the game in an emulator with ADB on, then press “Scan windows”. Each game window shows up as a card.</p></li>
+<li><p class="label gold">Step 3</p><h3>Pick a task, press Start</h3><p>F1 pauses everything, F2 stops everything. The tool tells you when a new version is out.</p></li>
+</ol>
+</div>
+</section>
+
+<section id="android" class="wrap section android" aria-labelledby="a-title">
+<div class="android-text">
+<p class="label">Android</p>
+<h2 id="a-title" class="h2">No computer?<br>Install the APK</h2>
+<p class="intro">The tool runs right on an Android phone or tablet. A bubble floats over the game; tap it to choose a task.</p>
+<ol>
+<li><p>Open this page on the Android device, download the APK and tap it to install.</p></li>
+<li><p>Open Onmyoji Tool and turn on its Accessibility permission.</p></li>
+<li><p>In the game, tap the bubble, choose a task and press Start.</p></li>
+</ol>
+<a class="btn" href="${apk}">Download APK ${apk_version} →</a>
+<p class="fine">ANDROID 11 OR LATER · 16:9, 16:10 OR 20:9 SCREEN · TESTED ON A REDMI PAD 2 PRO</p>
+<p class="note">On a long-screen phone where the game fills the whole screen, it does not work yet.</p>
+<p class="note">Blocked by Google Play Protect: install from a computer with adb, or turn Play Protect off for the install and straight back on. <a href="#install-apk">How to do it</a></p>
+</div>
+${android_video}
+</section>
+
+<section id="faq" class="band" aria-labelledby="q-title">
+<div class="wrap section faq">
+<div class="faq-head">
+<p class="label">FAQ</p>
+<h2 id="q-title" class="h2">Common questions</h2>
+</div>
+<div class="faq-list">
+${faq}
+</div>
+</div>
+</section>
+<script>
+// A link to one question also opens it, here or from another page.
+(() => {
+  const openQuestion = (hash) => {
+    const question = hash.length > 1 && document.getElementById(hash.slice(1));
+    if (question instanceof HTMLDetailsElement) question.open = true;
+  };
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link) openQuestion(link.hash);
+  });
+  openQuestion(location.hash);
+})();
+</script>
+
+<section class="free" aria-label="Licence">
+<div class="wrap">
+<blockquote>${free_lead}<span>${free_tail}</span></blockquote>
+<p>${licence_note} — ${licence_name}.</p>
+</div>
+</section>

@@ -39,6 +39,7 @@ import cv2
 import paths
 from adb_control import open_control
 from game_control import CaptureError, GameControl
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -138,7 +139,7 @@ class WindowRecorder(threading.Thread):
                 control = open_control(self._hwnd, GameControl)
             first = control.full_shot()
             if first is None or getattr(first, "size", 0) == 0:
-                self._fail("Không chụp được cửa sổ để bắt đầu quay.")
+                self._fail(tr("Không chụp được cửa sổ để bắt đầu quay."))
                 return
             height, width = first.shape[:2]
             self._writer = cv2.VideoWriter(
@@ -149,7 +150,7 @@ class WindowRecorder(threading.Thread):
                 # The usual cause is the FFMPEG backend's DLL missing from a
                 # packaged build, which is a build problem rather than anything
                 # the user did — so say something they can act on.
-                self._fail("Bản này không ghi được video (thiếu bộ mã hoá).")
+                self._fail(tr("Bản này không ghi được video (thiếu bộ mã hoá)."))
                 return
             logger.info("Recording 0x%08x to %s at %d fps (%dx%d)",
                         self._hwnd, self._path, self._fps, width, height)
@@ -196,7 +197,7 @@ class WindowRecorder(threading.Thread):
             if frame is None or frame.shape[:2] != (height, width):
                 misses += 1
                 if misses >= MAX_MISSES:
-                    self._error = "Mất hình quá lâu — đã dừng quay."
+                    self._error = tr("Mất hình quá lâu — đã dừng quay.")
                     logger.warning("Recording 0x%08x lost the window", self._hwnd)
                     return
                 continue

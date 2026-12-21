@@ -51,6 +51,7 @@ from game_control import CaptureError, GameControl
 from geometry import Point, Region, bottom, centre
 from paths import template
 from task_worker import Callback, TaskWorker
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -224,8 +225,8 @@ class SecretZoneWorker(TaskWorker):
 
         if self._sees(TPL_SUPPLIES, SUPPLIES_REGION):
             return self._finish(
-                "Hết sushi: game mở bảng mua AP. Tác vụ không mua gì, dừng sau "
-                "%d tầng đã qua." % self._wins)
+                tr("Hết sushi: game mở bảng mua AP. Tác vụ không mua gì, dừng sau "
+                "%d tầng đã qua.") % self._wins)
         if on_result:
             self._leave_list()
             self._stall.moved_on("result")
@@ -293,10 +294,10 @@ class SecretZoneWorker(TaskWorker):
             self._sleep(POLL_SECONDS)
             return False
         if not self._wins:
-            return self._finish("Secret Zone tuần này đã qua đủ %d tầng từ trước, "
-                                "tác vụ không đánh gì thêm." % FLOORS)
-        return self._finish("Đã qua đủ %d tầng Secret Zone tuần này (lượt này "
-                            "qua %d tầng)." % (FLOORS, self._wins))
+            return self._finish(tr("Secret Zone tuần này đã qua đủ %d tầng từ trước, "
+                                "tác vụ không đánh gì thêm.") % FLOORS)
+        return self._finish(tr("Đã qua đủ %d tầng Secret Zone tuần này (lượt này "
+                            "qua %d tầng).") % (FLOORS, self._wins))
 
     def _not_cleared(self) -> Optional[Point]:
         """Where the floor still to clear reads "Not cleared", picked or not."""
@@ -320,8 +321,8 @@ class SecretZoneWorker(TaskWorker):
         self._picks = 0
         if self._challenges >= CHALLENGE_LIMIT:
             return self._finish(
-                "Bấm challenge %d lần mà game không vào trận. Lượt này qua %d "
-                "tầng." % (CHALLENGE_LIMIT, self._wins))
+                tr("Bấm challenge %d lần mà game không vào trận. Lượt này qua %d "
+                "tầng.") % (CHALLENGE_LIMIT, self._wins))
         if self._press("challenge", challenge, wait=AFTER_CHALLENGE_SECONDS):
             logger.info("Challenging the floor not cleared yet")
             self._challenges += 1
@@ -331,8 +332,8 @@ class SecretZoneWorker(TaskWorker):
     def _pick(self, floor: Point) -> bool:
         """The player left a cleared floor picked: pick the one to clear."""
         if self._picks >= PICK_LIMIT:
-            return self._finish("Không chọn được tầng chưa đánh. Bạn bấm vào "
-                                "tầng ghi Not cleared rồi bấm Bắt đầu lại.")
+            return self._finish(tr("Không chọn được tầng chưa đánh. Bạn bấm vào "
+                                "tầng ghi Not cleared rồi bấm Bắt đầu lại."))
         if self._press("pick", floor):
             logger.info("Picking the floor not cleared yet")
             self._picks += 1
@@ -346,8 +347,8 @@ class SecretZoneWorker(TaskWorker):
         down.
         """
         if self._scrolls >= SCROLL_LIMIT:
-            return self._finish("Không tìm thấy tầng nào ghi Not cleared trong "
-                                "danh sách. Lượt này qua %d tầng." % self._wins)
+            return self._finish(tr("Không tìm thấy tầng nào ghi Not cleared trong "
+                                "danh sách. Lượt này qua %d tầng.") % self._wins)
         if locked:
             start, end = LIST_TOP, LIST_BOTTOM
         else:
@@ -369,9 +370,9 @@ class SecretZoneWorker(TaskWorker):
         lineup the floor refuses."""
         self._leave_list()
         if self._readies >= READY_LIMIT:
-            return self._finish("Bấm Ready %d lần mà trận không bắt đầu: đội "
+            return self._finish(tr("Bấm Ready %d lần mà trận không bắt đầu: đội "
                                 "hình chưa hợp lệ. Sửa đội hình rồi bấm Bắt đầu "
-                                "lại." % READY_LIMIT)
+                                "lại.") % READY_LIMIT)
         if self._press("ready", ready):
             self._readies += 1
             self._stall.moved_on("ready")

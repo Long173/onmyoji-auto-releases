@@ -172,10 +172,21 @@ def site(tmp_path_factory):
     return out, pages
 
 
+def language_of(out, page):
+    """'en' for a page under en/, 'vi' for the rest."""
+    return "en" if page.relative_to(out).parts[0] == build_site.EN_DIR else "vi"
+
+
+def content_of(language):
+    with build_site.speaking(language):
+        return build_site.load_content()
+
+
 def test_one_page_per_task_and_a_home_page(site):
     out, pages = site
-    assert out / "index.html" in pages
-    assert len(pages) == 1 + len(SPECS)
+    assert out / "index.html" in pages and out / "en" / "index.html" in pages
+    # Each language: a home page and a page per task.
+    assert len(pages) == 2 * (1 + len(SPECS))
     for spec in SPECS:
         page = out / "tac-vu" / ("%s.html" % CONTENT[spec.id]["slug"])
         text = page.read_text(encoding="utf-8")
@@ -241,15 +252,15 @@ def test_every_page_names_its_own_address_and_share_card(site):
     out, pages = site
     for page in pages:
         head = head_of(page)
-        path = page.relative_to(out).as_posix()
-        url = build_site.site_url() + ("" if path == "index.html" else path)
+        path = page.relative_to(out).as_posix().removesuffix("index.html")
+        url = build_site.site_url() + path
         assert '<link rel="canonical" href="%s">' % url in head
         assert meta(head, "og:url") == url
         for name in ("title", "description", "image"):
             assert meta(head, "og:" + name) == meta(head, "twitter:" + name)
         assert meta(head, "twitter:card") == "summary_large_image"
         assert meta(head, "og:image") == build_site.site_url() + "share-card.png"
-        assert '<html lang="vi">' in head
+        assert '<html lang="%s">' % language_of(out, page) in head
 
 
 def test_the_share_image_is_the_size_the_page_says(site):
@@ -263,11 +274,13 @@ def test_the_share_image_is_the_size_the_page_says(site):
 
 
 def test_every_page_has_one_h1_and_names_the_game_in_vietnamese(site):
-    _, pages = site
+    out, pages = site
     for page in pages:
         body = page.read_text(encoding="utf-8").split("<body>", 1)[1]
         assert len(re.findall(r"<h1[ >]", body)) == 1, page.name
-        assert "Âm Dương Sư" in body and "auto Onmyoji" in body, page.name
+        assert "auto Onmyoji" in body, page.name
+        if language_of(out, page) == "vi":
+            assert "Âm Dương Sư" in body, page.name
 
 
 def test_the_home_title_says_what_the_page_is_about(site):
@@ -309,7 +322,7 @@ def test_the_download_button_hands_over_the_zip_itself(site):
         build_site.updater.REPO_URL, version, version)
     for page in pages:
         text = page.read_text(encoding="utf-8")
-        buttons = re.findall(r'<a class="btn[^"]*" href="([^"]*)">T\u1ea3i (?:v\u1ec1|b\u1ea3n)', text)
+        buttons = re.findall(r'<a class="btn[^"]*" href="([^"]*)">(?:T\u1ea3i (?:v\u1ec1|b\u1ea3n)|Download(?! APK))', text)
         assert buttons and set(buttons) == {url}, page.name
         assert "/releases/latest\"" not in text.split("<main", 1)[0], page.name
 
@@ -458,7 +471,7 @@ def test_every_page_body_links_home_or_to_the_tasks_and_to_the_repo(site):
     for page in pages:
         main = page.read_text(encoding="utf-8").split("<main", 1)[1].split("</main>", 1)[0]
         assert re.search(r'<a [^>]*href="%s">[^<]*GitHub' % re.escape(repo), main), page.name
-        if page != out / "index.html":
+        if page.name != "index.html":
             assert 'href="../"' in main, page.name
 
 
@@ -701,10 +714,11 @@ def test_fonts_without_brotli_stop_the_build(tmp_path, monkeypatch):
 
 def test_every_page_says_it_runs_on_steam_and_on_emulators(site):
     # Every task runs on both; a visitor on either should not have to guess.
-    _, pages = site
+    out, pages = site
     for page in pages:
         text = page.read_text(encoding="utf-8")
-        assert "Steam" in text and "giả lập" in text, page.name
+        emulator = "emulator" if language_of(out, page) == "en" else "giả lập"
+        assert "Steam" in text and emulator in text, page.name
 
 
 def test_the_home_page_says_invites_are_answered_either_way(site):
@@ -723,10 +737,14 @@ def test_a_task_shows_its_extra_tags(site):
 def test_every_page_header_lists_every_task(site):
     out, pages = site
     for page in pages:
+        language = language_of(out, page)
+        content = content_of(language)
         header = page.read_text(encoding="utf-8").split("</header>", 1)[0]
         for spec in SPECS:
-            slug = CONTENT[spec.id]["slug"]
-            assert "%s.html\"" % slug in header and spec.name in header, (page.name, spec.id)
+            slug = content[spec.id]["slug"]
+            with build_site.speaking(language):
+                name = build_site.e(build_site.tr(spec.name))
+            assert "%s.html\"" % slug in header and name in header, (page.name, spec.id)
 
 
 @pytest.mark.parametrize("task_id", [s.id for s in SPECS])
@@ -785,3 +803,104 @@ def test_every_animation_stops_for_reduced_motion():
     css = (build_site.SITE / "style.css").read_text(encoding="utf-8")
     block = css.split("prefers-reduced-motion: reduce", 1)[1].split("}", 2)
     assert "animation: none" in "".join(block[:2])
+
+
+# ── the English pages ───────────────────────────────────────────────────────
+
+CONTENT_EN = content_of("en")
+
+
+@pytest.mark.parametrize("spec", SPECS, ids=lambda s: s.id)
+def test_every_task_has_an_english_entry(spec):
+    entry = CONTENT_EN.get(spec.id)
+    assert entry, "add [tasks.%s] to site/content.en.toml" % spec.id
+    for key in ("slug", "description", "where", "start", "shot", "kanji"):
+        assert str(entry.get(key, "")).strip(), "%s needs a %s" % (spec.id, key)
+    assert entry.get("steps") and entry.get("limits"), spec.id
+    if spec.video:
+        assert entry.get("video_date") == CONTENT[spec.id]["video_date"]
+
+
+@pytest.mark.parametrize("spec", SPECS, ids=lambda s: s.id)
+def test_every_option_has_an_english_sentence(spec):
+    notes = CONTENT_EN[spec.id].get("options", {})
+    keys = {f.key for f in build_site.described_fields(spec)}
+    assert keys == {k for k, v in notes.items() if v.strip()}, spec.id
+
+
+def test_english_content_names_nothing_the_app_does_not_have():
+    assert set(CONTENT_EN) == set(CONTENT)
+
+
+def test_english_slugs_are_unique_and_url_safe():
+    slugs = [CONTENT_EN[spec.id]["slug"] for spec in SPECS]
+    assert len(set(slugs)) == len(slugs)
+    assert all(SLUG.match(slug) for slug in slugs), slugs
+
+
+def test_both_languages_ask_the_same_questions():
+    with build_site.speaking("en"):
+        english = build_site.load_faq()
+    vietnamese = build_site.load_faq()
+    assert len(english) == len(vietnamese)
+    assert [bool(q.get("id")) for q in english] == [bool(q.get("id")) for q in vietnamese]
+
+
+def test_both_languages_fill_the_same_templates():
+    for name in ("page.html", "index.html", "task.html"):
+        mine = set(re.findall(r"\$\{(\w+)\}", (build_site.TEMPLATES / name).read_text(encoding="utf-8")))
+        theirs = set(re.findall(r"\$\{(\w+)\}",
+                                (build_site.TEMPLATES / "en" / name).read_text(encoding="utf-8")))
+        assert mine == theirs, (name, mine ^ theirs)
+
+
+def alternates_of(page):
+    return dict(re.findall(r'<link rel="alternate" hreflang="([\w-]+)" href="([^"]+)">',
+                           head_of(page)))
+
+
+def canonical_of(page):
+    return re.search(r'<link rel="canonical" href="([^"]+)"', head_of(page)).group(1)
+
+
+def test_every_page_names_itself_and_its_translation_both_ways(site):
+    out, pages = site
+    by_url = {canonical_of(page): page for page in pages}
+    for page in pages:
+        found = alternates_of(page)
+        assert set(found) == {"vi", "en", "x-default"}, page
+        assert found[language_of(out, page)] == canonical_of(page)
+        assert found["x-default"] == found["vi"]
+        # The other page says the same, or Google ignores both.
+        other = by_url[found["en" if language_of(out, page) == "vi" else "vi"]]
+        assert alternates_of(other) == found
+
+
+def test_every_page_links_to_its_translation(site):
+    out, pages = site
+    for page in pages:
+        header = page.read_text(encoding="utf-8").split("</header>", 1)[0]
+        other = "vi" if language_of(out, page) == "en" else "en"
+        href = re.search(r'<a href="([^"]+)" hreflang="%s"' % other, header).group(1)
+        target = served((page.parent / href).resolve())
+        assert canonical_of(target) == alternates_of(page)[other], page
+
+
+def test_the_english_pages_are_in_english(site):
+    out, pages = site
+    vietnamese = re.compile("[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]",
+                            re.IGNORECASE)
+    for page in pages:
+        if language_of(out, page) != "en":
+            continue
+        text = re.sub(r"<script.*?</script>", "", page.read_text(encoding="utf-8"), flags=re.S)
+        text = text.replace("TIẾNG VIỆT", "")
+        assert not vietnamese.search(text), (page, vietnamese.search(text))
+
+
+def test_the_english_task_pages_show_the_same_pictures(site):
+    out, _ = site
+    for spec in SPECS:
+        page = out / "en" / "tasks" / ("%s.html" % CONTENT_EN[spec.id]["slug"])
+        text = page.read_text(encoding="utf-8")
+        assert '<img src="../../shots/%s.webp"' % CONTENT[spec.id]["slug"] in text

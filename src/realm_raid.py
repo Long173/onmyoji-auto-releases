@@ -24,6 +24,7 @@ from game_control import CaptureError, GameControl, read_image
 from geometry import Point
 from paths import template
 from task_worker import Callback, TaskWorker
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -402,7 +403,7 @@ class RealmRaidWorker(TaskWorker):
             self._control.close()
 
         if finished:
-            message = self._finish_message or "Hết vé phá kết giới."
+            message = self._finish_message or tr("Hết vé phá kết giới.")
             logger.info("Raid run finished: %s", message)
             self._notify(self._on_finished, message)
         else:
@@ -1319,15 +1320,15 @@ class RealmRaidWorker(TaskWorker):
             logger.info("Defeated (%d this run); will refresh the enemy list",
                         self._defeats)
             if self._notify_on_defeat:
-                self._announce("Thua một trận phá kết giới (lần %d trong lượt "
-                               "chạy này)." % self._defeats)
+                self._announce(tr("Thua một trận phá kết giới (lần %d trong lượt "
+                               "chạy này).") % self._defeats)
         self._control.click(position)
         self._stall.moved_on("defeat")
         self._refresh_pending = True
         if self._stop_on_defeat:
             # Asked for as "Thua thì dừng": the panel is closed, then the run
             # ends there, before another ticket is spent.
-            self._finish_message = "Thua một trận — dừng theo cấu hình."
+            self._finish_message = tr("Thua một trận — dừng theo cấu hình.")
             self._finish_now = True
         return True
 
@@ -1497,7 +1498,7 @@ def find_game_window(title: str) -> int:
     """Handle of the game window, raising a readable error if it is missing."""
     hwnd = win32gui.FindWindow(None, title)
     if not hwnd:
-        raise RuntimeError("Không tìm thấy cửa sổ game: %s" % title)
+        raise RuntimeError(tr("Không tìm thấy cửa sổ game: %s") % title)
     return hwnd
 
 
@@ -1508,10 +1509,10 @@ ERROR_ACCESS_DENIED = 5
 class GameRunsAsAdministrator(RuntimeError):
     """The game runs with more rights than this app, so Windows ignores it."""
 
-    MESSAGE = ("Game đang chạy bằng quyền Administrator nên Windows chặn tool "
+    MESSAGE = (tr("Game đang chạy bằng quyền Administrator nên Windows chặn tool "
                "điều khiển nó. Hãy tắt tool rồi mở lại bằng quyền "
                "Administrator (chuột phải vào Onmyoji Tool.exe → Run as "
-               "administrator), hoặc mở game không bằng quyền Administrator.")
+               "administrator), hoặc mở game không bằng quyền Administrator."))
 
     def __init__(self) -> None:
         super().__init__(self.MESSAGE)

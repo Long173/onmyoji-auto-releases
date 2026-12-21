@@ -19,6 +19,7 @@ from ui import controls
 from ui.primitives import text_width
 from ui.primitives import (Divider, FlowLayout, body_text, hbox, label,
                           section_label, vbox)
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +89,7 @@ class FieldForm(QtWidgets.QWidget):
 
     def _build(self, field: tasks.Field, values: Mapping[str, Any]):
         if field.kind == tasks.NOTE:
-            return self._note_block(field.label)
+            return self._note_block(tr(field.label))
         if field.kind == tasks.TOGGLE:
             return self._toggle(field, values)
         if field.kind == tasks.SEGMENTED:
@@ -116,7 +117,7 @@ class FieldForm(QtWidgets.QWidget):
 
         holder = QtWidgets.QWidget()
         block = vbox(6)
-        block.addWidget(section_label(field.label))
+        block.addWidget(section_label(tr(field.label)))
         hint = self._explanation(field.key)
         if hint is not None:
             block.addWidget(hint)
@@ -127,8 +128,8 @@ class FieldForm(QtWidgets.QWidget):
             lambda text, key=field.key: self.changed.emit(key, text))
         row.addWidget(catcher, 1)
 
-        clear = controls.OutlineButton("Tắt", padding="8px 14px")
-        clear.setToolTip("Bỏ phím tắt")
+        clear = controls.OutlineButton(tr("Tắt"), padding="8px 14px")
+        clear.setToolTip(tr("Bỏ phím tắt"))
         clear.clicked.connect(catcher.clear)
         row.addWidget(clear)
         block.addLayout(row)
@@ -150,7 +151,7 @@ class FieldForm(QtWidgets.QWidget):
 
         holder = QtWidgets.QWidget()
         block = vbox(8)
-        block.addWidget(label(field.label, theme.body(13), theme.TEXT_MUTED))
+        block.addWidget(label(tr(field.label), theme.body(13), theme.TEXT_MUTED))
 
         row = hbox(9)
         readout = label("", theme.tabular(13), theme.TEXT)
@@ -164,7 +165,7 @@ class FieldForm(QtWidgets.QWidget):
         )
         row.addWidget(readout)
 
-        button = controls.OutlineButton("Chọn trên màn hình", padding="9px 14px")
+        button = controls.OutlineButton(tr("Chọn trên màn hình"), padding="9px 14px")
         row.addWidget(button, 1)
         block.addLayout(row)
 
@@ -179,7 +180,7 @@ class FieldForm(QtWidgets.QWidget):
             chosen = choose_point(
                 state["point"], self._capture, default, self,
                 windows=self._open_windows(),
-                title=field.label or "Chọn chỗ tự nhấn",
+                title=tr(field.label) or tr("Chọn chỗ tự nhấn"),
             )
             if chosen is None or chosen == state["point"]:
                 return
@@ -225,7 +226,7 @@ class FieldForm(QtWidgets.QWidget):
         # steps come and go, and spare room in the column would otherwise open
         # up as gaps between the label, the list and the buttons.
         holder.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Maximum)
-        block.addWidget(label(field.label, theme.body(13), theme.TEXT_MUTED))
+        block.addWidget(label(tr(field.label), theme.body(13), theme.TEXT_MUTED))
 
         listing = QtWidgets.QListWidget()
         listing.setObjectName("pointList")
@@ -247,18 +248,18 @@ class FieldForm(QtWidgets.QWidget):
         )
         block.addWidget(listing)
 
-        empty = body_text("Chưa có điểm nào. Bấm “Thêm điểm” rồi nhấn lên ảnh "
-                          "chụp cửa sổ game.", 12.5, theme.TEXT_LABEL)
+        empty = body_text(tr("Chưa có điểm nào. Bấm “Thêm điểm” rồi nhấn lên ảnh "
+                          "chụp cửa sổ game."), 12.5, theme.TEXT_LABEL)
         block.addWidget(empty)
 
         wait_row = hbox(9)
-        wait_row.addWidget(label("Chờ sau điểm này", theme.body(13),
+        wait_row.addWidget(label(tr("Chờ sau điểm này"), theme.body(13),
                                  theme.TEXT_MUTED))
         wait = QtWidgets.QDoubleSpinBox()
         wait.setRange(low, high)
         wait.setDecimals(1)
         wait.setSingleStep(0.5)
-        wait.setSuffix(" giây")
+        wait.setSuffix(tr(" giây"))
         wait.setFont(theme.body(13))
         wait.setFixedHeight(34)
         wait.setStyleSheet(
@@ -275,9 +276,9 @@ class FieldForm(QtWidgets.QWidget):
         # it would need at its narrowest, and the column hands that slack out as
         # gaps around the list. No up/down buttons: a list this short is put in
         # order by re-picking a point, and two more buttons were clutter.
-        add = controls.OutlineButton("Thêm điểm", padding="8px 14px")
-        repick = controls.OutlineButton("Chọn lại", padding="8px 12px")
-        remove = controls.OutlineButton("Xoá", padding="8px 12px")
+        add = controls.OutlineButton(tr("Thêm điểm"), padding="8px 14px")
+        repick = controls.OutlineButton(tr("Chọn lại"), padding="8px 12px")
+        remove = controls.OutlineButton(tr("Xoá"), padding="8px 12px")
         row = hbox(6)
         for button in (add, repick, remove):
             row.addWidget(button)
@@ -292,7 +293,7 @@ class FieldForm(QtWidgets.QWidget):
             blocked = listing.blockSignals(True)
             listing.clear()
             for number, (x, y, seconds) in enumerate(steps, 1):
-                listing.addItem("%d.  %d, %d  ·  %g giây" % (number, x, y, seconds))
+                listing.addItem(tr("%d.  %d, %d  ·  %g giây") % (number, x, y, seconds))
             if steps:
                 listing.setCurrentRow(max(0, min(select, len(steps) - 1)))
             listing.blockSignals(blocked)
@@ -357,7 +358,7 @@ class FieldForm(QtWidgets.QWidget):
                 return
             row = selected()
             start = tuple(steps[row][:2]) if row >= 0 else centre
-            chosen = pick(start, "Thêm điểm %d" % (len(steps) + 1), len(steps) + 1)
+            chosen = pick(start, tr("Thêm điểm %d") % (len(steps) + 1), len(steps) + 1)
             if chosen is None:
                 return
             # A new step inherits the wait of the one it follows: sequences tend
@@ -370,7 +371,7 @@ class FieldForm(QtWidgets.QWidget):
             row = selected()
             if row < 0:
                 return
-            chosen = pick(tuple(steps[row][:2]), "Chọn lại điểm %d" % (row + 1),
+            chosen = pick(tuple(steps[row][:2]), tr("Chọn lại điểm %d") % (row + 1),
                           row + 1, skip=row)
             if chosen is None or tuple(chosen) == tuple(steps[row][:2]):
                 return
@@ -425,16 +426,16 @@ class FieldForm(QtWidgets.QWidget):
     def _number(self, field: tasks.Field, values: Mapping[str, Any]) -> QtWidgets.QWidget:
         holder = QtWidgets.QWidget()
         block = vbox(8)
-        block.addWidget(label(field.label, theme.body(13), theme.TEXT_MUTED))
+        block.addWidget(label(tr(field.label), theme.body(13), theme.TEXT_MUTED))
 
         box = QtWidgets.QSpinBox()
         box.setRange(field.minimum, field.maximum)
         if field.suffix:
-            box.setSuffix(field.suffix)
+            box.setSuffix(tr(field.suffix))
         if field.special:
             # Qt shows this instead of the minimum value, so "0" never appears
             # on screen meaning something other than zero.
-            box.setSpecialValueText(field.special)
+            box.setSpecialValueText(tr(field.special))
         try:
             box.setValue(int(values.get(field.key, field.default) or 0))
         except (TypeError, ValueError):
@@ -469,14 +470,17 @@ class FieldForm(QtWidgets.QWidget):
         """
         holder = QtWidgets.QWidget()
         block = vbox(8)
-        block.addWidget(label(field.label, theme.body(13), theme.TEXT_MUTED))
+        block.addWidget(label(tr(field.label), theme.body(13), theme.TEXT_MUTED))
 
         box = QtWidgets.QComboBox()
-        box.addItems(list(field.options))
+        # Shown in the app's language, stored as written in the registry: the
+        # setting keeps meaning the same thing whichever language is chosen.
+        for option in field.options:
+            box.addItem(tr(option), option)
         current = values.get(field.key, field.default)
-        index = box.findText(str(current))
+        index = box.findData(str(current))
         if index < 0:
-            index = box.findText(str(field.default))
+            index = box.findData(str(field.default))
         box.setCurrentIndex(max(0, index))
         # Long lists open as a scrolling list rather than one tall enough to
         # leave the screen.
@@ -492,8 +496,9 @@ class FieldForm(QtWidgets.QWidget):
             % (theme.INSET, theme.CONTROL, theme.RADIUS, theme.TEXT, theme.ACCENT,
                theme.CARD, theme.TEXT, theme.ACCENT_FILL)
         )
-        box.currentTextChanged.connect(
-            lambda text, key=field.key: self.changed.emit(key, text)
+        box.currentIndexChanged.connect(
+            lambda index, key=field.key, options=field.options:
+                self.changed.emit(key, options[index])
         )
         block.addWidget(box)
         self._controls[field.key] = box
@@ -517,7 +522,7 @@ class FieldForm(QtWidgets.QWidget):
         text = self._notes.get(key)
         if not text:
             return None
-        hint = body_text(text, 12.5, theme.TEXT_LABEL)
+        hint = body_text(tr(text), 12.5, theme.TEXT_LABEL)
         # Indented to sit under the control it describes rather than beside it.
         hint.setContentsMargins(24, 4, 0, 0)
         return hint
@@ -546,7 +551,7 @@ class FieldForm(QtWidgets.QWidget):
             widget.blockSignals(blocked)
 
     def _toggle(self, field: tasks.Field, values: Mapping[str, Any]) -> QtWidgets.QWidget:
-        toggle = controls.Toggle(field.label, tasks.as_bool(values.get(field.key)))
+        toggle = controls.Toggle(tr(field.label), tasks.as_bool(values.get(field.key)))
         toggle.toggled.connect(
             lambda checked, key=field.key: self.changed.emit(key, checked)
         )
@@ -565,7 +570,7 @@ class FieldForm(QtWidgets.QWidget):
     def _segmented(self, field: tasks.Field, values: Mapping[str, Any]) -> QtWidgets.QWidget:
         holder = QtWidgets.QWidget()
         block = vbox(8)
-        block.addWidget(label(field.label, theme.body(13), theme.TEXT_MUTED))
+        block.addWidget(label(tr(field.label), theme.body(13), theme.TEXT_MUTED))
 
         chips = QtWidgets.QWidget()
         flow = FlowLayout(chips, spacing=6)
@@ -573,7 +578,7 @@ class FieldForm(QtWidgets.QWidget):
         group.setExclusive(True)
         current = values.get(field.key)
         for index, option in enumerate(field.options):
-            chip = controls.Chip(option)
+            chip = controls.Chip(tr(option))
             chip.setChecked(option == current)
             group.addButton(chip, index)
             flow.addWidget(chip)
@@ -611,8 +616,8 @@ class HotkeyButton(QtWidgets.QPushButton):
 
     captured = QtCore.pyqtSignal(str)
 
-    PROMPT = "Nhấn tổ hợp phím…"
-    EMPTY = "Chưa đặt"
+    PROMPT = tr("Nhấn tổ hợp phím…")
+    EMPTY = tr("Chưa đặt")
 
     def __init__(self, text: str = "", parent: Optional[QtWidgets.QWidget] = None) -> None:
         super().__init__(parent)
@@ -672,7 +677,7 @@ class HotkeyButton(QtWidgets.QPushButton):
         if self._hotkeys.parse(text) is None:
             # Shown rather than accepted: a bare letter is refused on purpose,
             # and silently doing nothing would look like a broken button.
-            self.setText("%s — không dùng được" % text)
+            self.setText(tr("%s — không dùng được") % text)
             self._stop_listening()
             return
         self._value = self._hotkeys.describe(text)

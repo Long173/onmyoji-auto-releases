@@ -46,6 +46,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import geometry
+import i18n
 import realm_raid
 
 # ── field kinds ─────────────────────────────────────────────────────────────
@@ -316,10 +317,16 @@ APP_FIELDS: Tuple[Field, ...] = (
           ("100%", "110%", "125%", "150%"), "100%"),
     Field("record_fps", SEGMENTED, "Quay video",
           ("5 fps", "10 fps", "15 fps", "30 fps"), "10 fps"),
+    # Each language named in itself, so either reader finds their own. The
+    # default only matters to a store without a value, which app.py fills in
+    # on the first launch: see i18n.
+    Field("language", SEGMENTED, "Ngôn ngữ",
+          tuple(i18n.OPTIONS.values()), i18n.OPTIONS[i18n.system_language()]),
 )
 
 # Explanations shown under each app setting in the dialog.
 APP_FIELD_NOTES = {
+    "language": "Đổi ngôn ngữ thì đóng tool rồi mở lại để áp dụng.",
     "snapshot_hotkey":
         "Chụp cửa sổ game đang ở trước mà không cần rời game. Để trống là tắt.",
     "wanted_invite": "Người khác mời co-op Truy nã: hộp thoại che màn hình và "

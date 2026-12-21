@@ -1,0 +1,66 @@
+<div class="wrap task-page">
+<nav class="task-nav" aria-label="Tasks">
+<p class="label">${task_count} tasks</p>
+<ol>
+${tabs}
+</ol>
+<a class="back" href="../#tasks">← BACK TO HOME</a>
+</nav>
+
+<article class="task-body">
+<span class="kanji-mark" aria-hidden="true">${kanji}</span>
+<p class="label gold"><span class="seal" aria-hidden="true">${kanji}</span>Task ${roman} · ${kicker}</p>
+<h1>${name}</h1>
+<p class="lede">${summary}</p>
+<div class="chips">
+<span class="chip">Counter · ${counter}</span>
+<span class="chip">${where}</span>
+${tags}</div>
+
+${video}
+
+<section class="callout" aria-labelledby="h-start">
+<h2 id="h-start">BEFORE YOU PRESS START</h2>
+<p>${start}</p>
+${shot}
+</section>
+
+<section class="block" aria-labelledby="h-loop">
+<h2 id="h-loop">What it does</h2>
+<ol class="loop">
+${steps}
+</ol>
+</section>
+
+<section class="block" aria-labelledby="h-opts">
+<h2 id="h-opts">Options</h2>
+<p class="hint">Set on the task's page in the tool. The gold line is the default.</p>
+<div class="options">
+${options}
+</div>
+</section>
+
+<section class="block" aria-labelledby="h-limits">
+<h2 id="h-limits">Good to know</h2>
+<ul class="limits">
+${limits}
+</ul>
+</section>
+
+<section class="common" aria-label="Applies to every task">
+<p class="label">Applies to every task</p>
+<div class="grid">
+<p><b>Wanted Quest invites</b> — it will ${invite_answers} for you (chosen in Settings, ${invite_default} by default), since the dialog blocks every task.</p>
+<p><b>Mouse over the game</b> — the tool stops pressing until the mouse moves away.</p>
+<p><b>Steam and emulators</b> — runs on the Steam PC game and on Android emulators.</p>
+<p><b>F1 / F2</b> — pause / stop every window.</p>
+</div>
+<p class="hint">${name} is one of the tasks of <a href="../">Onmyoji Tool</a>, a free auto Onmyoji tool for PC. The source code is on <a href="${repo}">GitHub</a>.</p>
+</section>
+
+<nav class="pager" aria-label="Previous and next task">
+<a class="prev" href="${prev_href}"><span class="label">← Previous task</span><b>${prev_name}</b></a>
+<a class="next" href="${next_href}"><span class="label">Next task →</span><b>${next_name}</b></a>
+</nav>
+</article>
+</div>

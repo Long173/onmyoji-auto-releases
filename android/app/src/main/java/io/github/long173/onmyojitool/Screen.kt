@@ -81,7 +81,7 @@ class Screen(private val service: AccessibilityService, private val bubble: Bubb
             lastShot = SystemClock.uptimeMillis()
             if (shot != null) break
         }
-        return checkNotNull(shot) { "Không chụp được màn hình" }
+        return checkNotNull(shot) { Lang.t("Không chụp được màn hình", "Could not capture the screen") }
     }
 
     private fun takeOne(): Shot? {

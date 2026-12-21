@@ -16,6 +16,7 @@ import theme
 import updater
 from ui import controls
 from ui.primitives import hbox, label
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -105,10 +106,10 @@ class UpdateBanner(QtWidgets.QWidget):
         self._detail = label("", theme.mono(10.5, tracking=0.1), theme.TEXT_LABEL)
 
         self._action = controls.OutlineButton(
-            "Cập nhật", controls.ACCENT, padding="7px 16px"
+            tr("Cập nhật"), controls.ACCENT, padding="7px 16px"
         )
         self._action.clicked.connect(self._on_action)
-        self._dismiss = controls.OutlineButton("Để sau", padding="7px 14px")
+        self._dismiss = controls.OutlineButton(tr("Để sau"), padding="7px 14px")
         self._dismiss.clicked.connect(self.hide)
 
         row.addWidget(self._message, 0, QtCore.Qt.AlignVCenter)
@@ -139,11 +140,11 @@ class UpdateBanner(QtWidgets.QWidget):
     def _on_found(self, release) -> None:
         self._release = release
         size = " · %.0f MB" % release.size_mb if release.size else ""
-        self._message.setText("Có bản mới %s" % release.version)
+        self._message.setText(tr("Có bản mới %s") % release.version)
         self._detail.setText(
             (release.notes or release.published or "").strip()[:80].upper() + size.upper()
         )
-        self._action.setText("Cập nhật")
+        self._action.setText(tr("Cập nhật"))
         self._action.setEnabled(True)
         self.show()
 
@@ -156,7 +157,7 @@ class UpdateBanner(QtWidgets.QWidget):
         if self._release is None:
             return
         self._action.setEnabled(False)
-        self._action.setText("Đang tải 0%")
+        self._action.setText(tr("Đang tải 0%"))
         self._dismiss.setEnabled(False)
 
         self._download = DownloadWorker(self._release, updater.staged_path())
@@ -167,24 +168,24 @@ class UpdateBanner(QtWidgets.QWidget):
 
     def _on_progress(self, received: int, total: int) -> None:
         if total:
-            self._action.setText("Đang tải %d%%" % int(received * 100 / total))
+            self._action.setText(tr("Đang tải %d%%") % int(received * 100 / total))
         else:
-            self._action.setText("Đang tải %.0f MB" % (received / (1024 * 1024)))
+            self._action.setText(tr("Đang tải %.0f MB") % (received / (1024 * 1024)))
 
     def _on_ready(self, staged: str) -> None:
         self._staged = staged
-        self._action.setText("Khởi động lại để cài")
+        self._action.setText(tr("Khởi động lại để cài"))
         self._action.setEnabled(True)
         self._dismiss.setEnabled(True)
-        self._message.setText("Đã tải xong bản %s" % self._release.version)
-        self._detail.setText("SẼ THAY THẾ KHI KHỞI ĐỘNG LẠI")
+        self._message.setText(tr("Đã tải xong bản %s") % self._release.version)
+        self._detail.setText(tr("SẼ THAY THẾ KHI KHỞI ĐỘNG LẠI"))
 
     def _on_failed(self, message: str) -> None:
         logger.warning("Update download failed: %s", message)
         self._action.setEnabled(True)
-        self._action.setText("Thử lại")
+        self._action.setText(tr("Thử lại"))
         self._dismiss.setEnabled(True)
-        self._message.setText("Không tải được bản mới")
+        self._message.setText(tr("Không tải được bản mới"))
         self._detail.setText(message[:90].upper())
 
     # ── shutdown ────────────────────────────────────────────────────────────

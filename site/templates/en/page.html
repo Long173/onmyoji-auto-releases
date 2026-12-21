@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<meta name="description" content="${description}">
+<meta name="google-site-verification" content="9kKnHTznpqELb-lZudsMB5Wjj0NHAdJxW8_7IRDuzq8">
+<link rel="canonical" href="${canonical}">
+${alternates}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Onmyoji Tool">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="vi_VN">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:url" content="${canonical}">
+<meta property="og:image" content="${site_url}share-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Onmyoji Auto: the game grinds while you get on with your day. Free on Windows.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${description}">
+<meta name="twitter:image" content="${site_url}share-card.png">
+<meta name="twitter:image:alt" content="Onmyoji Auto: the game grinds while you get on with your day. Free on Windows.">
+<meta name="theme-color" content="#131211">
+<link rel="icon" type="image/png" href="${root}icon.png">
+${font_preloads}
+<link rel="stylesheet" href="${root}style.css">
+${structured_data}</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+<nav class="wrap" aria-label="Main navigation">
+<a class="brand" href="${home}"><img src="${root}icon.png" alt="Onmyoji Tool icon" width="30" height="30"><b>Onmyoji Tool</b><span>V${version}</span></a>
+<div class="nav-links">
+<a href="${home}#features">FEATURES</a>
+<div class="nav-drop">
+<a href="${home}#tasks"${tasks_current}>TASKS <span class="caret" aria-hidden="true">▾</span></a>
+<div class="menu"><ul aria-label="Tasks">
+${task_menu}
+</ul></div>
+</div>
+<a href="${home}#start">GET STARTED</a>
+<a href="${home}#android">ANDROID</a>
+<a href="${home}#faq">FAQ</a>
+<a href="${switch}" hreflang="vi" lang="vi">TIẾNG VIỆT</a>
+</div>
+<a class="btn small" href="${download}">Download</a>
+</nav>
+</header>
+<main id="content">
+${body}
+</main>
+<footer class="site-footer">
+<div class="wrap">
+<div>
+<p>A personal project, not affiliated with NetEase. Onmyoji is a trademark of NetEase Games.</p>
+${contacts}
+</div>
+<div class="links">
+<a href="${repo}/blob/main/LICENSE">LICENCE</a>
+<a href="${repo}">GITHUB →</a>
+</div>
+</div>
+</footer>
+<script data-goatcounter="https://onmyoji-tool.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

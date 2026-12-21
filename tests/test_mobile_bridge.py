@@ -28,6 +28,18 @@ def test_every_task_of_the_pc_app_is_offered(phone):
         spec.id for spec in tasks.available()]
 
 
+def test_an_english_phone_reads_english_but_keeps_the_same_values(phone):
+    vietnamese = {t["id"]: t for t in phone["described"]["tasks"]}
+    english = {t["id"]: t for t in phone["described_en"]["tasks"]}
+    assert english["realm_raid"]["name"] == "Realm Raid"
+    assert vietnamese["realm_raid"]["name"] == "Phá Kết Giới"
+    chapter = next(f for f in english["exploration"]["fields"] if f["key"] == "chapter")
+    assert chapter["options"][0] == "Chương 1" and chapter["labels"][0] == "Chapter 1"
+    for task in phone["described"]["tasks"]:
+        for field in task["fields"]:
+            assert field["labels"] == field["options"]
+
+
 def test_only_settings_a_phone_has_are_shared(phone):
     assert [f["key"] for f in phone["described"]["shared"]] == ["wanted_invite"]
 

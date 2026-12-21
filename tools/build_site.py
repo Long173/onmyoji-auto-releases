@@ -11,6 +11,12 @@ contact and licence lines from ``src/contact.py``. ``site/content.toml`` holds
 only the prose the app has no field for, and ``tests/test_site.py`` fails when
 a task or an option is added without it.
 
+The site is built twice: in Vietnamese at the root, and in English under
+``en/``. The English pages read the same registry through ``i18n.tr`` (the
+app's own English), their prose from ``site/content.en.toml`` and their
+fixed wording from ``site/templates/en/``; every page names its counterpart
+in the other language for search engines (hreflang) and for the reader.
+
 No framework and no dependency beyond fonttools, which the repo already uses
 for the app's own fonts, and the brotli it needs to write WOFF2: the templates are ``string.Template`` files and every
 value that goes into them is escaped here.
@@ -18,6 +24,7 @@ value that goes into them is escaped here.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import html
 import json
 import re
@@ -26,7 +33,7 @@ import sys
 import tomllib
 from pathlib import Path
 from string import Template
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src"
@@ -34,21 +41,28 @@ if str(SOURCE) not in sys.path:
     sys.path.insert(0, str(SOURCE))
 
 import contact  # noqa: E402  (needs SOURCE on sys.path)
+import i18n  # noqa: E402
 import tasks  # noqa: E402
+from i18n import tr  # noqa: E402
 import updater  # noqa: E402
 
 SITE = ROOT / "site"
 TEMPLATES = SITE / "templates"
 CONTENT = SITE / "content.toml"
+CONTENT_EN = SITE / "content.en.toml"
 FONTS = ROOT / "assets" / "fonts"
 ICON = ROOT / "assets" / "icon-256.png"
 # What a shared link shows; drawn from site/share-card.html.
 SHARE_CARD = SITE / "share-card.png"
 DEFAULT_OUT = ROOT / "build" / "site"
 TASK_DIR = "tac-vu"
+# The English pages: en/ and en/tasks/.
+EN_DIR = "en"
+EN_TASK_DIR = "tasks"
 
 # What people type into a search box, ahead of the app's own name.
 HOME_TITLE = "Onmyoji Auto — Tool auto miễn phí cho Onmyoji PC (Windows)"
+HOME_TITLE_EN = "Onmyoji Auto — Free Auto Tool for Onmyoji PC (Windows)"
 
 # The release asset's name, as tools/publish_release.py writes it.
 ASSET_STEM = "OnmyojiTool"
@@ -74,6 +88,8 @@ ROMAN = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
          "XI", "XII")
 COUNT_WORDS = {1: "Một", 2: "Hai", 3: "Ba", 4: "Bốn", 5: "Năm", 6: "Sáu",
                7: "Bảy", 8: "Tám", 9: "Chín", 10: "Mười"}
+COUNT_WORDS_EN = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six",
+                  7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten"}
 
 # The hero's drawing of the task centre: (window title, task id, running,
 # what the card shows). Task names are looked up, so a rename follows.
@@ -84,6 +100,45 @@ MOCK_CARDS = (
 )
 
 e = html.escape
+
+
+# ── the language being built ────────────────────────────────────────────────
+
+def english() -> bool:
+    return i18n.language() == i18n.ENGLISH
+
+
+def say(vietnamese: str, english_text: str) -> str:
+    """The build's own wording, in the language of the page being built."""
+    return english_text if english() else vietnamese
+
+
+@contextlib.contextmanager
+def speaking(language: str) -> Iterator[None]:
+    """Build in ``language``: the registry's text through ``tr`` follows it."""
+    before = i18n.language()
+    i18n.set_language(language)
+    try:
+        yield
+    finally:
+        i18n.set_language(before)
+
+
+def home_path() -> str:
+    """The home page's address under the site, as its folder."""
+    return EN_DIR + "/" if english() else ""
+
+
+def task_path(slug: str) -> str:
+    """A task page's address under the site."""
+    if english():
+        return "%s/%s/%s.html" % (EN_DIR, EN_TASK_DIR, slug)
+    return "%s/%s.html" % (TASK_DIR, slug)
+
+
+def task_href(slug: str) -> str:
+    """A task page's address from the home page of the same language."""
+    return task_path(slug)[len(home_path()):]
 
 
 # ── what the page is built from ─────────────────────────────────────────────
@@ -97,14 +152,30 @@ def app_version() -> str:
     return match.group(1)
 
 
-def load_content(path: Path = CONTENT) -> Dict[str, Dict[str, Any]]:
+def _read(path: Path) -> Dict[str, Any]:
     with path.open("rb") as handle:
-        return tomllib.load(handle)["tasks"]
+        return tomllib.load(handle)
 
 
-def load_faq(path: Path = CONTENT) -> List[Dict[str, str]]:
-    with path.open("rb") as handle:
-        return tomllib.load(handle)["faq"]
+def load_content(path: Optional[Path] = None) -> Dict[str, Dict[str, Any]]:
+    """The task prose of the language being built.
+
+    English entries take what both languages share — the kanji and the
+    video's date — from the Vietnamese file, which keeps them once.
+    """
+    if path is not None:
+        return _read(path)["tasks"]
+    shared = _read(CONTENT)["tasks"]
+    if not english():
+        return shared
+    own = _read(CONTENT_EN)["tasks"]
+    return {task_id: {**{k: v for k, v in shared.get(task_id, {}).items()
+                         if k in ("kanji", "video_date")}, **entry}
+            for task_id, entry in own.items()}
+
+
+def load_faq(path: Optional[Path] = None) -> List[Dict[str, str]]:
+    return _read(path or (CONTENT_EN if english() else CONTENT))["faq"]
 
 
 def load_android(path: Path = CONTENT) -> Dict[str, str]:
@@ -152,27 +223,31 @@ def roman(index: int) -> str:
 
 
 def count_word(count: int) -> str:
-    return COUNT_WORDS.get(count, str(count))
+    return (COUNT_WORDS_EN if english() else COUNT_WORDS).get(count, str(count))
 
 
 def option_value(field: tasks.Field) -> Tuple[str, str]:
     """(the default as the app shows it, the other choices or the range)."""
     kind = field.kind
     if kind == tasks.TOGGLE:
-        return ("Bật" if field.default else "Tắt"), ""
+        return (say("Bật", "On") if field.default else say("Tắt", "Off")), ""
     if kind == tasks.NUMBER:
-        return ("%s%s" % (field.default, field.suffix),
-                "%s–%s%s" % (field.minimum, field.maximum, field.suffix))
+        suffix = tr(field.suffix)
+        return ("%s%s" % (field.default, suffix),
+                "%s–%s%s" % (field.minimum, field.maximum, suffix))
     if kind == tasks.SEGMENTED:
-        others = [o for o in field.options if o != field.default]
-        return str(field.default), ("hoặc " + " · ".join(others)) if others else ""
+        others = [tr(o) for o in field.options if o != field.default]
+        return (tr(str(field.default)),
+                (say("hoặc ", "or ") + " · ".join(others)) if others else "")
     if kind == tasks.DROPDOWN:
-        return str(field.default), "%s – %s" % (field.options[0], field.options[-1])
+        return (tr(str(field.default)),
+                "%s – %s" % (tr(field.options[0]), tr(field.options[-1])))
     if kind == tasks.POINT:
-        return "Chọn trên ảnh cửa sổ", ""
+        return say("Chọn trên ảnh cửa sổ", "Picked on a capture of the window"), ""
     if kind == tasks.POINT_LIST:
-        return ("Để trống" if not field.default else "Có sẵn"), ""
-    return str(field.default), ""
+        return (say("Để trống", "Empty") if not field.default
+                else say("Có sẵn", "Preset")), ""
+    return tr(str(field.default)), ""
 
 
 def described_fields(spec: tasks.TaskSpec) -> List[tasks.Field]:
@@ -184,27 +259,28 @@ def described_fields(spec: tasks.TaskSpec) -> List[tasks.Field]:
 
 def render(template_name: str, /, **values: str) -> str:
     """Fill a template. A placeholder left unfilled raises, never ships."""
-    template = Template((TEMPLATES / template_name).read_text(encoding="utf-8"))
+    folder = TEMPLATES / "en" if english() else TEMPLATES
+    template = Template((folder / template_name).read_text(encoding="utf-8"))
     return template.substitute(values)
 
 
 def task_cards(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any]) -> str:
     """One card per task for the home page's sliding strip."""
     return "\n".join(
-        '<a class="task-card" href="%s/%s.html">'
+        '<a class="task-card" href="%s">'
         '<span class="kanji" lang="ja" aria-hidden="true">%s</span>'
         '<span class="roman">%s · %s</span><h3>%s</h3><p>%s</p>'
-        '<span class="more">CHI TIẾT →</span></a>'
-        % (TASK_DIR, content[spec.id]["slug"], e(content[spec.id]["kanji"]),
-           roman(i), e(spec.kicker.split("·")[-1].strip()), e(spec.name),
-           e(spec.summary))
+        '<span class="more">%s</span></a>'
+        % (task_href(content[spec.id]["slug"]), e(content[spec.id]["kanji"]),
+           roman(i), e(tr(spec.kicker).split("·")[-1].strip()), e(tr(spec.name)),
+           e(tr(spec.summary)), say("CHI TIẾT →", "DETAILS →"))
         for i, spec in enumerate(specs))
 
 
 def task_links(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any]) -> str:
     """The tasks' names in a sentence, each one a link to its page."""
-    return ", ".join('<a href="%s/%s.html">%s</a>'
-                     % (TASK_DIR, content[spec.id]["slug"], e(spec.name))
+    return ", ".join('<a href="%s">%s</a>'
+                     % (task_href(content[spec.id]["slug"]), e(tr(spec.name)))
                      for spec in specs)
 
 
@@ -218,9 +294,10 @@ def mock_count(spec: tasks.TaskSpec, running: bool, count: str) -> str:
     if not count:
         return ""
     if running and count.isdigit() and spec.progress_label:
+        label = tr(spec.progress_label)
         return ('<span class="count tally" style="--from: %d" data-label="%s">'
                 '<span class="still">%s %s</span></span>'
-                % (int(count), e(spec.progress_label), e(count), e(spec.progress_label)))
+                % (int(count), e(label), e(count), e(label)))
     parts = count.split(":")
     if running and len(parts) == 3 and all(p.isdigit() for p in parts):
         seconds = int(parts[0]) * 3600 + int(parts[1]) * 60 + int(parts[2])
@@ -230,12 +307,12 @@ def mock_count(spec: tasks.TaskSpec, running: bool, count: str) -> str:
 
 
 def mock_card(window: str, spec: tasks.TaskSpec, running: bool, count: str) -> str:
-    pill = ('<span class="pill run">ĐANG CHẠY</span>' if running
-            else '<span class="pill idle">SẴN SÀNG</span>')
+    pill = ('<span class="pill run">%s</span>' % say("ĐANG CHẠY", "RUNNING") if running
+            else '<span class="pill idle">%s</span>' % say("SẴN SÀNG", "READY"))
     shown = mock_count(spec, running, count)
     return ('<div class="mock-card"><span class="win">%s</span>'
             '<span class="task">%s</span><div class="meta">%s%s</div></div>'
-            % (e(window), e(spec.name), pill, shown))
+            % (e(window), e(tr(spec.name)), pill, shown))
 
 
 def mock_cards() -> str:
@@ -268,14 +345,15 @@ def invite_answers() -> str:
     """'Từ chối hoặc Chấp nhận', default first, as the page words it."""
     field = invite_field()
     others = [o for o in field.options if o != field.default]
-    return " hoặc ".join([str(field.default)] + [str(o) for o in others])
+    return say(" hoặc ", " or ").join(
+        tr(str(o)) for o in [field.default] + others)
 
 
 def faq_block(faq: Sequence[Dict[str, str]], version: str) -> str:
     """Questions that open on a click: <details> does it. One with an ``id`` can
     be linked to, and the page's script opens it then."""
     values = {
-        "hover_setting": e(app_field("pause_while_hovering").label),
+        "hover_setting": e(tr(app_field("pause_while_hovering").label)),
         "contact": contact_link(),
         "hash_command": "<code>Get-FileHash .\\%s-%s.zip -Algorithm SHA256</code>"
                         % (ASSET_STEM, e(version)),
@@ -293,17 +371,17 @@ def contact_link() -> str:
     """Where to report a problem: the first contact that can be clicked."""
     for name, value in contact.rows():
         if contact.is_link(value):
-            return '<a href="%s">%s</a>' % (e(value), e(name))
-    return "liên hệ ở cuối trang"
+            return '<a href="%s">%s</a>' % (e(value), e(tr(name)))
+    return say("liên hệ ở cuối trang", "the contacts at the foot of the page")
 
 
 def contacts_block() -> str:
     rows = contact.rows()
     if not rows:
         return ""
-    items = "".join("<dt>%s</dt><dd>%s</dd>" % (e(name), contact_value(value))
+    items = "".join("<dt>%s</dt><dd>%s</dd>" % (e(tr(name)), contact_value(value))
                     for name, value in rows)
-    return "<p>%s</p><dl>%s</dl>" % (e(contact.INTRO), items)
+    return "<p>%s</p><dl>%s</dl>" % (e(tr(contact.INTRO)), items)
 
 
 def contact_value(value: str) -> str:
@@ -314,10 +392,11 @@ def contact_value(value: str) -> str:
 
 def free_notice() -> Tuple[str, str]:
     """FREE_NOTICE split so its sting can be set in gold."""
-    head, sep, tail = contact.FREE_NOTICE.rpartition(" thì ")
+    notice, cut = tr(contact.FREE_NOTICE), say(" thì ", ", ")
+    head, sep, tail = notice.rpartition(cut)
     if not sep:
-        return contact.FREE_NOTICE, ""
-    return head + " thì ", tail
+        return notice, ""
+    return head + cut, tail
 
 
 def tabs(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
@@ -326,7 +405,7 @@ def tabs(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
         '<li><a class="tab" href="%s.html"%s><span>%s</span>%s</a></li>'
         % (content[spec.id]["slug"],
            ' aria-current="page"' if spec.id == current else "",
-           roman(i), e(spec.name))
+           roman(i), e(tr(spec.name)))
         for i, spec in enumerate(specs))
 
 
@@ -350,8 +429,8 @@ VIDEO_POSTER = (
     "@keyframes ring{from{transform:scale(1);opacity:.75}to{transform:scale(1.8);opacity:0}}"
     "@media (prefers-reduced-motion:reduce){span::after{animation:none;opacity:0}}"
     "</style>"
-    '<a href="{player}" aria-label="Phát video">'
-    '<img src="https://i.ytimg.com/vi/{vid}/hqdefault.jpg" alt="Ảnh xem trước video {name}">'
+    '<a href="{player}" aria-label="{play}">'
+    '<img src="https://i.ytimg.com/vi/{vid}/hqdefault.jpg" alt="{preview}">'
     "<span>▶</span></a>"
 )
 
@@ -362,17 +441,25 @@ SHOT_DIR = "shots"
 SHOT_SIZE = (1122, 633)
 
 
-def shot_block(slug: str, text: str) -> str:
-    """The picture of the screen to open before pressing Start."""
+def shot_block(slug: str, text: str, root: str = "../") -> str:
+    """The picture of the screen to open before pressing Start.
+
+    ``slug`` names the picture, which both languages share: the Vietnamese
+    page's slug. ``root`` leads from the page to the site's root.
+    """
     return (
-        '<figure class="shot"><img src="../%s/%s.webp" alt="%s" width="%d" '
+        '<figure class="shot"><img src="%s%s/%s.webp" alt="%s" width="%d" '
         'height="%d" loading="lazy" decoding="async"><figcaption>%s</figcaption>'
-        '</figure>' % (SHOT_DIR, e(slug), e(text), SHOT_SIZE[0], SHOT_SIZE[1], e(text)))
+        '</figure>' % (root, SHOT_DIR, e(slug), e(text), SHOT_SIZE[0], SHOT_SIZE[1],
+                       e(text)))
 
 
 def video_block(spec: tasks.TaskSpec) -> str:
     """The task's video, or nothing while it has none."""
-    return video_player(spec.video, spec.name, "auto " + spec.name) if spec.video else ""
+    if not spec.video:
+        return ""
+    name = tr(spec.name)
+    return video_player(spec.video, name, say("auto " + name, name + " auto"))
 
 
 def video_player(url: str, name: str, poster_name: str) -> str:
@@ -386,15 +473,20 @@ def video_player(url: str, name: str, poster_name: str) -> str:
     """
     vid = video_id(url)
     player = "https://www.youtube-nocookie.com/embed/%s?autoplay=1&rel=0" % vid
+    preview = say("Ảnh xem trước video hướng dẫn " + poster_name,
+                  "Preview of the video guide to " + poster_name)
     poster = (VIDEO_POSTER.replace("{player}", e(player)).replace("{vid}", e(vid))
-              .replace("{name}", e("hướng dẫn " + poster_name)))
+              .replace("{play}", e(say("Phát video", "Play the video")))
+              .replace("{preview}", e(preview)))
     return (
         '<div class="video"><div class="frame">'
-        '<iframe src="%s" srcdoc="%s" title="Video hướng dẫn %s" loading="lazy" '
+        '<iframe src="%s" srcdoc="%s" title="%s" loading="lazy" '
         'allow="autoplay; encrypted-media; picture-in-picture; fullscreen" '
         'allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'
-        '</div><p class="video-alt"><a href="%s">Mở trên YouTube ↗</a></p></div>'
-        % (e(player), e(poster), e(name), e(url)))
+        '</div><p class="video-alt"><a href="%s">%s</a></p></div>'
+        % (e(player), e(poster),
+           e(say("Video hướng dẫn " + name, "Video guide: " + name)), e(url),
+           say("Mở trên YouTube ↗", "Open on YouTube ↗")))
 
 
 def options_block(spec: tasks.TaskSpec, notes: Dict[str, str]) -> str:
@@ -404,7 +496,7 @@ def options_block(spec: tasks.TaskSpec, notes: Dict[str, str]) -> str:
         extra_html = ' <span class="range">· %s</span>' % e(extra) if extra else ""
         rows.append('<div class="option"><div><p class="name">%s</p>'
                     '<p class="value">%s%s</p></div><p>%s</p></div>'
-                    % (e(field.label), e(value), extra_html,
+                    % (e(tr(field.label)), e(value), extra_html,
                        e(notes.get(field.key, ""))))
     return "\n".join(rows)
 
@@ -415,10 +507,10 @@ def task_menu(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
               root: str, current: str = "") -> str:
     """The header's drop-down under TÁC VỤ: every task page, from any page."""
     return "\n".join(
-        '<li><a href="%s%s/%s.html"%s><span>%s</span>%s</a></li>'
-        % (root, TASK_DIR, content[spec.id]["slug"],
+        '<li><a href="%s%s"%s><span>%s</span>%s</a></li>'
+        % (root, task_path(content[spec.id]["slug"]),
            ' aria-current="page"' if spec.id == current else "",
-           roman(i), e(spec.name))
+           roman(i), e(tr(spec.name)))
         for i, spec in enumerate(specs))
 
 
@@ -440,14 +532,15 @@ def software_schema(description: str, version: str) -> str:
         "@type": "SoftwareApplication",
         "name": "Onmyoji Tool",
         "description": description,
-        "url": site_url(),
+        "url": site_url() + home_path(),
         "operatingSystem": "Windows 10, Windows 11",
         "applicationCategory": "GameApplication",
         "softwareVersion": version,
         "downloadUrl": zip_url(version),
         "image": site_url() + "icon.png",
-        "inLanguage": "vi",
-        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "VND"},
+        "inLanguage": i18n.language(),
+        "offers": {"@type": "Offer", "price": "0",
+                   "priceCurrency": say("VND", "USD")},
     }
     return json_ld(data)
 
@@ -460,8 +553,8 @@ def website_schema() -> str:
         "@context": "https://schema.org",
         "@type": "WebSite",
         "name": "Onmyoji Tool",
-        "url": site_url(),
-        "inLanguage": "vi",
+        "url": site_url() + home_path(),
+        "inLanguage": i18n.language(),
     })
 
 
@@ -483,7 +576,7 @@ def video_schema(url: str, title: str, description: str, uploaded: str) -> str:
         "uploadDate": uploaded,
         "embedUrl": "https://www.youtube.com/embed/%s" % vid,
         "url": url,
-        "inLanguage": "vi",
+        "inLanguage": i18n.language(),
     })
 
 
@@ -494,15 +587,37 @@ def json_ld(data: Dict[str, Any]) -> str:
     return '<script type="application/ld+json">\n%s\n</script>\n' % text
 
 
-def page(*, root: str, title: str, description: str, path: str, body: str,
-         version: str, menu: str, tasks_current: bool = False,
+def alternates(addresses: Dict[str, str]) -> str:
+    """The page in each language, for search engines; Vietnamese is the default.
+
+    ``addresses`` maps a language to the page's address under the site. Every
+    page lists every language, itself included, as Google asks.
+    """
+    links = ['<link rel="alternate" hreflang="%s" href="%s">'
+             % (code, e(site_url() + addresses[code])) for code in i18n.OPTIONS]
+    links.append('<link rel="alternate" hreflang="x-default" href="%s">'
+                 % e(site_url() + addresses[i18n.VIETNAMESE]))
+    return "\n".join(links)
+
+
+def page(*, root: str, title: str, description: str, addresses: Dict[str, str],
+         body: str, version: str, menu: str, tasks_current: bool = False,
          structured_data: str = "") -> str:
+    """The whole document around ``body``.
+
+    ``root`` leads from the page to the site's root, where the stylesheet,
+    fonts and pictures are; ``addresses`` is the page in each language.
+    """
+    path = addresses[i18n.language()]
+    other = addresses[i18n.VIETNAMESE if english() else i18n.ENGLISH]
     return render(
         "page.html",
         # Home is linked as its folder, the address Google keeps for it
         # (the canonical), never as index.html.
-        root=root, home=root or "./", title=e(title), description=e(description), task_menu=menu,
+        root=root, home=(root + home_path()) or "./", title=e(title),
+        description=e(description), task_menu=menu,
         canonical=site_url() + path, site_url=site_url(), version=e(version),
+        alternates=alternates(addresses), switch=(root + other) or "./",
         tasks_current=' aria-current="page"' if tasks_current else "",
         download=zip_url(version), repo=updater.REPO_URL, body=body,
         font_preloads=font_preloads(root),
@@ -513,7 +628,7 @@ def page(*, root: str, title: str, description: str, path: str, body: str,
 def index_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
                version: str) -> str:
     lead, tail = free_notice()
-    names = ", ".join(spec.name for spec in specs)
+    names = ", ".join(tr(spec.name) for spec in specs)
     android = load_android()
     body = render(
         "index.html",
@@ -522,58 +637,80 @@ def index_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
         task_links=task_links(specs, content), task_count=count_word(len(specs)),
         task_cards=task_cards(specs, content), mock_cards=mock_cards(),
         free_lead=e(lead), free_tail=e(tail),
-        licence_note=e(contact.LICENCE_NOTE), licence_name=e(contact.LICENCE_NAME),
+        licence_note=e(tr(contact.LICENCE_NOTE)), licence_name=e(contact.LICENCE_NAME),
         invite_answers=e(invite_answers()), faq=faq_block(load_faq(), version),
         apk=e(apk_url(android["version"])), apk_version=e(android["version"]),
-        android_video=video_player(android["video"], "bản Android", "bản Android"),
+        android_video=video_player(android["video"],
+                                   say("bản Android", "the Android app"),
+                                   say("bản Android", "the Android app")),
     )
-    description = "Tool auto Onmyoji miễn phí cho PC Windows: %s." % names
+    description = say("Tool auto Onmyoji miễn phí cho PC Windows: %s.",
+                      "Free auto Onmyoji tool for Windows PC: %s.") % names
     android_video = video_schema(
-        android["video"], "Hướng dẫn cài và dùng Onmyoji Tool bản Android",
-        "Cài file APK Onmyoji Tool trên điện thoại, máy tính bảng Android, "
-        "bật Trợ năng rồi chọn tác vụ auto từ bong bóng nổi trên game.",
+        android["video"],
+        say("Hướng dẫn cài và dùng Onmyoji Tool bản Android",
+            "Installing and using Onmyoji Tool on Android"),
+        say("Cài file APK Onmyoji Tool trên điện thoại, máy tính bảng Android, "
+            "bật Trợ năng rồi chọn tác vụ auto từ bong bóng nổi trên game.",
+            "Install the Onmyoji Tool APK on an Android phone or tablet, turn on "
+            "Accessibility, then pick an auto task from the bubble over the game."),
         android["video_date"])
-    return page(root="", title=HOME_TITLE, description=description,
+    root = "../" if english() else ""
+    return page(root=root, title=say(HOME_TITLE, HOME_TITLE_EN), description=description,
                 structured_data=(website_schema() + software_schema(description, version)
                          + android_video),
-                path="", body=body, version=version,
-                menu=task_menu(specs, content, ""))
+                addresses={i18n.VIETNAMESE: "", i18n.ENGLISH: EN_DIR + "/"},
+                body=body, version=version,
+                menu=task_menu(specs, content, root))
 
 
 def task_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
-              index: int, version: str) -> str:
+              index: int, version: str, slugs: Dict[str, Dict[str, str]]) -> str:
+    """One task's page. ``slugs`` is each language's slug of every task, so
+    the page can name its counterpart; the picture is the Vietnamese one's."""
     spec = specs[index]
     entry = content[spec.id]
     before = specs[index - 1]
     after = specs[(index + 1) % len(specs)]
+    root = "../../" if english() else "../"
+    name = tr(spec.name)
     body = render(
         "task.html",
         task_count=count_word(len(specs)), tabs=tabs(specs, content, spec.id),
-        roman=roman(index), kicker=e(spec.kicker.split("·")[-1].strip()),
+        roman=roman(index), kicker=e(tr(spec.kicker).split("·")[-1].strip()),
         kanji=e(entry["kanji"]),
-        name=e(spec.name), summary=e(spec.summary), repo=updater.REPO_URL,
-        counter=e(spec.progress_label or "không đếm"), where=e(entry["where"]),
+        name=e(name), summary=e(tr(spec.summary)), repo=updater.REPO_URL,
+        counter=e(tr(spec.progress_label) if spec.progress_label
+                  else say("không đếm", "none")),
+        where=e(entry["where"]),
         tags="".join('<span class="chip">%s</span>\n' % e(tag)
                      for tag in entry.get("tags", [])),
         video=video_block(spec), start=e(entry["start"]),
-        shot=shot_block(entry["slug"], entry["shot"]),
+        shot=shot_block(slugs[i18n.VIETNAMESE][spec.id], entry["shot"], root),
         steps="\n".join('<li><span>%02d</span><p>%s</p></li>' % (n, e(text))
                         for n, text in enumerate(entry["steps"], 1)),
         options=options_block(spec, entry.get("options", {})),
         limits="\n".join("<li>%s</li>" % e(text) for text in entry["limits"]),
-        prev_href="%s.html" % content[before.id]["slug"], prev_name=e(before.name),
-        next_href="%s.html" % content[after.id]["slug"], next_name=e(after.name),
+        prev_href="%s.html" % content[before.id]["slug"], prev_name=e(tr(before.name)),
+        next_href="%s.html" % content[after.id]["slug"], next_name=e(tr(after.name)),
         invite_answers=e(invite_answers()),
-        invite_default=e(str(invite_field().default)),
+        invite_default=e(tr(str(invite_field().default))),
     )
-    video = (video_schema(spec.video, "Hướng dẫn auto %s Onmyoji PC" % spec.name,
-                          entry["description"], entry["video_date"])
+    video = (video_schema(spec.video,
+                          say("Hướng dẫn auto %s Onmyoji PC", "Onmyoji PC %s auto guide")
+                          % name, entry["description"], entry["video_date"])
              if spec.video else "")
-    return page(root="../", title="Auto %s Onmyoji PC — Onmyoji Tool" % spec.name,
+    addresses = {}
+    for code in i18n.OPTIONS:
+        with speaking(code):
+            addresses[code] = task_path(slugs[code][spec.id])
+    return page(root=root,
+                title=say("Auto %s Onmyoji PC — Onmyoji Tool",
+                          "Onmyoji %s Auto for PC — Onmyoji Tool") % name,
                 description=entry["description"], structured_data=video,
-                path="%s/%s.html" % (TASK_DIR, entry["slug"]), body=body,
+                addresses=addresses, body=body,
                 version=version, tasks_current=True,
-                menu=task_menu(specs, content, "../", spec.id))
+                menu=task_menu(specs, content, root, spec.id))
 
 
 # ── for crawlers ────────────────────────────────────────────────────────────
@@ -662,20 +799,31 @@ def build(out: Path = DEFAULT_OUT, *, fonts: bool = True) -> List[Path]:
     that only look at the pages.
     """
     specs = tasks.available()
-    content = load_content()
     version = app_version()
+    contents, slugs = {}, {}
+    for code in i18n.OPTIONS:
+        with speaking(code):
+            contents[code] = load_content()
+        slugs[code] = {spec.id: contents[code][spec.id]["slug"] for spec in specs}
 
     clear(out)
-    (out / TASK_DIR).mkdir(parents=True)
+    written = []
+    for code in i18n.OPTIONS:
+        with speaking(code):
+            home = out / home_path()
+            (out / task_path("x")).parent.mkdir(parents=True, exist_ok=True)
+            written.append(home / "index.html")
+            written[-1].write_text(index_page(specs, contents[code], version),
+                                   encoding="utf-8")
+            for i, spec in enumerate(specs):
+                target = out / task_path(slugs[code][spec.id])
+                target.write_text(task_page(specs, contents[code], i, version, slugs),
+                                  encoding="utf-8")
+                written.append(target)
 
-    written = [out / "index.html"]
-    written[0].write_text(index_page(specs, content, version), encoding="utf-8")
-    for i, spec in enumerate(specs):
-        target = out / TASK_DIR / ("%s.html" % content[spec.id]["slug"])
-        target.write_text(task_page(specs, content, i, version), encoding="utf-8")
-        written.append(target)
-
-    addresses = [""] + [page.relative_to(out).as_posix() for page in written[1:]]
+    # A home page is listed by its folder, the address it is known by.
+    addresses = [page.relative_to(out).as_posix().removesuffix("index.html")
+                 for page in written]
     (out / "sitemap.xml").write_text(sitemap(addresses), encoding="utf-8")
     (out / "robots.txt").write_text(robots(), encoding="utf-8")
     shutil.copyfile(SITE / "style.css", out / "style.css")

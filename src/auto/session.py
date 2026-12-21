@@ -23,6 +23,7 @@ from auto import parking
 from auto.window_scanner import GameWindow, is_alive, is_minimised, open_if_minimised
 from adb_control import open_control
 from game_control import CaptureError, GameControl
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +77,18 @@ class GameSession:
 
     @property
     def title(self) -> str:
+        """The window's title: also the key its task is remembered by."""
         return self.window.title
+
+    @property
+    def shown_title(self) -> str:
+        """The title in the app's language: "Giả lập · 5555" -> "Emulator · 5555".
+
+        Only an emulator's brand can be translated; the rest is a port or the
+        game's own window title, and ``title`` itself never changes.
+        """
+        brand, sep, rest = self.title.partition(" · ")
+        return tr(brand) + sep + rest if sep else self.title
 
     @property
     def is_running(self) -> bool:
@@ -128,8 +140,8 @@ class GameSession:
         if spec is None:
             return ""
         chosen = self.options_for(spec.id)
-        return " · ".join([spec.name] + [
-            chosen[field.key] for field in spec.window_fields
+        return " · ".join([tr(spec.name)] + [
+            tr(chosen[field.key]) for field in spec.window_fields
             if field.kind == tasks.SEGMENTED])
 
     def set_option(self, task_id: str, key: str, value: Any) -> None:
@@ -215,12 +227,12 @@ class GameSession:
             return
         spec = self.task
         if spec is None:
-            raise RuntimeError("Cửa sổ này chưa được gán tác vụ nào")
+            raise RuntimeError(tr("Cửa sổ này chưa được gán tác vụ nào"))
         if not spec.is_available:
-            raise RuntimeError("Tác vụ “%s” chưa được cài đặt" % spec.name)
+            raise RuntimeError(tr("Tác vụ “%s” chưa được cài đặt") % tr(spec.name))
         if not is_alive(self.hwnd):
             self.status = ERROR
-            self.message = "Cửa sổ game đã đóng"
+            self.message = tr("Cửa sổ game đã đóng")
             raise RuntimeError(self.message)
 
         control = self._ensure_control()
@@ -254,8 +266,8 @@ class GameSession:
         # (0,0,4)".
         if not opened or not control.client_is_measurable:
             self.status = ERROR
-            self.message = ("Cửa sổ game đang thu nhỏ và không mở lại được — "
-                            "hãy mở nó lên rồi bấm Bắt đầu")
+            self.message = (tr("Cửa sổ game đang thu nhỏ và không mở lại được — "
+                            "hãy mở nó lên rồi bấm Bắt đầu"))
             raise RuntimeError(self.message)
 
         self._worker = spec.build(
@@ -348,7 +360,7 @@ class GameSession:
             return
         if not is_alive(self.hwnd):
             self.status = ERROR
-            self.message = "Mất cửa sổ"
+            self.message = tr("Mất cửa sổ")
             return
         if self._worker is not None and not self._worker.is_alive():
             # Ended without a callback (stopped externally).

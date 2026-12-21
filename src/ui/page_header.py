@@ -8,6 +8,7 @@ from PyQt5 import QtCore, QtGui, QtWidgets
 import theme
 from ui import controls
 from ui.primitives import body_text, eyebrow, hbox, label, text_width, vbox
+from i18n import tr
 
 
 def open_url(url: str) -> None:
@@ -38,16 +39,16 @@ class PageHeader(QtWidgets.QWidget):
 
         # One button, as on the cards and the overview rows. What it offers
         # follows the page below it; see `set_page`.
-        self._toggle = controls.OutlineButton("▶  Bắt đầu tất cả", controls.ACCENT,
+        self._toggle = controls.OutlineButton(tr("▶  Bắt đầu tất cả"), controls.ACCENT,
                                               padding="10px 18px")
         self._toggle.clicked.connect(self._on_toggle)
         self._running = False
 
         # The task's tutorial, when it has one. Neutral, beside the accent
         # button, so it never competes with starting the task.
-        self._video = controls.OutlineButton("▷  Xem video hướng dẫn",
+        self._video = controls.OutlineButton(tr("▷  Xem video hướng dẫn"),
                                              padding="10px 18px")
-        self._video.setToolTip("Mở video hướng dẫn trên YouTube")
+        self._video.setToolTip(tr("Mở video hướng dẫn trên YouTube"))
         self._video.clicked.connect(self._on_video)
         self._video.setVisible(False)
         self._video_url = ""
@@ -84,7 +85,7 @@ class PageHeader(QtWidgets.QWidget):
         self._toggle.setVisible(True)
         self._running = running
         if running:
-            self._toggle.setText("■  Dừng")
+            self._toggle.setText(tr("■  Dừng"))
             self._toggle.set_tone(controls.DANGER)
             self._toggle.setEnabled(True)
         else:

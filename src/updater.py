@@ -45,6 +45,7 @@ from pathlib import Path
 from typing import Callable, Optional, Tuple
 
 import paths
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -156,7 +157,7 @@ def can_update() -> bool:
 
 def _open(url: str):
     if not url.lower().startswith("https://"):
-        raise UpdateError("Địa chỉ cập nhật phải dùng HTTPS.")
+        raise UpdateError(tr("Địa chỉ cập nhật phải dùng HTTPS."))
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     return urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS)
 
@@ -165,7 +166,7 @@ def fetch_manifest(url: Optional[str] = None) -> Release:
     """Read the published manifest. Raises :class:`UpdateError`."""
     target = (url or manifest_url()).strip()
     if not target:
-        raise UpdateError("Chưa cấu hình địa chỉ cập nhật.")
+        raise UpdateError(tr("Chưa cấu hình địa chỉ cập nhật."))
     try:
         with _open(target) as response:
             payload = json.loads(response.read().decode("utf-8"))
@@ -178,19 +179,19 @@ def fetch_manifest(url: Optional[str] = None) -> Release:
         except Exception:
             pass
         if exc.code == 404 or "not_found" in detail or "NoSuchKey" in detail:
-            raise UpdateError("Chưa có bản phát hành nào.") from exc
-        raise UpdateError("Máy chủ trả về lỗi %s." % exc.code) from exc
+            raise UpdateError(tr("Chưa có bản phát hành nào.")) from exc
+        raise UpdateError(tr("Máy chủ trả về lỗi %s.") % exc.code) from exc
     except urllib.error.URLError as exc:
-        raise UpdateError("Không kết nối được: %s" % exc.reason) from exc
+        raise UpdateError(tr("Không kết nối được: %s") % exc.reason) from exc
     except json.JSONDecodeError as exc:
-        raise UpdateError("Thông tin phiên bản không hợp lệ.") from exc
+        raise UpdateError(tr("Thông tin phiên bản không hợp lệ.")) from exc
 
     if not isinstance(payload, dict):
-        raise UpdateError("Thông tin phiên bản không hợp lệ.")
+        raise UpdateError(tr("Thông tin phiên bản không hợp lệ."))
     version = str(payload.get("version") or "").strip()
     download_url = str(payload.get("url") or "").strip()
     if not version or not download_url:
-        raise UpdateError("Thông tin phiên bản thiếu 'version' hoặc 'url'.")
+        raise UpdateError(tr("Thông tin phiên bản thiếu 'version' hoặc 'url'."))
 
     return Release(
         version=version,
@@ -234,7 +235,7 @@ def download(release: Release, target: Path, progress: Progress = None,
             with open(target, "wb") as handle:
                 while True:
                     if cancelled is not None and cancelled():
-                        raise UpdateError("Đã huỷ tải.")
+                        raise UpdateError(tr("Đã huỷ tải."))
                     block = response.read(CHUNK)
                     if not block:
                         break
@@ -248,17 +249,17 @@ def download(release: Release, target: Path, progress: Progress = None,
         raise
     except urllib.error.HTTPError as exc:
         target.unlink(missing_ok=True)
-        raise UpdateError("Tải thất bại, máy chủ trả về %s." % exc.code) from exc
+        raise UpdateError(tr("Tải thất bại, máy chủ trả về %s.") % exc.code) from exc
     except (urllib.error.URLError, OSError) as exc:
         target.unlink(missing_ok=True)
-        raise UpdateError("Tải thất bại: %s" % exc) from exc
+        raise UpdateError(tr("Tải thất bại: %s") % exc) from exc
 
     if release.sha256:
         actual = digest.hexdigest()
         if actual != release.sha256:
             target.unlink(missing_ok=True)
             raise UpdateError(
-                "File tải về không khớp mã kiểm tra — đã bỏ. Thử lại sau."
+                tr("File tải về không khớp mã kiểm tra — đã bỏ. Thử lại sau.")
             )
     else:
         logger.warning("Manifest carries no sha256; the download was not verified")
@@ -409,7 +410,7 @@ def write_swap_script(target: Path, staged: Path, pid: int,
 def apply_and_restart(staged: Path) -> None:
     """Hand over to the swap helper. The caller must quit straight after."""
     if not staged.is_file():
-        raise UpdateError("Không tìm thấy bản đã tải.")
+        raise UpdateError(tr("Không tìm thấy bản đã tải."))
     target = Path(sys.executable)
     script = write_swap_script(target, staged, os.getpid())
     logger.info("Handing over to %s to replace %s", script, target)

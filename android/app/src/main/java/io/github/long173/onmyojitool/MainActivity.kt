@@ -34,32 +34,45 @@ class MainActivity : Activity() {
         steps.removeAllViews()
         val on = ToolService.isOn
         steps.add(label("Onmyoji Tool", 34f, Look.TEXT, Look.display(this)))
-        steps.add(label("Bản Android ${BuildConfig.VERSION_NAME}", 13f,
+        steps.add(label(Lang.t("Bản Android ", "Android version ") + BuildConfig.VERSION_NAME, 13f,
             Look.TEXT_MUTED), top = 4)
         permissionStep(on)
         gameStep(on)
-        step("3", "Chạm bong bóng",
-            "Chạm để mở bảng tác vụ. Giữ để dừng, hoặc chạy lại tác vụ vừa rồi. Kéo để dời chỗ.")
+        step("3", Lang.t("Chạm bong bóng", "Tap the bubble"), Lang.t(
+            "Chạm để mở bảng tác vụ. Giữ để dừng, hoặc chạy lại tác vụ vừa rồi. Kéo để dời chỗ.",
+            "Tap to open the task panel. Hold to stop, or to run the last task again. Drag to move it."))
     }
 
     private fun permissionStep(on: Boolean) {
-        if (on) return step("1", "Đã bật quyền Trợ năng", "Bong bóng đã sẵn sàng.")
-        if (isSwitchedOn()) return step("1", "Tắt rồi bật lại quyền Trợ năng",
-            "Công tắc đang bật nhưng Android đã ngắt tool, thường là sau khi app bị buộc " +
-                "dừng. Tắt rồi bật lại là chạy.", "Mở cài đặt Trợ năng", filled = true) {
+        if (on) return step("1", Lang.t("Đã bật quyền Trợ năng", "Accessibility is on"),
+            Lang.t("Bong bóng đã sẵn sàng.", "The bubble is ready."))
+        if (isSwitchedOn()) return step("1",
+            Lang.t("Tắt rồi bật lại quyền Trợ năng", "Turn Accessibility off and on again"),
+            Lang.t("Công tắc đang bật nhưng Android đã ngắt tool, thường là sau khi app bị buộc " +
+                "dừng. Tắt rồi bật lại là chạy.",
+                "The switch is on but Android has cut the tool off, usually after the app was " +
+                "force-stopped. Turn it off and on again and it works."),
+            OPEN_ACCESSIBILITY, filled = true) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
-        step("1", "Bật quyền Trợ năng",
-            "Tìm Onmyoji Tool trong danh sách rồi gạt công tắc. Quyền này để tool nhìn màn " +
+        step("1", Lang.t("Bật quyền Trợ năng", "Turn on Accessibility"),
+            Lang.t("Tìm Onmyoji Tool trong danh sách rồi gạt công tắc. Quyền này để tool nhìn màn " +
                 "hình game và bấm thay bạn. Tool không có quyền dùng mạng nên không gửi gì " +
-                "ra ngoài.", "Mở cài đặt Trợ năng", filled = true) {
+                "ra ngoài.",
+                "Find Onmyoji Tool in the list and flip its switch. It lets the tool see the " +
+                "game screen and tap for you. The tool has no network permission, so nothing " +
+                "leaves the phone."),
+            OPEN_ACCESSIBILITY, filled = true) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
         // From Android 13, an app installed from a file has that switch greyed out.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-            step("", "Công tắc bị mờ, không gạt được?",
-                "Mở Thông tin ứng dụng, bấm dấu ba chấm góc trên, cho phép chế độ cài đặt bị " +
-                    "hạn chế, rồi quay lại bước 1.", "Mở Thông tin ứng dụng") {
+            step("", Lang.t("Công tắc bị mờ, không gạt được?", "Switch greyed out?"),
+                Lang.t("Mở Thông tin ứng dụng, bấm dấu ba chấm góc trên, cho phép chế độ cài đặt bị " +
+                    "hạn chế, rồi quay lại bước 1.",
+                    "Open App info, tap the three dots at the top, allow restricted settings, " +
+                    "then come back to step 1."),
+                Lang.t("Mở Thông tin ứng dụng", "Open App info")) {
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.fromParts("package", packageName, null)))
             }
@@ -71,9 +84,12 @@ class MainActivity : Activity() {
     ).orEmpty().split(':').any { it.startsWith("$packageName/") }
 
     private fun gameStep(on: Boolean) {
-        val game = game() ?: return step("2", "Mở game", "Không thấy Onmyoji trên máy này.")
-        step("2", "Mở game", "Vào sẵn màn hình của tác vụ, ví dụ bảng Phá kết giới.",
-            "Mở Onmyoji", filled = on) { startActivity(game) }
+        val title = Lang.t("Mở game", "Open the game")
+        val game = game() ?: return step("2", title,
+            Lang.t("Không thấy Onmyoji trên máy này.", "Onmyoji is not on this phone."))
+        step("2", title, Lang.t("Vào sẵn màn hình của tác vụ, ví dụ bảng Phá kết giới.",
+            "Go to the task's screen, for example the Realm Raid board."),
+            Lang.t("Mở Onmyoji", "Open Onmyoji"), filled = on) { startActivity(game) }
     }
 
     private fun step(
@@ -99,5 +115,9 @@ class MainActivity : Activity() {
             .map { it.activityInfo.packageName }
             .firstOrNull { it.startsWith(ToolService.GAME_PACKAGE) }
             ?.let(packageManager::getLaunchIntentForPackage)
+    }
+
+    private companion object {
+        val OPEN_ACCESSIBILITY = Lang.t("Mở cài đặt Trợ năng", "Open Accessibility settings")
     }
 }

@@ -15,6 +15,7 @@ from ui import controls
 from ui.primitives import Divider, label, section_label, text_width, vbox
 import features
 from ui.wiki_page import SECTIONS as WIKI_SECTIONS
+from i18n import tr
 
 WIDTH = 244
 HOME = "__home__"
@@ -69,25 +70,25 @@ class TaskSidebar(QtWidgets.QWidget):
         content = QtWidgets.QWidget()
         column = vbox(0)
 
-        column.addWidget(self._pad(section_label("Tổng quan"), top=0))
-        column.addWidget(self._add_row(HOME, "Bảng điều khiển"))
+        column.addWidget(self._pad(section_label(tr("Tổng quan")), top=0))
+        column.addWidget(self._add_row(HOME, tr("Bảng điều khiển")))
 
-        column.addWidget(self._pad(section_label("Tác vụ auto"), top=18))
+        column.addWidget(self._pad(section_label(tr("Tác vụ auto")), top=18))
         for spec in tasks.TASKS:
-            row = self._add_row(spec.id, spec.name, dot=True)
+            row = self._add_row(spec.id, tr(spec.name), dot=True)
             row.set_available(spec.is_available)
             if not spec.is_available:
-                row.setToolTip("Chưa cài đặt — %s" % spec.todo)
+                row.setToolTip(tr("Chưa cài đặt — %s") % tr(spec.todo))
             column.addWidget(row)
 
         if features.WIKI:
-            column.addWidget(self._pad(section_label("Bách khoa Âm Dương Sư"), top=18))
+            column.addWidget(self._pad(section_label(tr("Bách khoa Âm Dương Sư")), top=18))
             for section, name in WIKI_SECTIONS:
                 column.addWidget(self._add_row(wiki_key(section), name))
 
-        column.addWidget(self._pad(section_label("Công cụ"), top=18))
-        column.addWidget(self._add_row(SETTINGS, "Cài đặt chung", hint="F9"))
-        column.addWidget(self._build_tool("Nhật ký chạy", "LOG", self.logsRequested))
+        column.addWidget(self._pad(section_label(tr("Công cụ")), top=18))
+        column.addWidget(self._add_row(SETTINGS, tr("Cài đặt chung"), hint="F9"))
+        column.addWidget(self._build_tool(tr("Nhật ký chạy"), "LOG", self.logsRequested))
         column.addStretch()
         content.setLayout(column)
 
@@ -107,7 +108,7 @@ class TaskSidebar(QtWidgets.QWidget):
             label("%s V%s" % (theme.APP_NAME.upper(), theme.APP_VERSION),
                   theme.mono(10, tracking=0.26), theme.ACCENT)
         )
-        block.addWidget(label(theme.APP_SUBTITLE, theme.display(25)))
+        block.addWidget(label(tr(theme.APP_SUBTITLE), theme.display(25)))
         holder.setLayout(block)
         return holder
 
@@ -140,17 +141,17 @@ class TaskSidebar(QtWidgets.QWidget):
             # Noi ro pham vi: hai phim nay chi an khi cua so app dang duoc
             # chon. Truoc day chung con duoc dang ky toan may nen dong chu
             # khong kem dieu kien la dung; gio thi khong con.
-            "F1 TẠM DỪNG · F2 DỪNG HẾT — KHI ĐANG CHỌN APP",
+            tr("F1 TẠM DỪNG · F2 DỪNG HẾT — KHI ĐANG CHỌN APP"),
             theme.mono(10, tracking=0.1), theme.TEXT_FAINT
         )
         self._hint.setContentsMargins(0, 13, 0, 0)
         self._found = label(
-            "0 CỬA SỔ NHẬN DIỆN", theme.mono(10, tracking=0.1), theme.TEXT_FAINT
+            tr("0 CỬA SỔ NHẬN DIỆN"), theme.mono(10, tracking=0.1), theme.TEXT_FAINT
         )
         block.addWidget(self._hint)
         block.addWidget(self._found)
 
-        scan = controls.OutlineButton("Quét cửa sổ", size=12.5, padding="9px 0")
+        scan = controls.OutlineButton(tr("Quét cửa sổ"), size=12.5, padding="9px 0")
         scan.clicked.connect(self.scanRequested)
         scan.setContentsMargins(0, 12, 0, 0)
         block.addSpacing(12)
@@ -170,7 +171,7 @@ class TaskSidebar(QtWidgets.QWidget):
         self, window_count: int, running_count: int, per_task: Dict[str, tuple]
     ) -> None:
         """``per_task`` maps a task id to ``(assigned, running)``."""
-        self._found.setText("%d CỬA SỔ NHẬN DIỆN" % window_count)
+        self._found.setText(tr("%d CỬA SỔ NHẬN DIỆN") % window_count)
         self._rows[HOME].set_count("%d/%d" % (running_count, window_count))
         for spec in tasks.TASKS:
             row = self._rows.get(spec.id)

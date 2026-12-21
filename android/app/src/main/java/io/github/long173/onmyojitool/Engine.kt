@@ -13,7 +13,8 @@ import java.util.concurrent.Executors
 
 data class Option(
     val key: String, val kind: String, val label: String, val options: List<String>,
-    val default: Any?, val min: Int, val max: Int, val suffix: String, val special: String,
+    /** What each of [options] reads as on screen; the option itself is what is kept. */
+    val labels: List<String>, val default: Any?, val min: Int, val max: Int, val suffix: String, val special: String,
     val disabledBy: Pair<String, Any>?,
 )
 
@@ -52,7 +53,7 @@ object Engine {
             if (!isReady) {
                 if (!Python.isStarted()) Python.start(AndroidPlatform(app))
                 bridge = Python.getInstance().getModule("mobile_bridge")
-                bridge.callAttr("setup", (app.getExternalFilesDir(null) ?: app.filesDir).path)
+                bridge.callAttr("setup", (app.getExternalFilesDir(null) ?: app.filesDir).path, Lang.code)
                 val all = JSONObject(bridge.callAttr("describe").toString())
                 shared = all.getJSONArray("shared").objects().map(::option)
                 tasks = all.getJSONArray("tasks").objects().map { task ->
@@ -105,6 +106,7 @@ object Engine {
         val off = json.getJSONArray("disabled_when")
         return Option(json.getString("key"), json.getString("kind"), json.getString("label"),
             json.getJSONArray("options").let { a -> List(a.length()) { a.getString(it) } },
+            json.getJSONArray("labels").let { a -> List(a.length()) { a.getString(it) } },
             json.opt("default").takeUnless { it == JSONObject.NULL },
             json.getInt("min"), json.getInt("max"), json.getString("suffix"),
             json.getString("special"),

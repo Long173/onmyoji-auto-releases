@@ -42,7 +42,7 @@ class ToolService : AccessibilityService(), Panel.Host {
         dropAnchor()
         bubble.show()
         Engine.load(this) { error ->
-            if (error != null) bubble.say("Không khởi động được: $error")
+            if (error != null) bubble.say(Lang.t("Không khởi động được: ", "Could not start: ") + error)
         }
     }
 
@@ -113,7 +113,7 @@ class ToolService : AccessibilityService(), Panel.Host {
     }
 
     private fun onBubbleTap() {
-        if (!Engine.isReady) return bubble.say("Đang khởi động, đợi vài giây.")
+        if (!Engine.isReady) return bubble.say(Lang.t("Đang khởi động, đợi vài giây.", "Starting up, wait a few seconds."))
         screen.covered = true
         pauseIfNeeded()
         panel.open(status)
@@ -123,10 +123,10 @@ class ToolService : AccessibilityService(), Panel.Host {
     private fun onBubbleHold() {
         if (status.running) {
             stop()
-            return bubble.say("Đang dừng")
+            return bubble.say(Lang.t("Đang dừng", "Stopping"))
         }
         val last = Engine.tasks.firstOrNull { it.id == choices.lastTask } ?: return onBubbleTap()
-        bubble.say("Bắt đầu ${last.name}")
+        bubble.say(Lang.t("Bắt đầu ", "Starting ") + last.name)
         start(last)
     }
 
@@ -143,7 +143,7 @@ class ToolService : AccessibilityService(), Panel.Host {
     override fun start(task: Task) {
         if (starting) return
         panel.close()
-        if (!screen.gameInFront) return bubble.say("Mở game trước, rồi bấm Bắt đầu.")
+        if (!screen.gameInFront) return bubble.say(Lang.t("Mở game trước, rồi bấm Bắt đầu.", "Open the game first, then press Start."))
         starting = true
         main.postDelayed({
             Engine.start(task.id, choices.forTask(task.id), screen) { error ->
@@ -183,7 +183,7 @@ class ToolService : AccessibilityService(), Panel.Host {
                 "finished" -> Mood.DONE
                 else -> Mood.IDLE
             }, count)
-            bubble.say(now.message.ifEmpty { "Đã dừng" })
+            bubble.say(now.message.ifEmpty { Lang.t("Đã dừng", "Stopped") })
         }
         if (now.notice.isNotEmpty()) bubble.say(now.notice)
         panel.update(now)
@@ -197,7 +197,7 @@ class ToolService : AccessibilityService(), Panel.Host {
         val area = windows.maximumWindowMetrics.bounds
         val sheet = FrameLayout(this).apply {
             setBackgroundColor(Color.parseColor("#26c9a15c"))
-            addView(label("Chạm vào chỗ muốn tool nhấn", 15f, Look.TEXT).apply {
+            addView(label(Lang.t("Chạm vào chỗ muốn tool nhấn", "Touch where the tool should press"), 15f, Look.TEXT).apply {
                 background = rounded(Look.WINDOW, dp(4), Look.ACCENT, dp(1))
                 setPadding(dp(18), dp(12), dp(18), dp(12))
             }, FrameLayout.LayoutParams(

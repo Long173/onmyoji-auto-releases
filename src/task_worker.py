@@ -29,6 +29,7 @@ import stall
 from adb_control import open_control
 from game_control import GameControl
 from geometry import Geometry
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -222,16 +223,16 @@ class TaskWorker(threading.Thread):
         if verdict is None:
             return
         saved = stall.save_shot(self._control.last_frame(), self.name)
-        picture = " Ảnh màn hình lúc kẹt nằm trong logs/ket." if saved else ""
+        picture = tr(" Ảnh màn hình lúc kẹt nằm trong logs/ket.") if saved else ""
         if verdict == stall.STOP:
             raise stall.StalledError(
-                "Dừng vì kẹt: %d phút liền không có tiến triển.%s"
+                tr("Dừng vì kẹt: %d phút liền không có tiến triển.%s")
                 % (self.STALL_STOP_SECONDS // 60, picture))
         logger.warning("Nothing has moved on for %.0fs — telling the player",
                        self.STALL_WARN_SECONDS)
         self._announce(
-            "Có thể đang kẹt: %d phút rồi không có tiến triển. Bạn xem lại màn "
-            "hình game nhé, thêm %d phút nữa vẫn vậy thì tác vụ tự dừng.%s"
+            tr("Có thể đang kẹt: %d phút rồi không có tiến triển. Bạn xem lại màn "
+            "hình game nhé, thêm %d phút nữa vẫn vậy thì tác vụ tự dừng.%s")
             % (self.STALL_WARN_SECONDS // 60,
                (self.STALL_STOP_SECONDS - self.STALL_WARN_SECONDS) // 60,
                picture))

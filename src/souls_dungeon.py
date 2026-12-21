@@ -34,6 +34,7 @@ import wanted_invite
 from game_control import CaptureError, GameControl
 from paths import template
 from task_worker import Callback, TaskWorker
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -173,7 +174,7 @@ class SoulsDungeonWorker(TaskWorker):
             logger.info("Souls run finished after %d battles", self._completed)
             self._notify(
                 self._on_finished,
-                "Xong %d trận phụ bản ngự hồn." % self._completed,
+                tr("Xong %d trận phụ bản ngự hồn.") % self._completed,
             )
         else:
             logger.info("Souls worker stopped after %d battles", self._completed)

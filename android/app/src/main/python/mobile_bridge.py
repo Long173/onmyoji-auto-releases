@@ -14,6 +14,7 @@ import sys
 import threading
 from pathlib import Path
 from typing import Any, Dict, Optional
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -27,12 +28,16 @@ _task_id = ""
 _state: Dict[str, str] = {"outcome": "", "message": "", "notice": ""}
 
 
-def setup(files_dir: str) -> None:
+def setup(files_dir: str, language: str = "vi") -> None:
     """Point ``paths`` at the app's own folders. Before anything imports it.
 
     It already knows two roots, read-only and writable, for the packaged PC
-    build; saying "packaged" here picks that branch.
+    build; saying "packaged" here picks that branch. ``language`` is the
+    phone's, as the Kotlin side decided it, so both halves speak the same one.
     """
+    import i18n
+
+    i18n.set_language(language)
     sys.frozen = True
     sys._MEIPASS = str(Path(__file__).resolve().parent)
     sys.executable = os.path.join(files_dir, "app")
@@ -52,9 +57,9 @@ def describe() -> str:
         "shared": [_field(f) for f in tasks.APP_FIELDS if f.key in SHARED_KEYS],
         "tasks": [{
             "id": spec.id,
-            "name": spec.name,
-            "summary": spec.summary,
-            "progress": spec.progress_label,
+            "name": tr(spec.name),
+            "summary": tr(spec.summary),
+            "progress": tr(spec.progress_label),
             "fields": [_field(f) for f in spec.fields],
         } for spec in tasks.available()],
     }, ensure_ascii=False)
@@ -62,10 +67,13 @@ def describe() -> str:
 
 def _field(field) -> Dict[str, Any]:
     return {
-        "key": field.key, "kind": field.kind, "label": field.label,
-        "options": list(field.options), "default": field.default,
+        "key": field.key, "kind": field.kind, "label": tr(field.label),
+        # Options are kept as they are, shown as their labels.
+        "options": list(field.options),
+        "labels": [tr(option) for option in field.options],
+        "default": field.default,
         "min": field.minimum, "max": field.maximum,
-        "suffix": field.suffix.strip(), "special": field.special,
+        "suffix": tr(field.suffix).strip(), "special": tr(field.special),
         "disabled_when": list(field.disabled_when),
     }
 
@@ -97,10 +105,10 @@ def start(task_id: str, options: str, screen) -> str:
 
     with _lock:
         if _worker is not None and _worker.is_alive():
-            return "Đang có tác vụ chạy."
+            return tr("Đang có tác vụ chạy.")
         spec = tasks.get(task_id)
         if spec is None or not spec.is_available:
-            return "Không có tác vụ này."
+            return tr("Không có tác vụ này.")
         stored = json.loads(options)
         config = {**tasks.coerce_fields(tasks.APP_FIELDS, stored),
                   **spec.coerce(stored)}
@@ -108,7 +116,7 @@ def start(task_id: str, options: str, screen) -> str:
         try:
             control = MobileControl(screen)
             if not control.client_is_measurable:
-                return "Chưa chụp được màn hình. Thử bấm Bắt đầu lại."
+                return tr("Chưa chụp được màn hình. Thử bấm Bắt đầu lại.")
             worker = spec.build(1, control, config, _ended("finished"),
                                 _ended("error"))
         except Exception as exc:  # noqa: BLE001 - shown to the player

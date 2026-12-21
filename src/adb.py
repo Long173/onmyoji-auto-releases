@@ -264,12 +264,18 @@ def device_brand(packages: Iterable[str]) -> str:
     return ""
 
 
+# An emulator not in BRANDS. It starts the window's title, and the title is the
+# key a window's task is remembered by, so it stays Vietnamese in any language;
+# Session.shown_title translates it on screen.
+UNKNOWN_BRAND = "Giả lập"
+
+
 def brand_of(path: str) -> str:
     lowered = (path or "").lower()
     for needle, name in BRANDS:
         if needle in lowered:
             return name
-    return "Giả lập"
+    return UNKNOWN_BRAND
 
 
 class Adb:

@@ -1,0 +1,241 @@
+# The English pages' prose: site/content.toml in English.
+#
+# Same layout and same rules (tests/test_site.py holds both to the registry),
+# with two differences. `kanji` and `video_date` are not repeated: they are
+# the same in both languages and read from content.toml. And `slug` is the
+# English page's own address under en/tasks/.
+
+[tasks.realm_raid]
+slug = "realm-raid"
+shot = "The personal Realm Raid board in Onmyoji: the task picks a realm it can still fight and attacks."
+description = "Auto Onmyoji Realm Raid: picks a realm, attacks, collects the rewards, and stops or moves on to guild realms when out of tickets. Free, in the background."
+where = "Realm Raid screen"
+start = "Open the Realm Raid board in the game, assign the window to this task and press Start."
+steps = [
+    "Pick a realm on the board that can still be fought and press Attack.",
+    "Wait for the battle to end, tap through the end screen and collect the rewards.",
+    "When no realm on the board can be fought, press Refresh for a new board (personal board only).",
+    "Out of tickets, stop — or move to the Guild tab and carry on if you turned that on.",
+]
+limits = [
+    "On the guild board a grey Attack button means a cooldown: the task does not press it, it closes the card and waits.",
+    "This task shows no battle count — it cannot count precisely enough to be trusted.",
+]
+
+[tasks.realm_raid.options]
+auto_refresh = "A loss uses up that card and the board never changes by itself, so the task presses Refresh for a new board of opponents."
+stop_when_out_of_tickets = "Out of personal tickets, stop and report finished."
+then_guild = "Out of personal tickets, move to the Guild tab and stop when the guild attempts run out. Without a guild, stop as usual."
+stop_on_defeat = "A lost battle closes the defeat panel and stops, spending no more tickets."
+notify_on_defeat = "Each lost battle shows a Windows notification, and the task carries on."
+
+[tasks.beans]
+slug = "demon-parade"
+shot = "The Demon Parade screen in Onmyoji: open it and press Start; each round the task enters costs one ticket."
+description = "Auto Onmyoji Demon Parade: enters a round, picks the boss, throws beans all round and stops when out of tickets. Free, runs in the background on Windows."
+where = "Solo play"
+start = "Open the Demon Parade screen in the game, assign the window and press Start."
+steps = [
+    "Enter a round — each round costs a ticket.",
+    "Pick the boss with the biggest figure; SSR/SP are usually much bigger.",
+    "Throw beans for the whole round, pouring them on the boss when it walks on.",
+    "Close the results and enter a new round. Out of tickets, it stops and tells you.",
+]
+limits = [
+    "Solo only, never a co-op room.",
+    "Not tuned yet: it guesses the rare one by the size of its figure, so it may not always aim at the SSR/SP.",
+]
+
+[tasks.beans.options]
+beans = "Beans per throw."
+rounds = "Rounds to play before stopping."
+unlimited = "Ignore the round count and run until the tickets are gone."
+
+[tasks.event]
+slug = "event"
+shot = "The battle screen of an Onmyoji event: put the spot to press on the Challenge button."
+description = "Auto Onmyoji Event: presses the spot you chose over and over to start battles and clear the end screen, whatever the button says. Free, in the background."
+where = "Event screen"
+tags = ["Auto Click"]
+start = "Open the event screen in the game. On the task's page, set “Spot to press” on the event's battle button, then press Start."
+steps = [
+    "Press the chosen spot, a few seconds apart.",
+    "On the event screen the press starts a battle; on the end screen it closes the panel; during a battle it lands somewhere harmless.",
+    "With extra points, press each in turn, each with its own wait.",
+    "Then start over.",
+]
+limits = [
+    "The task does not read the screen, so it cannot tell when the tickets run out.",
+    "The count is presses, not battles.",
+]
+
+[tasks.event.options]
+click_point = "Where the battle button is. Its text changes from event to event, its place does not."
+interval = "The wait between two presses."
+extra_steps = "Add points if the event needs a press somewhere else too: a tab, a confirm button…"
+
+[tasks.exploration]
+slug = "exploration"
+shot = "The Onmyoji world map with the chapter list on the right: the Exploration task starts here."
+description = "Auto Onmyoji Exploration: finds monsters in a chapter, fights the boss first when it shows, then enters the chapter again. Free, in the background."
+where = "World map"
+start = "Choose Normal/Hard by hand once in the game (the task keeps it), choose the chapter on the task's page, then press Start."
+steps = [
+    "Find the chapter by its number in the list on the right of the map, scrolling if needed.",
+    "Tap a monster in sight — that starts the battle. None in sight: drag the map sideways, turning round at the edge.",
+    "When the boss shows, fight it first, since beating it finishes the chapter.",
+    "The game goes back to the chapter screen; the task taps the same chapter and starts a new round.",
+]
+limits = [
+    "It cannot tell when the sushi runs out: it keeps tapping a monster and writes a warning to the log.",
+    "The count is battles entered, not battles won.",
+]
+
+[tasks.exploration.options]
+chapter = "The chapter to farm."
+raid_relay = "Back on the chapter screen, the task reads the Realm Raid ticket box. At exactly 30/30 it raids until the tickets are gone, then goes back to farming — a full box wastes tickets."
+
+[tasks.souls]
+slug = "souls"
+shot = "A co-op Souls waiting room in Onmyoji: the leader's window presses Fight once the room is full."
+description = "Auto Onmyoji Souls: runs a co-op room across windows, presses Start and taps through the end screens, and stops after the battles you set. Free."
+where = "Co-op room"
+start = "Make a co-op room in the game and assign every window in it to this task. After the first battle, tick “Invite the teammate by default” and press OK — only once."
+steps = [
+    "The window with the Start button presses it once the room is full.",
+    "The other windows only tap through the end screens.",
+    "The game rebuilds the room and invites the teammates after every battle.",
+    "After the set number of battles it stops, and always tells you, even with notifications off.",
+]
+limits = [
+    "No need to say who leads — the tool knows by the Start button.",
+    "The tool does not handle invites; the game does, after the first tick.",
+]
+
+[tasks.souls.options]
+rounds = "Battles to fight before stopping."
+unlimited = "Ignore the battle count and run until you press Stop."
+full_party = "On, the leader only presses Start when both free seats are taken. Off, one teammate is enough."
+
+[tasks.duel]
+slug = "duel"
+shot = "The Duel lobby in Onmyoji: the task reads the score here, then presses Battle."
+description = "Auto Onmyoji Duel (PvP): finds a match, turns on auto battle, taps through the results and fights on to your score target. Free, runs in the background."
+where = "Duel lobby"
+start = "Open the Duel lobby, then press Start. The line-up is the one saved in the game."
+steps = [
+    "Press Battle and wait for a match.",
+    "On the shikigami screen press Ready, or turn on Auto Deploy on a turn-by-turn pick.",
+    "In battle, switch Manual to Auto.",
+    "Tap through the result, rank-up and achievement screens, and fight on — win or lose.",
+]
+limits = [
+    "From Celebrity up there are shikigami bans and picks the task cannot do for you — set the target no higher than Celebrity.",
+    "When Duel hours end, the Battle button turns into Prac. and the task stops.",
+]
+
+[tasks.duel.options]
+target = "Before each battle the task reads the score under the rank in the lobby, and stops at the target."
+
+[tasks.area_boss]
+slug = "area-boss"
+shot = "The Area Boss screen in Onmyoji with the Filter panel: the task fights the bosses in the Add list in turn."
+description = "Auto Onmyoji Area Boss: fights the bosses in the Add list in turn, retries a loss, and stops once the day's 3 are beaten. Free, runs in the background."
+where = "Area Boss screen or the Exploration map"
+start = "Add the bosses you want to the Add list in Filter, set the line-up and level. Open Area Boss or the Exploration map, then press Start."
+steps = [
+    "Open Filter, go to Add and pick the bosses from the top down.",
+    "Set the difficulty you chose, then press Challenge.",
+    "A loss: fight the same boss again until it wins.",
+    "A win: collect the reward and move on. A boss already beaten today is skipped.",
+    "Stop once 3 are beaten.",
+]
+limits = [
+    "It does not change the line-up or level; set them in the game.",
+    "On Normal some bosses demand a line-up condition, such as at least 3 SSR. Without it the game refuses the battle and the task stops there. Once Challenge is pressed that boss counts as one of today's 3 and cannot be swapped, so check each boss's condition before pressing Start.",
+    "An account below 10000 Fame can only fight 2 a day, so put only 2 in the Add list.",
+    "A loss is retried without limit, each try costing sushi. Out of sushi, it stops and buys nothing.",
+]
+
+[tasks.area_boss.options]
+difficulty = "Normal or Ultra, chosen per window, so each account can fight its own. The game's Difficulty button names the mode it switches to, so the task sets it right for you."
+
+[tasks.bondling]
+slug = "bondling"
+shot = "The Bondling Fairyland screen in Onmyoji: the task Searches until enough are stocked, then captures each bondling."
+description = "Auto Onmyoji Bondling: Searches until the chosen bondling has stocked up, then captures them one by one. Never presses Echo Pact, never buys. Free."
+where = "Bondling Fairyland screen"
+start = "In the game, open Setting On on the Pact-forming screen and turn on Auto pact-form and Use Disc continuously. Choose the disc type and Commune with Runes. Open Bondling Fairyland, then press Start."
+steps = [
+    "Go to the map of the chosen bondling (Heian-Kyo or Ominous Land).",
+    "Read how many are waiting, written under it.",
+    "Fewer than you set: press Search. A won battle now and then brings an extra random bondling of the map.",
+    "Enough: open it, press Challenge and Ready. A missed capture is retried by the game, or the tool presses Try Again.",
+    "After each capture, read the number again, capture until none is left, then Search again.",
+]
+limits = [
+    "Auto pact-form must be on in the game. Off, the game stops at the disc screen after each battle and the task waits.",
+    "It does not change the disc type or Commune with Runes; the game remembers your choice.",
+    "The tool never presses a slot marked +, since it opens Echo Pact (costs Star Stones). If it opens by mistake, the tool closes it with the X.",
+    "Each Search or Challenge costs 6 sushi. Out of sushi, it stops and buys nothing.",
+]
+
+[tasks.bondling.options]
+bondling = "The bondling to capture, with its map. Search only brings bondlings of the current map, so the tool moves to the right one."
+stock = "How many must stock up before capturing. Then it captures until none is left, and stocks up again."
+rounds = "Stop after this many captures."
+unlimited = "Ignore the capture count and run until you press Stop or the sushi runs out."
+
+[tasks.secret_zone]
+slug = "secret-zone"
+shot = "The Secret Zone screen in Onmyoji: the floor marked Not cleared is the one the task fights next; later floors are Locked."
+description = "Auto Onmyoji Secret Zone of the week: fights the 10 floors in turn for the rewards, retries a loss, stops once all 10 are cleared. Free, in the background."
+where = "This week's Secret Zone screen"
+start = "Choose the line-up in the game. Open this week's Secret Zone screen, then press Start."
+steps = [
+    "Find the floor marked Not cleared. If you picked a cleared floor, the tool picks an uncleared one.",
+    "Press challenge. With the line-up locked the battle starts at once, otherwise the tool presses Ready.",
+    "The battle runs by itself. A win: tap through the result and the game moves to the next floor.",
+    "A loss: fight that floor again until it wins.",
+    "Stop once all 10 floors are cleared.",
+]
+limits = [
+    "The tool goes for the weekly rewards, not speed rankings. Cleared floors are skipped, never fought again.",
+    "It does not change the line-up; choose it in the game.",
+    "Each challenge costs 3 sushi, lost ones too. Out of sushi, it stops and buys nothing.",
+]
+
+# ── FAQ on the home page ───────────────────────────────────────────────────
+# The same placeholders as content.toml's.
+
+[[faq]]
+q = "Why does VirusTotal show warnings?"
+a = """
+They are false alarms. The tool clicks, captures the game screen, downloads its own updates and is not code-signed yet, so a few antivirus programs are suspicious. The source code is public for anyone to check.
+
+To make sure the file you downloaded is the original, open PowerShell in its folder and run:
+
+${hash_command}
+
+The result must match the sha256 line in ${manifest}."""
+
+[[faq]]
+q = "Windows will not let me open the tool?"
+a = "The file is not code-signed yet. Click “More info”, then “Run anyway”."
+
+[[faq]]
+q = "Why is the auto not doing anything?"
+a = "Usually the mouse is over the game window; move it away and the tool presses again. To let it press even then, turn off “${hover_setting}” in Settings. Still stuck? It may be a bug, message me on ${contact}."
+
+[[faq]]
+q = "Why does the window scan not find my emulator?"
+a = "Turn ADB on in the emulator's settings and scan again. On BlueStacks: Settings → Advanced → Android Debug Bridge."
+
+[[faq]]
+id = "install-apk"
+q = "My phone or tablet will not install the APK?"
+a = "Google Play Protect blocks apps from outside the Play Store that ask for Accessibility, which the tool needs to tap for you. Two ways round it: connect a computer and install with adb install, or open Play Store → your picture → Play Protect → settings, turn scanning off, install, and turn it straight back on. Only use the file from the tool's GitHub."
+
+[[faq]]
+q = "Is using an auto risky?"
+a = "Yes. With any auto the account may be penalised by the game; no tool is perfectly safe. This one only looks at the screen and taps like a player; it never changes game files or reads the game's memory."

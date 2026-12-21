@@ -20,6 +20,7 @@ from PyQt5 import QtCore, QtWidgets
 
 import theme
 from ui.app_icon import build_icon
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,7 @@ class Notifier(QtCore.QObject):
             return
 
         self._tray = QtWidgets.QSystemTrayIcon(build_icon(), self)
-        self._tray.setToolTip("%s — %s" % (theme.APP_NAME, theme.APP_SUBTITLE))
+        self._tray.setToolTip("%s — %s" % (theme.APP_NAME, tr(theme.APP_SUBTITLE)))
         self._build_menu()
         self._tray.activated.connect(self._on_activated)
         self._tray.messageClicked.connect(self.messageClicked.emit)
@@ -93,12 +94,12 @@ class Notifier(QtCore.QObject):
         used.
         """
         menu = QtWidgets.QMenu()
-        opening = menu.addAction("Mở %s" % theme.APP_NAME)
+        opening = menu.addAction(tr("Mở %s") % theme.APP_NAME)
         opening.triggered.connect(self.showRequested.emit)
-        self._stop_action = menu.addAction("Dừng tất cả")
+        self._stop_action = menu.addAction(tr("Dừng tất cả"))
         self._stop_action.triggered.connect(self.stopRequested.emit)
         menu.addSeparator()
-        quitting = menu.addAction("Thoát")
+        quitting = menu.addAction(tr("Thoát"))
         quitting.triggered.connect(self.quitRequested.emit)
         menu.aboutToShow.connect(self._refresh_menu)
         self._menu = menu
@@ -135,11 +136,11 @@ class Notifier(QtCore.QObject):
         if self._stop_action is not None:
             self._stop_action.setEnabled(running > 0)
             self._stop_action.setText(
-                "Dừng tất cả (%d cửa sổ)" % running if running else "Dừng tất cả"
+                tr("Dừng tất cả (%d cửa sổ)") % running if running else tr("Dừng tất cả")
             )
         if self._tray is None:
             return
-        state = "đang chạy %d cửa sổ" % running if running else "đang nghỉ"
+        state = tr("đang chạy %d cửa sổ") % running if running else tr("đang nghỉ")
         self._tray.setToolTip("%s — %s" % (theme.APP_NAME, state))
 
     def _on_activated(self, reason) -> None:

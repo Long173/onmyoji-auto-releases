@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Onmyoji Tool</string>
-    <string name="service_description">Hiện bong bóng Onmyoji Tool trên game, nhìn màn hình game và bấm thay bạn khi một tác vụ đang chạy. Tool không có quyền dùng mạng nên không gửi gì ra ngoài.</string>
+    <!-- English here, Vietnamese in values-vi: Android picks by the phone's language,
+         the same rule Lang.kt applies to the rest of the app. -->
+    <string name="service_description">Shows the Onmyoji Tool bubble over the game, watches the game screen and taps for you while a task runs. The tool has no network permission, so nothing leaves the phone.</string>
 </resources>

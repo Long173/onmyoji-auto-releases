@@ -253,6 +253,30 @@ Muốn giữ auto chạy mà không vướng cửa sổ thì **thu nhỏ**, đ�
 
 Toàn bộ hành vi này được khoá bằng `tests/test_dashboard_lifecycle.py`.
 
+## Ngôn ngữ (tiếng Việt / tiếng Anh)
+
+Từ 3.44 app có tiếng Anh. Chữ trong mã nguồn vẫn viết tiếng Việt; chỗ nào hiện
+lên màn hình thì bọc trong `tr("...")` (`src/i18n.py`). Khi đang ở tiếng Anh,
+`tr` tra bảng `src/i18n_en.py` (khoá là đúng câu tiếng Việt, giữ nguyên các
+`%s`/`%d`); ở tiếng Việt thì trả lại nguyên văn.
+
+- **Giá trị lưu không dịch.** Lựa chọn như "Từ chối" vừa là giá trị lưu vừa là
+  chữ trên nút: nút hiện `tr(option)`, setting vẫn lưu "Từ chối".
+- **Chọn ngôn ngữ một lần lúc mở app** (`app._choose_language`), trước khi
+  dựng cửa sổ; đổi trong Cài đặt → Ngôn ngữ thì phải mở lại tool. Lần đầu mở
+  app theo ngôn ngữ Windows; người đã dùng từ trước (store đã có setting) giữ
+  tiếng Việt.
+- **Registry (`tasks.py`), `theme.py`, `contact.py`** được import trước khi chọn
+  ngôn ngữ, nên dịch ở chỗ hiển thị (`tr(spec.name)`, `tr(field.label)`...).
+- **APK** theo ngôn ngữ điện thoại: `Lang.kt` quyết định rồi truyền cho
+  `mobile_bridge.setup`; chữ trong Kotlin viết theo cặp `Lang.t("vi", "en")`.
+- **Trang web** dựng hai lần: tiếng Việt ở gốc, tiếng Anh ở `en/` (văn bản riêng
+  trong `site/content.en.toml` và `site/templates/en/`), mỗi trang có hreflang
+  trỏ sang bản kia.
+
+Thêm chữ mới mà quên bản tiếng Anh thì `tests/test_i18n.py` báo lỗi; chữ tiếng
+Việt hiện lên màn hình mà không qua `tr` cũng bị bắt.
+
 ---
 
 [← Về trang chính](../README.md)

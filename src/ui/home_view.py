@@ -12,6 +12,7 @@ from ui import controls
 from ui.primitives import text_width
 from ui.primitives import (Badge, Divider, ElidedLabel, StatusDot, body_text, hbox,
                            label, section_label, vbox)
+from i18n import tr
 
 # 1.5fr 1.4fr 1fr 0.8fr 190px, as integers because Qt stretch is integral.
 COLUMN_STRETCH = (15, 14, 10, 8)
@@ -79,7 +80,7 @@ class WindowRow(QtWidgets.QWidget):
         # it is not, so the other button was always disabled — and this row is
         # the narrower of the two places to spend a cell on nothing.
         self._toggle = controls.OutlineButton(
-            "Bắt đầu", controls.ACCENT, size=12.5, padding="8px 14px"
+            tr("Bắt đầu"), controls.ACCENT, size=12.5, padding="8px 14px"
         )
         self._toggle.clicked.connect(self._on_toggle)
         self._running = False
@@ -87,21 +88,21 @@ class WindowRow(QtWidgets.QWidget):
         # whether the window is running a task or sitting idle, and the times
         # somebody wants one most are the times something looks wrong.
         self._capture = controls.OutlineButton(
-            "Chụp", controls.NEUTRAL, size=12.5, padding="8px 12px"
+            tr("Chụp"), controls.NEUTRAL, size=12.5, padding="8px 12px"
         )
-        self._capture.setToolTip("Chụp ảnh cửa sổ game này")
+        self._capture.setToolTip(tr("Chụp ảnh cửa sổ game này"))
         self._capture.clicked.connect(lambda: self.captureRequested.emit(self.hwnd))
         self._record = controls.OutlineButton(
             "Quay", controls.NEUTRAL, size=12.5, padding="8px 12px"
         )
-        self._record.setToolTip("Quay video cửa sổ game này")
+        self._record.setToolTip(tr("Quay video cửa sổ game này"))
         self._record.clicked.connect(lambda: self.recordRequested.emit(self.hwnd))
         actions.addWidget(self._toggle)
         actions.addWidget(self._capture)
         self._reveal = controls.OutlineButton(
             "📁", controls.NEUTRAL, size=12.5, padding="8px 10px"
         )
-        self._reveal.setToolTip("Mở thư mục video đã quay")
+        self._reveal.setToolTip(tr("Mở thư mục video đã quay"))
         self._reveal.clicked.connect(lambda: self.revealRequested.emit(self.hwnd))
         actions.addWidget(self._record)
         actions.addWidget(self._reveal)
@@ -146,14 +147,14 @@ class WindowRow(QtWidgets.QWidget):
         """
         if not on:
             self._record.setText("Quay")
-            self._record.setToolTip("Quay video cửa sổ game này")
+            self._record.setToolTip(tr("Quay video cửa sổ game này"))
             return
         self._record.setText("■ %d:%02d · %.0f MB" % (
             int(seconds) // 60, int(seconds) % 60, megabytes))
-        self._record.setToolTip("Đang quay — bấm để dừng và lưu")
+        self._record.setToolTip(tr("Đang quay — bấm để dừng và lưu"))
 
     def update_from(self, session: GameSession) -> None:
-        self._title.setText(session.title)
+        self._title.setText(session.shown_title)
         self._hwnd.setText(session.window.descriptor)
 
         colour, _border, text = theme.STATUS.get(
@@ -166,19 +167,19 @@ class WindowRow(QtWidgets.QWidget):
         # alone read as a fault when a Duel run stopped at once because the
         # window it was started on was outside PvP hours.
         says_why = session.status in ("error", "done") and bool(session.message)
-        self._status.setText(session.message if says_why else text)
+        self._status.setText(session.message if says_why else tr(text))
         self._status.setToolTip(session.message if says_why else "")
         self._status.setStyleSheet("color: %s; background: transparent;" % colour)
         self._elapsed.setText(GameSession.format_elapsed(session.elapsed_seconds))
 
         self._running = running
         if running:
-            self._toggle.setText("Kết thúc")
+            self._toggle.setText(tr("Kết thúc"))
             self._toggle.set_tone(controls.DANGER)
-            self._toggle.setToolTip("Dừng tác vụ đang chạy trên cửa sổ này")
+            self._toggle.setToolTip(tr("Dừng tác vụ đang chạy trên cửa sổ này"))
             self._toggle.setEnabled(True)
         else:
-            self._toggle.setText("Bắt đầu")
+            self._toggle.setText(tr("Bắt đầu"))
             self._toggle.set_tone(controls.ACCENT)
             self._toggle.setToolTip("")
             # Still gated on the task behind it: a queue led by something with
@@ -210,7 +211,7 @@ class WindowRow(QtWidgets.QWidget):
                 colour, border = theme.TEXT_FAINT, theme.CONTROL
             chip = Badge(session.task_label, colour, border)
             if not spec.is_available:
-                chip.setToolTip("Chưa cài đặt — %s" % spec.todo)
+                chip.setToolTip(tr("Chưa cài đặt — %s") % tr(spec.todo))
             self._queue.addWidget(chip)
         self._queue.addStretch()
 
@@ -228,7 +229,7 @@ class HomeView(QtWidgets.QWidget):
     recordRequested = QtCore.pyqtSignal(int)
     revealRequested = QtCore.pyqtSignal(int)
 
-    CAPTIONS = ("Cửa sổ đang chạy", "Tổng lượt hôm nay", "Tác vụ khả dụng", "Tổng thời gian")
+    CAPTIONS = (tr("Cửa sổ đang chạy"), tr("Tổng lượt hôm nay"), tr("Tác vụ khả dụng"), tr("Tổng thời gian"))
 
     def __init__(self, parent: Optional[QtWidgets.QWidget] = None) -> None:
         super().__init__(parent)
@@ -240,7 +241,7 @@ class HomeView(QtWidgets.QWidget):
 
         holder = QtWidgets.QWidget()
         inner = vbox(0, margins=(30, 22, 30, 30))
-        inner.addWidget(section_label("Cửa sổ & tác vụ"))
+        inner.addWidget(section_label(tr("Cửa sổ & tác vụ")))
         inner.addSpacing(10)
         inner.addWidget(self._build_header())
 
@@ -250,7 +251,7 @@ class HomeView(QtWidgets.QWidget):
         inner.addWidget(self._table_host)
 
         self._empty = body_text(
-            "Chưa thấy cửa sổ game nào. Mở Onmyoji rồi bấm “Quét cửa sổ”.",
+            tr("Chưa thấy cửa sổ game nào. Mở Onmyoji rồi bấm “Quét cửa sổ”."),
             14, theme.TEXT_MUTED,
         )
         self._empty.setAlignment(QtCore.Qt.AlignCenter)
@@ -282,7 +283,7 @@ class HomeView(QtWidgets.QWidget):
     def _build_header(self) -> QtWidgets.QWidget:
         header = QtWidgets.QWidget()
         row = hbox(16, margins=(0, 0, 0, 9))
-        captions = ("Cửa sổ", "Tác vụ", "Trạng thái", "Thời gian")
+        captions = (tr("Cửa sổ"), tr("Tác vụ"), tr("Trạng thái"), tr("Thời gian"))
         for caption, stretch in zip(captions, COLUMN_STRETCH):
             row.addWidget(section_label(caption), stretch)
         spacer = QtWidgets.QWidget()

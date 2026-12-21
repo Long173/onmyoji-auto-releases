@@ -55,6 +55,7 @@ from game_control import CaptureError, GameControl
 from geometry import Point, Region, bottom, centre
 from paths import template
 from task_worker import Callback, TaskWorker
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -268,8 +269,8 @@ class BondlingWorker(TaskWorker):
             return False
         if self._sees(TPL_SUPPLIES, SUPPLIES_REGION):
             return self._finish(
-                "Hết sushi: game mở bảng mua. Tác vụ không mua gì, dừng sau "
-                "%d con đã bắt." % self._captured)
+                tr("Hết sushi: game mở bảng mua. Tác vụ không mua gì, dừng sau "
+                "%d con đã bắt.") % self._captured)
         if self._sees(TPL_ECHO, ECHO_REGION):
             return self._close_echo_pact()
         if self._on_result():
@@ -296,8 +297,8 @@ class BondlingWorker(TaskWorker):
         """Never its own button: that spends star stones."""
         presses = self._presses.get("echo", 0)
         if presses >= PRESS_LIMIT:
-            return self._finish("Màn Echo Pact không đóng được, dừng để không "
-                                "tiêu Star Stone. Đã bắt %d con." % self._captured)
+            return self._finish(tr("Màn Echo Pact không đóng được, dừng để không "
+                                "tiêu Star Stone. Đã bắt %d con.") % self._captured)
         logger.warning("Echo Pact open — closing it, nothing bought")
         if self._press("echo", self._geometry.point(ECHO_CLOSE)):
             self._presses["echo"] = presses + 1
@@ -425,7 +426,7 @@ class BondlingWorker(TaskWorker):
             return True
         presses = self._presses.get("switch", 0)
         if presses >= PRESS_LIMIT:
-            self._finish("Không sang được bản đồ %s. Đã bắt %d con."
+            self._finish(tr("Không sang được bản đồ %s. Đã bắt %d con.")
                          % (self._target.map, self._captured))
             return False
         logger.info("On %s — going to %s", here, self._target.map)
@@ -460,8 +461,8 @@ class BondlingWorker(TaskWorker):
     def _open_target(self) -> bool:
         presses = self._presses.get("open", 0)
         if presses >= OPEN_LIMIT:
-            return self._finish("Bấm vào %s %d lần mà không mở được màn "
-                                "Pact-forming. Đã bắt %d con."
+            return self._finish(tr("Bấm vào %s %d lần mà không mở được màn "
+                                "Pact-forming. Đã bắt %d con.")
                                 % (self._target.name, presses, self._captured))
         if self._press("open", self._geometry.point(centre(
                 SLOTS[self._target.slot]))):
@@ -486,7 +487,7 @@ class BondlingWorker(TaskWorker):
             self._captured >= self._captures_wanted
 
     def _finish_goal(self) -> bool:
-        return self._finish("Đã bắt đủ %d con %s."
+        return self._finish(tr("Đã bắt đủ %d con %s.")
                             % (self._captured, self._target.name))
 
     def _finish(self, message: str) -> bool:

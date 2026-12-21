@@ -38,6 +38,7 @@ import numpy as np
 import adb as adb_module
 from game_control import CaptureError, GameControl
 from geometry import Point
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -60,9 +61,9 @@ TAP_FAILURE_LIMIT = 3
 class EmulatorRefusesInput(RuntimeError):
     """The emulator answers screencaps but not taps: ADB is off or blocked."""
 
-    MESSAGE = ("Giả lập không nhận lệnh bấm qua ADB. Hãy bật ADB trong cài đặt "
+    MESSAGE = (tr("Giả lập không nhận lệnh bấm qua ADB. Hãy bật ADB trong cài đặt "
                "giả lập (BlueStacks: Cài đặt → Nâng cao → Android Debug "
-               "Bridge), rồi bấm Bắt đầu lại.")
+               "Bridge), rồi bấm Bắt đầu lại."))
 
     def __init__(self) -> None:
         super().__init__(self.MESSAGE)
@@ -94,7 +95,7 @@ class AdbControl(GameControl):
         self.serial = serial
         self._adb = adb if adb is not None else adb_module.shared()
         if self._adb is None:
-            raise ValueError("Không tìm thấy adb của giả lập")
+            raise ValueError(tr("Không tìm thấy adb của giả lập"))
         self._templates = {}
         self._dc_ready = False
         self._printwindow_failed = False

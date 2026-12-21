@@ -27,6 +27,7 @@ import logging
 from ctypes import wintypes
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -193,14 +194,14 @@ class GlobalHotkey:
         combination = parse(text)
         if combination is None:
             if str(text or "").strip():
-                self.error = "Tổ hợp phím không hợp lệ: %s" % text
+                self.error = tr("Tổ hợp phím không hợp lệ: %s") % text
                 logger.info("Ignoring unusable hotkey %r", text)
                 return False
             return True
 
         user32 = _user32()
         if user32 is None:
-            self.error = "Không đăng ký được phím tắt trên hệ điều hành này."
+            self.error = tr("Không đăng ký được phím tắt trên hệ điều hành này.")
             return False
         ctypes.set_last_error(0)
         ok = user32.RegisterHotKey(
@@ -208,10 +209,10 @@ class GlobalHotkey:
         if not ok:
             code = ctypes.get_last_error()
             if code == ERROR_HOTKEY_ALREADY_REGISTERED:
-                self.error = ("%s đang được ứng dụng khác dùng — chọn tổ hợp khác."
+                self.error = (tr("%s đang được ứng dụng khác dùng — chọn tổ hợp khác.")
                               % combination.text)
             else:
-                self.error = "Không đăng ký được %s (lỗi %s)." % (combination.text, code)
+                self.error = tr("Không đăng ký được %s (lỗi %s).") % (combination.text, code)
             logger.warning("RegisterHotKey(%s) failed: %s", combination.text, code)
             return False
         self._bound = combination

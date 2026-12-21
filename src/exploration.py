@@ -153,6 +153,7 @@ from paths import template
 from stall import StalledError
 from task_worker import Callback, TaskWorker
 from raid_tickets import TicketReader
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -641,8 +642,8 @@ class ExplorationWorker(TaskWorker):
             logger.warning("The raid got nowhere — farming only for the rest "
                            "of this run (%s)", exc)
             self._tickets = None
-            self._announce("Phá kết giới bị kẹt nên tạm bỏ qua. Tác vụ vẫn "
-                           "farm map tiếp, không đi phá nữa cho tới lần chạy sau.")
+            self._announce(tr("Phá kết giới bị kẹt nên tạm bỏ qua. Tác vụ vẫn "
+                           "farm map tiếp, không đi phá nữa cho tới lần chạy sau."))
             return False
         finally:
             guard.set()          # releases the watcher
@@ -894,8 +895,8 @@ class ExplorationWorker(TaskWorker):
         """Move the list one step towards the chapter, or give up on it."""
         if self._list_moves >= CHAPTER_SEARCH_MOVES:
             raise RuntimeError(
-                "Không tìm thấy Chương %d trong danh sách bên phải bản đồ — "
-                "chương này có thể chưa mở" % self._chapter)
+                tr("Không tìm thấy Chương %d trong danh sách bên phải bản đồ — "
+                "chương này có thể chưa mở") % self._chapter)
         self._list_moves += 1
         if not in_view:
             # Nothing readable: the Gameplay tab is showing its own list, or
@@ -937,12 +938,12 @@ class ExplorationWorker(TaskWorker):
             return
         if self._chapter > in_view[-1]:
             raise RuntimeError(
-                "Chương %d chưa mở trên tài khoản này — danh sách chỉ tới "
-                "Chương %d. Chọn chương đã mở rồi bấm Bắt đầu lại."
+                tr("Chương %d chưa mở trên tài khoản này — danh sách chỉ tới "
+                "Chương %d. Chọn chương đã mở rồi bấm Bắt đầu lại.")
                 % (self._chapter, in_view[-1]))
         raise RuntimeError(
-            "Không cuộn được danh sách chương tới Chương %d — danh sách đứng ở "
-            "Chương %d–%d." % (self._chapter, in_view[0], in_view[-1]))
+            tr("Không cuộn được danh sách chương tới Chương %d — danh sách đứng ở "
+            "Chương %d–%d.") % (self._chapter, in_view[0], in_view[-1]))
 
     def _wait_it_out(self) -> None:
         """Nothing recognised: a battle, or a screen loading. Both pass."""

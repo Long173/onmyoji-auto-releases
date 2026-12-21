@@ -84,6 +84,27 @@ def apply_window_policy(app) -> None:
     app.setQuitOnLastWindowClosed(False)
 
 
+def _choose_language() -> None:
+    """Set the language before any module with text on screen is imported.
+
+    Text is translated when it is made, so this has to come first. Without a
+    stored choice, a store that already holds settings belongs to somebody who
+    used the tool before English existed: they keep Vietnamese, whatever
+    language their Windows is in. Only a first launch follows Windows. The
+    choice is written back so the settings page shows what is in effect.
+    """
+    import app_settings
+    import i18n
+
+    store = app_settings.open_store()
+    stored = store.value("language")
+    if stored is None and store.allKeys():
+        stored = i18n.OPTIONS[i18n.VIETNAMESE]
+    chosen = i18n.choose(stored)
+    store.setValue("language", i18n.OPTIONS[chosen])
+    logger.info("Language: %s", chosen)
+
+
 def main(argv=None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
     logging_setup.configure(verbose=args.verbose)
@@ -105,6 +126,8 @@ def main(argv=None) -> int:
     app.setApplicationName(theme.APP_NAME)
     fonts.load()
     app.setStyleSheet(theme.app_stylesheet())
+
+    _choose_language()
 
     from ui.app_icon import build_icon
 

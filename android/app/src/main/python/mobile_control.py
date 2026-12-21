@@ -19,6 +19,7 @@ from adb_control import TAP_FAILURE_LIMIT, AdbControl
 from game_control import DEFAULT_MATCH_DELAY_SECONDS, MATCH_SPACING
 from geometry import (ASPECT_TOLERANCE, REFERENCE_CLIENT_SIZE, TALLEST_ASPECT,
                       WIDEST_ASPECT, Point, Region, is_tall, is_wide)
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -49,9 +50,9 @@ class WrongShape(RuntimeError):
 
     def __init__(self, width: int, height: int) -> None:
         super().__init__(
-            "Màn hình game đang là %dx%d. Tool mới chạy đúng trên màn "
+            tr("Màn hình game đang là %dx%d. Tool mới chạy đúng trên màn "
             "hình ngang tỉ lệ 16:9, 16:10 hoặc dài tới 20:9 (ví dụ 1600x900, "
-            "2560x1600, 2688x1216)."
+            "2560x1600, 2688x1216).")
             % (width, height))
 
 
@@ -253,5 +254,5 @@ class MobileControl(AdbControl):
                        TAP_FAILURE_LIMIT, exc)
         if self._tap_failures >= TAP_FAILURE_LIMIT:
             raise RuntimeError(
-                "Máy không cho tool bấm vào game. Tắt rồi bật lại quyền Trợ "
-                "năng của Onmyoji Tool.") from exc
+                tr("Máy không cho tool bấm vào game. Tắt rồi bật lại quyền Trợ "
+                "năng của Onmyoji Tool.")) from exc

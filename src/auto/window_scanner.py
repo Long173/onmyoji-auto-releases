@@ -18,6 +18,7 @@ import win32gui
 import win32process
 
 import dpi
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +93,7 @@ class GameWindow:
             self.client_width,
             self.client_height,
         )
-        return caption + " · thu nhỏ" if self.minimised else caption
+        return caption + tr(" · thu nhỏ") if self.minimised else caption
 
 
 # -- emulators ---------------------------------------------------------------

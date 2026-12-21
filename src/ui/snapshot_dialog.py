@@ -44,6 +44,7 @@ import paths
 import theme
 from ui import controls
 from ui.primitives import Divider, body_text, hbox, label, section_label, vbox
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -56,15 +57,15 @@ PEN_WIDTH = 3
 # legible on the game's mostly dark art. The others are for marking a second
 # thing in a different colour, which is the only reason to change.
 PEN_COLOURS = (
-    ("Đỏ", "#e5484d"),
-    ("Vàng", "#f5c451"),
-    ("Trắng", "#f5f5f5"),
-    ("Đen", "#101010"),
+    (tr("Đỏ"), "#e5484d"),
+    (tr("Vàng"), "#f5c451"),
+    (tr("Trắng"), "#f5f5f5"),
+    (tr("Đen"), "#101010"),
 )
 
-CROP = "Cắt"
-DRAW = "Vẽ"
-TEXT = "Chữ"
+CROP = tr("Cắt")
+DRAW = tr("Vẽ")
+TEXT = tr("Chữ")
 TOOLS = (CROP, DRAW, TEXT)
 
 # Typed labels are drawn in a plain bold sans, not the app's own serif: the
@@ -503,7 +504,7 @@ class SnapshotDialog(QtWidgets.QDialog):
     def __init__(self, pixmap: QtGui.QPixmap, title: str = "",
                  parent: Optional[QtWidgets.QWidget] = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Ảnh vừa chụp")
+        self.setWindowTitle(tr("Ảnh vừa chụp"))
         self.setModal(False)
         self.setStyleSheet("QDialog { background: %s; }" % theme.WINDOW)
 
@@ -512,11 +513,11 @@ class SnapshotDialog(QtWidgets.QDialog):
         self._saved_to: Optional[Path] = None
 
         column = vbox(0, margins=(22, 20, 22, 18))
-        column.addWidget(section_label("Ảnh vừa chụp"))
+        column.addWidget(section_label(tr("Ảnh vừa chụp")))
         column.addWidget(body_text(
-            "Đã copy vào clipboard, dán được ngay. Kéo khung để giữ lại phần "
+            tr("Đã copy vào clipboard, dán được ngay. Kéo khung để giữ lại phần "
             "cần, đổi sang Vẽ để khoanh hoặc Chữ rồi bấm vào ảnh để ghi chú, "
-            "sau đó copy lại hoặc lưu ra file. Đóng thì không lưu gì.",
+            "sau đó copy lại hoặc lưu ra file. Đóng thì không lưu gì."),
             12.5, theme.TEXT_LABEL,
         ))
         column.addSpacing(12)
@@ -543,11 +544,11 @@ class SnapshotDialog(QtWidgets.QDialog):
 
     def _build_tools(self) -> QtWidgets.QHBoxLayout:
         row = hbox(10)
-        row.addWidget(label("CÔNG CỤ", theme.mono(10, tracking=0.08),
+        row.addWidget(label(tr("CÔNG CỤ"), theme.mono(10, tracking=0.08),
                             theme.TEXT_FAINT))
         row.addWidget(chip_row(list(TOOLS), self._on_tool))
         row.addSpacing(12)
-        row.addWidget(label("BÚT", theme.mono(10, tracking=0.08), theme.TEXT_FAINT))
+        row.addWidget(label(tr("BÚT"), theme.mono(10, tracking=0.08), theme.TEXT_FAINT))
         row.addWidget(chip_row([name for name, _ in PEN_COLOURS], self._on_pen))
         row.addStretch()
         self._size_label = label("", theme.tabular(11), theme.TEXT_FAINT)
@@ -556,22 +557,22 @@ class SnapshotDialog(QtWidgets.QDialog):
 
     def _build_buttons(self) -> QtWidgets.QHBoxLayout:
         row = hbox(10)
-        full = controls.OutlineButton("Cắt lại", controls.NEUTRAL)
-        full.setToolTip("Bỏ cắt, lấy lại cả ảnh")
+        full = controls.OutlineButton(tr("Cắt lại"), controls.NEUTRAL)
+        full.setToolTip(tr("Bỏ cắt, lấy lại cả ảnh"))
         full.clicked.connect(self._canvas.reset_crop)
-        undo = controls.OutlineButton("Hoàn tác", controls.NEUTRAL)
+        undo = controls.OutlineButton(tr("Hoàn tác"), controls.NEUTRAL)
         undo.clicked.connect(self._on_undo)
-        clear = controls.OutlineButton("Xoá vẽ", controls.NEUTRAL)
+        clear = controls.OutlineButton(tr("Xoá vẽ"), controls.NEUTRAL)
         clear.clicked.connect(self._on_clear)
         row.addWidget(full)
         row.addWidget(undo)
         row.addWidget(clear)
         row.addStretch()
-        copy = controls.OutlineButton("Sao chép", controls.ACCENT)
+        copy = controls.OutlineButton(tr("Sao chép"), controls.ACCENT)
         copy.clicked.connect(self._on_copy)
-        save = controls.OutlineButton("Lưu…", controls.ACCENT)
+        save = controls.OutlineButton(tr("Lưu…"), controls.ACCENT)
         save.clicked.connect(self._on_save)
-        close = controls.OutlineButton("Đóng", controls.NEUTRAL)
+        close = controls.OutlineButton(tr("Đóng"), controls.NEUTRAL)
         close.clicked.connect(self.close)
         row.addWidget(copy)
         row.addWidget(save)
@@ -601,7 +602,7 @@ class SnapshotDialog(QtWidgets.QDialog):
         crop = self._canvas.crop()
         text = "%d × %d" % (crop.width(), crop.height())
         if self._canvas.is_cropped():
-            text += "  (cắt từ %d × %d)" % (
+            text += tr("  (cắt từ %d × %d)") % (
                 self._original.width(), self._original.height()
             )
         self._size_label.setText(text)
@@ -642,7 +643,7 @@ class SnapshotDialog(QtWidgets.QDialog):
     def _on_save(self) -> None:
         suggested = str(snapshot_dir() / default_name())
         chosen, _filter = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Lưu ảnh", suggested, "PNG (*.png);;JPEG (*.jpg)"
+            self, tr("Lưu ảnh"), suggested, "PNG (*.png);;JPEG (*.jpg)"
         )
         if not chosen:
             return
@@ -653,7 +654,7 @@ class SnapshotDialog(QtWidgets.QDialog):
             return
         logger.warning("Could not save the snapshot to %s", target)
         QtWidgets.QMessageBox.warning(
-            self, "Không lưu được", "Không ghi được file:\n%s" % target
+            self, tr("Không lưu được"), tr("Không ghi được file:\n%s") % target
         )
 
 

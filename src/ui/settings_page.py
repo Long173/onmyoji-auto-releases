@@ -36,6 +36,7 @@ from ui import controls
 from ui.fields import FieldForm
 from ui.primitives import (Divider, body_text, hbox, label, section_label,
                            text_width, vbox)
+from i18n import tr
 
 
 def link_label(url: str, text: str, size: float) -> QtWidgets.QLabel:
@@ -79,7 +80,7 @@ class SettingsPage(QtWidgets.QWidget):
 
         holder = QtWidgets.QWidget()
         column = vbox(0, margins=(30, 24, 30, 30))
-        column.addWidget(section_label("Áp dụng cho mọi tác vụ"))
+        column.addWidget(section_label(tr("Áp dụng cho mọi tác vụ")))
         column.addSpacing(16)
 
         self._form = FieldForm(
@@ -145,12 +146,12 @@ class SettingsPage(QtWidgets.QWidget):
 
         holder = QtWidgets.QWidget()
         block = vbox(6)
-        block.addWidget(section_label("Thư mục"))
+        block.addWidget(section_label(tr("Thư mục")))
         block.addWidget(body_text(
-            "Nơi app lưu ảnh chụp và video. Bấm để mở.", 12.5, theme.TEXT_LABEL))
+            tr("Nơi app lưu ảnh chụp và video. Bấm để mở."), 12.5, theme.TEXT_LABEL))
         block.addSpacing(4)
         for name, folder in (("Video", recorder.recording_dir()),
-                             ("Ảnh chụp", snapshot_dialog.snapshot_dir())):
+                             (tr("Ảnh chụp"), snapshot_dialog.snapshot_dir())):
             row = hbox(10)
             tag = label(name, theme.mono(11, tracking=0.06), theme.TEXT_FAINT)
             text_width(tag, 84)
@@ -185,10 +186,10 @@ class SettingsPage(QtWidgets.QWidget):
 
         holder = QtWidgets.QWidget()
         block = vbox(6)
-        block.addWidget(section_label("Duyệt góp ý wiki"))
+        block.addWidget(section_label(tr("Duyệt góp ý wiki")))
         block.addWidget(body_text(
-            "Chỉ dành cho người quản lý dữ liệu. Dán service_role key để mở "
-            "mục duyệt trong trang Bách khoa. Khoá chỉ nằm trên máy này.",
+            tr("Chỉ dành cho người quản lý dữ liệu. Dán service_role key để mở "
+            "mục duyệt trong trang Bách khoa. Khoá chỉ nằm trên máy này."),
             12.5, theme.TEXT_LABEL))
         block.addSpacing(4)
 
@@ -197,7 +198,7 @@ class SettingsPage(QtWidgets.QWidget):
         field.setFont(theme.body(12.5))
         field.setMinimumHeight(32)
         field.setEchoMode(QtWidgets.QLineEdit.Password)
-        field.setPlaceholderText("service_role key (để trống nếu bạn là người dùng)")
+        field.setPlaceholderText(tr("service_role key (để trống nếu bạn là người dùng)"))
         field.setStyleSheet(
             "QLineEdit { background: %s; border: 1px solid %s; border-radius: %dpx;"
             " padding: 0 9px; color: %s; }"
@@ -209,7 +210,7 @@ class SettingsPage(QtWidgets.QWidget):
         # is pasted, so it is where somebody who has just pasted one looks for
         # what it unlocked — and until it is pasted the wiki page shows nothing
         # at all, by design.
-        open_review = controls.OutlineButton("Mở mục duyệt", controls.ACCENT)
+        open_review = controls.OutlineButton(tr("Mở mục duyệt"), controls.ACCENT)
         open_review.clicked.connect(self._open_review)
         row.addWidget(open_review)
         block.addLayout(row)
@@ -222,15 +223,15 @@ class SettingsPage(QtWidgets.QWidget):
             typed = field.text().strip()
             open_review.setEnabled(submissions.looks_like_service_key(typed))
             if not typed:
-                note.setText("Chưa có khoá — mục duyệt sẽ bị ẩn.")
+                note.setText(tr("Chưa có khoá — mục duyệt sẽ bị ẩn."))
                 note.setStyleSheet("color: %s;" % theme.TEXT_MUTED)
             elif submissions.looks_like_service_key(typed):
-                note.setText("Đã nhận khoá service_role. Mở lại trang Bách khoa để thấy mục duyệt.")
+                note.setText(tr("Đã nhận khoá service_role. Mở lại trang Bách khoa để thấy mục duyệt."))
                 note.setStyleSheet("color: %s;" % theme.SUCCESS)
             else:
                 # Told apart locally because the alternative is a permission
                 # error from the server that reads like a bug in the app.
-                note.setText("Khoá này không phải service_role (có thể bạn dán anon key).")
+                note.setText(tr("Khoá này không phải service_role (có thể bạn dán anon key)."))
                 note.setStyleSheet("color: %s;" % theme.ERROR)
 
         def store() -> None:
@@ -254,19 +255,19 @@ class SettingsPage(QtWidgets.QWidget):
     def _build_about(self) -> QtWidgets.QWidget:
         holder = QtWidgets.QWidget()
         block = vbox(6)
-        block.addWidget(section_label("Phiên bản"))
+        block.addWidget(section_label(tr("Phiên bản")))
         block.addWidget(
             label("%s %s" % (theme.APP_NAME, theme.APP_VERSION),
                   theme.tabular(13), theme.TEXT_SECONDARY)
         )
         where = (
-            "Tự kiểm tra bản mới lúc khởi động."
+            tr("Tự kiểm tra bản mới lúc khởi động.")
             if updater.can_update()
-            else "Chạy từ mã nguồn — không kiểm tra cập nhật."
+            else tr("Chạy từ mã nguồn — không kiểm tra cập nhật.")
         )
         block.addWidget(body_text(where, 12.5, theme.TEXT_LABEL))
         block.addWidget(
-            label("Dữ liệu: %s" % paths.DATA_ROOT, theme.mono(9.5, tracking=0.04),
+            label(tr("Dữ liệu: %s") % paths.DATA_ROOT, theme.mono(9.5, tracking=0.04),
                   theme.TEXT_FAINT)
         )
         holder.setLayout(block)
@@ -289,15 +290,15 @@ class SettingsPage(QtWidgets.QWidget):
 
         holder = QtWidgets.QWidget()
         block = vbox(6)
-        block.addWidget(section_label("Trang phát hành"))
+        block.addWidget(section_label(tr("Trang phát hành")))
         block.addWidget(body_text(
-            "%s Bản mới, ghi chú thay đổi và các bản cũ đều ở đây:"
-            % contact.FREE_NOTICE,
+            tr("%s Bản mới, ghi chú thay đổi và các bản cũ đều ở đây:")
+            % tr(contact.FREE_NOTICE),
             12.5, theme.TEXT_LABEL,
         ))
         block.addWidget(link_label(updater.REPO_URL, updater.REPO_URL, 12.5))
         block.addSpacing(2)
-        block.addWidget(label("Giấy phép: %s" % contact.LICENCE_NAME,
+        block.addWidget(label(tr("Giấy phép: %s") % contact.LICENCE_NAME,
                               theme.mono(9.5, tracking=0.04), theme.TEXT_FAINT))
         holder.setLayout(block)
         return holder
@@ -310,18 +311,18 @@ class SettingsPage(QtWidgets.QWidget):
 
         holder = QtWidgets.QWidget()
         block = vbox(6)
-        block.addWidget(section_label("Liên hệ"))
-        block.addWidget(body_text(contact.INTRO, 12.5, theme.TEXT_LABEL))
+        block.addWidget(section_label(tr("Liên hệ")))
+        block.addWidget(body_text(tr(contact.INTRO), 12.5, theme.TEXT_LABEL))
         block.addSpacing(4)
 
         # The labels share a column so the values line up under each other.
         width = max(
-            QtWidgets.QLabel(name).fontMetrics().width(name) for name, _ in rows
+            QtWidgets.QLabel(tr(name)).fontMetrics().width(tr(name)) for name, _ in rows
         ) + 24
 
         for name, value in rows:
             row = hbox(10)
-            name_label = label(name, theme.mono(11, tracking=0.06), theme.TEXT_FAINT)
+            name_label = label(tr(name), theme.mono(11, tracking=0.06), theme.TEXT_FAINT)
             text_width(name_label, width)
             row.addWidget(name_label)
             if contact.is_link(value):

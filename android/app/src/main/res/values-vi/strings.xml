@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Onmyoji Tool</string>
+    <string name="service_description">Hiện bong bóng Onmyoji Tool trên game, nhìn màn hình game và bấm thay bạn khi một tác vụ đang chạy. Tool không có quyền dùng mạng nên không gửi gì ra ngoài.</string>
+</resources>

@@ -37,6 +37,7 @@ from ui.task_sidebar import (HOME, SETTINGS, TaskSidebar, wiki_key,
 from ui.task_view import TaskView
 from ui.update_banner import UpdateBanner
 from ui.wiki_page import SECTIONS as WIKI_SECTIONS
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -77,8 +78,8 @@ ANNOUNCE_GROUP_SECONDS = 60.0
 PREVIEW_EVERY_N_TICKS = 2
 
 HOME_SUMMARY = (
-    "Mỗi cửa sổ game là một luồng chạy độc lập, chạy đúng một tác vụ do bạn "
-    "chọn."
+    tr("Mỗi cửa sổ game là một luồng chạy độc lập, chạy đúng một tác vụ do bạn "
+    "chọn.")
 )
 
 
@@ -147,7 +148,7 @@ class AutoWindow(FramelessWindow):
         # Before anything is built: every font is sized when it is made.
         theme.set_text_scale(
             tasks.text_scale(app_settings.open_store().value("text_size")))
-        super().__init__("%s — %s" % (theme.APP_NAME, theme.APP_SUBTITLE), parent)
+        super().__init__("%s — %s" % (theme.APP_NAME, tr(theme.APP_SUBTITLE)), parent)
         self._settings = app_settings.open_store()
         self._migrate_legacy_settings()
         self._manager = SessionManager(self._load_configs(), self._load_app_config())
@@ -470,7 +471,7 @@ class AutoWindow(FramelessWindow):
     def _sync_header(self) -> None:
         if self._page == HOME:
             self._header.set_page(
-                "Tổng quan", "Bảng điều khiển", HOME_SUMMARY, "Bắt đầu tất cả",
+                tr("Tổng quan"), tr("Bảng điều khiển"), HOME_SUMMARY, tr("Bắt đầu tất cả"),
                 True, self._everything_is_running(),
             )
             return
@@ -479,11 +480,11 @@ class AutoWindow(FramelessWindow):
         if section is not None:
             name = dict(WIKI_SECTIONS).get(section, "")
             self._header.set_plain_page(
-                "Bách khoa · Âm Dương Sư", name,
-                "Tra cứu offline. %s" % (
-                    "Nguồn: %s." % self._wiki_source.lower()
+                tr("Bách khoa · Âm Dương Sư"), name,
+                tr("Tra cứu offline. %s") % (
+                    tr("Nguồn: %s.") % self._wiki_source.lower()
                     if self._wiki_source else
-                    "Bấm Đồng bộ để lấy nội dung mới từ Supabase."
+                    tr("Bấm Đồng bộ để lấy nội dung mới từ Supabase.")
                 ),
             )
             return
@@ -492,8 +493,8 @@ class AutoWindow(FramelessWindow):
         if spec is None:
             return
         self._header.set_page(
-            spec.kicker, spec.name, spec.summary,
-            "Bắt đầu tác vụ này", spec.is_available,
+            tr(spec.kicker), tr(spec.name), tr(spec.summary),
+            tr("Bắt đầu tác vụ này"), spec.is_available,
             self._everything_is_running(self._page), spec.video,
         )
 
@@ -549,9 +550,9 @@ class AutoWindow(FramelessWindow):
             spec = tasks.get(task_id)
             QtWidgets.QMessageBox.information(
                 self,
-                "%s — %s" % (theme.APP_NAME, spec.name if spec else "tác vụ"),
-                "Đã lưu. Tác vụ đang chạy vẫn dùng thiết lập cũ — dừng rồi "
-                "bật lại để áp dụng.",
+                "%s — %s" % (theme.APP_NAME, tr(spec.name) if spec else tr("tác vụ")),
+                tr("Đã lưu. Tác vụ đang chạy vẫn dùng thiết lập cũ — dừng rồi "
+                "bật lại để áp dụng."),
             )
 
     def _on_window_option_changed(self, hwnd: int, key: str, value: object) -> None:
@@ -614,7 +615,7 @@ class AutoWindow(FramelessWindow):
             )
         except Exception as exc:  # noqa: BLE001 - shown to the user
             logger.exception("Could not start window 0x%08x", hwnd)
-            QtWidgets.QMessageBox.warning(self, "Không khởi động được", str(exc))
+            QtWidgets.QMessageBox.warning(self, tr("Không khởi động được"), str(exc))
         self._refresh()
 
     def _on_stop(self, hwnd: int) -> None:
@@ -629,7 +630,7 @@ class AutoWindow(FramelessWindow):
         )
         if errors:
             QtWidgets.QMessageBox.warning(
-                self, "Có cửa sổ không khởi động được", "\n".join(errors)
+                self, tr("Có cửa sổ không khởi động được"), "\n".join(errors)
             )
         self._refresh()
 
@@ -655,7 +656,7 @@ class AutoWindow(FramelessWindow):
             logger.warning("Nothing to capture for window 0x%08x", hwnd)
             self._notifier.notify(
                 theme.APP_NAME,
-                "Chưa chụp được cửa sổ này — cửa sổ game có thể đang thu nhỏ.",
+                tr("Chưa chụp được cửa sổ này — cửa sổ game có thể đang thu nhỏ."),
                 notifications.WARNING,
             )
             return
@@ -818,7 +819,7 @@ class AutoWindow(FramelessWindow):
         wanted = str(self._manager.app_config.get("snapshot_hotkey") or "")
         if self._hotkey.bind(wanted) or not announce:
             return
-        QtWidgets.QMessageBox.warning(self, "Phím tắt", self._hotkey.error)
+        QtWidgets.QMessageBox.warning(self, tr("Phím tắt"), self._hotkey.error)
 
     def _on_hotkey(self) -> None:
         """The key was pressed, somewhere on the machine."""
@@ -872,8 +873,8 @@ class AutoWindow(FramelessWindow):
                         hwnd)
             self._notifier.notify(
                 theme.APP_NAME,
-                "Game đang thu nhỏ nên tác vụ trên %s đang chờ — mở cửa sổ game "
-                "lên là nó chạy tiếp." % title,
+                tr("Game đang thu nhỏ nên tác vụ trên %s đang chờ — mở cửa sổ game "
+                "lên là nó chạy tiếp.") % title,
                 notifications.WARNING,
             )
 
@@ -903,7 +904,7 @@ class AutoWindow(FramelessWindow):
             if session.was_running:
                 self._notifier.notify(
                     theme.APP_NAME,
-                    "Cửa sổ game đã đóng — đã dừng tác vụ đang chạy trên %s."
+                    tr("Cửa sổ game đã đóng — đã dừng tác vụ đang chạy trên %s.")
                     % session.title,
                     notifications.WARNING,
                 )
@@ -917,9 +918,9 @@ class AutoWindow(FramelessWindow):
         """
         count = len(self._manager.sessions)
         if count == 0:
-            return "Chưa thấy cửa sổ game nào để chụp — mở game rồi thử lại."
-        return ("Đang mở %d cửa sổ game — bấm vào cửa sổ muốn chụp rồi bấm lại "
-                "phím tắt." % count)
+            return tr("Chưa thấy cửa sổ game nào để chụp — mở game rồi thử lại.")
+        return (tr("Đang mở %d cửa sổ game — bấm vào cửa sổ muốn chụp rồi bấm lại "
+                "phím tắt.") % count)
 
     def _window_to_photograph(self) -> Optional[int]:
         """Which game window the hotkey means.
@@ -977,8 +978,8 @@ class AutoWindow(FramelessWindow):
             return
         if session.is_running:
             running = session.task
-            consequence = "Gỡ khỏi %s sẽ dừng auto đang chạy trên cửa sổ này." % (
-                running.name if running else "tác vụ này")
+            consequence = tr("Gỡ khỏi %s sẽ dừng auto đang chạy trên cửa sổ này.") % (
+                tr(running.name) if running else tr("tác vụ này"))
             if not self._confirm_stop(session, consequence):
                 return
             logger.info("Stopping 0x%08x to take it off its task", hwnd)
@@ -990,20 +991,20 @@ class AutoWindow(FramelessWindow):
     def _confirm_switch(self, session, spec: tasks.TaskSpec) -> bool:
         """Ask before stopping a run to move its window. True means go ahead."""
         return self._confirm_stop(
-            session, "Chuyển sang %s sẽ dừng auto đang chạy trên cửa sổ này." % spec.name
+            session, tr("Chuyển sang %s sẽ dừng auto đang chạy trên cửa sổ này.") % tr(spec.name)
         )
 
     def _confirm_stop(self, session, consequence: str) -> bool:
         """Ask before stopping a window's run to change its task."""
         running = session.task
         box = QtWidgets.QMessageBox(self)
-        box.setWindowTitle("Dừng auto đang chạy")
+        box.setWindowTitle(tr("Dừng auto đang chạy"))
         box.setIcon(QtWidgets.QMessageBox.Warning)
-        box.setText("“%s” đang chạy %s." % (
-            session.title, running.name if running else "một tác vụ khác"))
+        box.setText(tr("“%s” đang chạy %s.") % (
+            session.title, tr(running.name) if running else tr("một tác vụ khác")))
         box.setInformativeText(consequence)
-        go = box.addButton("Dừng và tiếp tục", QtWidgets.QMessageBox.AcceptRole)
-        keep = box.addButton("Để nguyên", QtWidgets.QMessageBox.RejectRole)
+        go = box.addButton(tr("Dừng và tiếp tục"), QtWidgets.QMessageBox.AcceptRole)
+        keep = box.addButton(tr("Để nguyên"), QtWidgets.QMessageBox.RejectRole)
         # The harmless answer is the default: a stray Enter must not end a run.
         box.setDefaultButton(keep)
         box.exec_()
@@ -1114,9 +1115,9 @@ class AutoWindow(FramelessWindow):
             return
         logger.warning("Start with Windows could not be changed")
         self._notifier.notify(
-            "%s — cài đặt" % theme.APP_NAME,
-            "Không đổi được mục khởi động cùng Windows. Máy có thể đang bị "
-            "chính sách hệ thống chặn ghi vào Startup.",
+            tr("%s — cài đặt") % theme.APP_NAME,
+            tr("Không đổi được mục khởi động cùng Windows. Máy có thể đang bị "
+            "chính sách hệ thống chặn ghi vào Startup."),
             notifications.WARNING,
         )
 
@@ -1151,7 +1152,7 @@ class AutoWindow(FramelessWindow):
         if spec is not None and spec.announces_finish:
             self._announce_when_all_done(spec.id, message)
         elif self._notifies():
-            self._notifier.notify("%s — hoàn thành" % theme.APP_NAME, message)
+            self._notifier.notify(tr("%s — hoàn thành") % theme.APP_NAME, message)
         self._rebuild()
 
     def _announce_when_all_done(self, task_id: str, message: str) -> None:
@@ -1189,8 +1190,8 @@ class AutoWindow(FramelessWindow):
         self._announced_at[task_id] = now
         body = message
         if finished > 1:
-            body = "%s (%d cửa sổ)." % (message.rstrip("."), finished)
-        self._notifier.notify("%s — hoàn thành" % theme.APP_NAME, body)
+            body = tr("%s (%d cửa sổ).") % (message.rstrip("."), finished)
+        self._notifier.notify(tr("%s — hoàn thành") % theme.APP_NAME, body)
 
     def _on_session_failed(self, message: str, hwnd: int) -> None:
         session = self._manager.get(hwnd)
@@ -1199,8 +1200,8 @@ class AutoWindow(FramelessWindow):
         # A toast rather than a dialog: the row already shows the error state,
         # and a modal would sit in front of the windows still running.
         self._notifier.notify(
-            "%s — lỗi" % theme.APP_NAME,
-            "Một cửa sổ đã dừng: %s" % message,
+            tr("%s — lỗi") % theme.APP_NAME,
+            tr("Một cửa sổ đã dừng: %s") % message,
             notifications.CRITICAL,
         )
         self._refresh()
@@ -1215,8 +1216,8 @@ class AutoWindow(FramelessWindow):
         except updater.UpdateError as exc:
             logger.warning("Could not apply the update: %s", exc)
             self._notifier.notify(
-                "%s — cập nhật" % theme.APP_NAME,
-                "Không cài được bản mới: %s" % exc,
+                tr("%s — cập nhật") % theme.APP_NAME,
+                tr("Không cài được bản mới: %s") % exc,
                 notifications.CRITICAL,
             )
             return
@@ -1269,14 +1270,19 @@ class AutoWindow(FramelessWindow):
             game_control.set_pause_while_hovering(tasks.as_bool(value))
         if key == "text_size":
             self._apply_text_scale(tasks.text_scale(value))
+        if key == "language":
+            self._notifier.notify(
+                "%s — %s" % (theme.APP_NAME, tr("cài đặt")),
+                tr("Đóng tool rồi mở lại để đổi ngôn ngữ."),
+            )
         logger.info("App setting %s = %r", key, value)
         # A worker already running keeps the value it started with; the setting
         # is read when a worker is built. Say so rather than let it look applied.
         if self._manager.running_count and key == "wanted_invite":
             self._notifier.notify(
-                "%s — cài đặt" % theme.APP_NAME,
-                "Đã lưu. Cửa sổ đang chạy vẫn dùng thiết lập cũ tới khi khởi "
-                "động lại tác vụ.",
+                tr("%s — cài đặt") % theme.APP_NAME,
+                tr("Đã lưu. Cửa sổ đang chạy vẫn dùng thiết lập cũ tới khi khởi "
+                "động lại tác vụ."),
             )
 
     def _apply_text_scale(self, scale: float) -> None:
@@ -1420,15 +1426,15 @@ class AutoWindow(FramelessWindow):
         never costs a click.
         """
         box = QtWidgets.QMessageBox(self)
-        box.setWindowTitle("Thoát %s" % theme.APP_NAME)
+        box.setWindowTitle(tr("Thoát %s") % theme.APP_NAME)
         box.setIcon(QtWidgets.QMessageBox.Warning)
-        box.setText("Đang chạy %d cửa sổ." % running)
+        box.setText(tr("Đang chạy %d cửa sổ.") % running)
         box.setInformativeText(
-            "Thoát sẽ dừng toàn bộ auto đang chạy. Muốn tiếp tục chạy thì chọn "
-            "“Ở lại” rồi thu nhỏ cửa sổ."
+            tr("Thoát sẽ dừng toàn bộ auto đang chạy. Muốn tiếp tục chạy thì chọn "
+            "“Ở lại” rồi thu nhỏ cửa sổ.")
         )
-        leave = box.addButton("Thoát", QtWidgets.QMessageBox.AcceptRole)
-        stay = box.addButton("Ở lại", QtWidgets.QMessageBox.RejectRole)
+        leave = box.addButton(tr("Thoát"), QtWidgets.QMessageBox.AcceptRole)
+        stay = box.addButton(tr("Ở lại"), QtWidgets.QMessageBox.RejectRole)
         # Defaulting to the harmless answer: a stray Enter should not end a run.
         box.setDefaultButton(stay)
         box.exec_()

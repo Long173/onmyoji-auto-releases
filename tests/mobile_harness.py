@@ -210,8 +210,13 @@ def main():
     stopped = json.loads(mobile_bridge.status())
     again = mobile_bridge.start("area_boss", "{}", screen)
     mobile_bridge.stop()
+    described = json.loads(mobile_bridge.describe())
+    import i18n
+    i18n.set_language(i18n.ENGLISH)
+    described_en = json.loads(mobile_bridge.describe())
+    i18n.set_language(i18n.VIETNAMESE)
     print(json.dumps({
-        "described": json.loads(mobile_bridge.describe()),
+        "described": described, "described_en": described_en,
         "looks": looks, "pace": pace(mobile_control),
         "found": found, "wide": wide, "dark": dark, "tall": tall, "phone20": phone20,
         "square": square, "black": black, "started": started,

@@ -74,6 +74,7 @@ import wanted_invite
 from game_control import CaptureError, GameControl, read_image
 from paths import template
 from task_worker import Callback, TaskWorker
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -416,12 +417,12 @@ class DemonParadeWorker(TaskWorker):
         ``39 mảnh — Nurikabe 8, Koi 6 · quỷ vương: 2 · SSR/SP: 1``."""
         if not self._shards and not self._rare_hits and not self._boss_hits:
             return ""
-        rare = "quỷ vương: %d · SSR/SP: %d" % (self._boss_hits, self._rare_hits)
+        rare = tr("quỷ vương: %d · SSR/SP: %d") % (self._boss_hits, self._rare_hits)
         if not self._shards:
             return rare
         parts = ["%s %d" % (name, count) for name, count in self.shards.items()]
         total = sum(self._shards.values())
-        return "%d mảnh — %s · %s" % (total, ", ".join(parts), rare)
+        return tr("%d mảnh — %s · %s") % (total, ", ".join(parts), rare)
 
     def run(self) -> None:
         logger.info(
@@ -462,24 +463,24 @@ class DemonParadeWorker(TaskWorker):
             logger.info("Out of tickets after %d rounds", self._completed)
             self._notify(
                 self._on_finished,
-                self._with_shards("Hết vé ném đậu. Đã chạy %d vòng." % self._completed),
+                self._with_shards(tr("Hết vé ném đậu. Đã chạy %d vòng.") % self._completed),
             )
         elif finished:
             logger.info("Demon Parade run finished after %d rounds", self._completed)
             self._notify(
                 self._on_finished,
-                self._with_shards("Xong %d vòng ném đậu." % self._completed),
+                self._with_shards(tr("Xong %d vòng ném đậu.") % self._completed),
             )
         else:
             logger.info("Demon Parade worker stopped after %d rounds", self._completed)
 
     def _with_shards(self, message: str) -> str:
         if self._rerolls:
-            message = "%s Đã đổi lượt: %d." % (message, self._rerolls)
+            message = tr("%s Đã đổi lượt: %d.") % (message, self._rerolls)
         summary = self.shard_summary()
         if not summary:
             return message
-        return "%s Thu được %s" % (message, summary)
+        return tr("%s Thu được %s") % (message, summary)
 
     # ---------- main loop ----------
 

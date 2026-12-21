@@ -43,6 +43,7 @@ from duel_score import CELEBRITY, ScoreReader
 from game_control import CaptureError, GameControl
 from paths import template
 from task_worker import Callback, TaskWorker
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -260,8 +261,8 @@ class DuelWorker(TaskWorker):
             return False
 
         if self._find(TPL_PRAC, region=self._battle_region) is not None:
-            self._finish_message = ("Ngoài giờ đấu PvP (nút Battle đã thành "
-                                    "Prac.) — dừng sau %d trận."
+            self._finish_message = (tr("Ngoài giờ đấu PvP (nút Battle đã thành "
+                                    "Prac.) — dừng sau %d trận.")
                                     % self._completed)
             return True
         battle = self._find(TPL_BATTLE, region=self._battle_region)
@@ -346,8 +347,8 @@ class DuelWorker(TaskWorker):
                             self._unreadable_lobbies, UNREADABLE_LOBBY_LIMIT)
                 if self._unreadable_lobbies >= UNREADABLE_LOBBY_LIMIT:
                     self._finish_message = (
-                        "Không đọc được điểm ở sảnh (có bảng che?). Dừng để "
-                        "không đánh quá mục tiêu (đã đánh %d trận)."
+                        tr("Không đọc được điểm ở sảnh (có bảng che?). Dừng để "
+                        "không đánh quá mục tiêu (đã đánh %d trận).")
                         % self._completed)
                     return True
                 self._sleep(POLL_SECONDS)
@@ -355,7 +356,7 @@ class DuelWorker(TaskWorker):
             self._unreadable_lobbies = 0
             if reading == CELEBRITY:
                 # Danh sĩ is 3000, the highest target there is: reached.
-                self._finish_message = ("Đã lên Danh sĩ sau %d trận."
+                self._finish_message = (tr("Đã lên Danh sĩ sau %d trận.")
                                         % self._completed)
                 return True
             score = reading[0]
@@ -365,7 +366,7 @@ class DuelWorker(TaskWorker):
                 self._last_score = score
             if score >= self._target:
                 self._finish_message = (
-                    "Đã đạt %d điểm (mục tiêu %d) sau %d trận."
+                    tr("Đã đạt %d điểm (mục tiêu %d) sau %d trận.")
                     % (score, self._target, self._completed))
                 return True
         now = time.monotonic()

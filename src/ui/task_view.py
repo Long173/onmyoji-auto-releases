@@ -17,6 +17,7 @@ from ui.fields import FieldForm
 from ui.primitives import text_width
 from ui.primitives import (Card, Divider, ElidedLabel, FlowLayout, HatchFrame,
                            StatusDot, body_text, hbox, label, section_label, vbox)
+from i18n import tr
 
 CONFIG_WIDTH = 336
 MAX_CARD_COLUMNS = 2
@@ -44,7 +45,7 @@ class ConfigPanel(QtWidgets.QWidget):
         # width on the panel itself would leave no room for the scrollbar.
 
         column = vbox(0, margins=(26, 24, 26, 24))
-        column.addWidget(section_label("Cấu hình tác vụ"))
+        column.addWidget(section_label(tr("Cấu hình tác vụ")))
         column.addSpacing(16)
 
         if not spec.is_available:
@@ -75,10 +76,10 @@ class ConfigPanel(QtWidgets.QWidget):
         block = vbox(8)
         block.addWidget(Divider())
         block.addSpacing(6)
-        block.addWidget(section_label("Áp dụng cho mọi tác vụ"))
+        block.addWidget(section_label(tr("Áp dụng cho mọi tác vụ")))
         block.addWidget(body_text(
-            "Lời mời truy và thông báo nằm ở “Cài đặt chung” (F9) — chúng đúng "
-            "cho mọi tác vụ, không riêng tác vụ này.", 12.5, theme.TEXT_LABEL,
+            tr("Lời mời truy và thông báo nằm ở “Cài đặt chung” (F9) — chúng đúng "
+            "cho mọi tác vụ, không riêng tác vụ này."), 12.5, theme.TEXT_LABEL,
         ))
         holder.setLayout(block)
         return holder
@@ -87,15 +88,15 @@ class ConfigPanel(QtWidgets.QWidget):
         holder = QtWidgets.QWidget()
         block = vbox(10)
         block.addWidget(
-            label("CHƯA CÀI ĐẶT", theme.mono(10, tracking=0.22), theme.DANGER)
+            label(tr("CHƯA CÀI ĐẶT"), theme.mono(10, tracking=0.22), theme.DANGER)
         )
         block.addWidget(body_text(
-            "Tác vụ này mới chỉ được khai báo để chỗ trong giao diện — chưa có "
-            "phần chạy thật, nên nút bắt đầu bị khoá.", 13, theme.TEXT_MUTED,
+            tr("Tác vụ này mới chỉ được khai báo để chỗ trong giao diện — chưa có "
+            "phần chạy thật, nên nút bắt đầu bị khoá."), 13, theme.TEXT_MUTED,
         ))
         block.addWidget(Divider())
-        block.addWidget(section_label("Để làm được cần gì"))
-        block.addWidget(body_text(self.spec.todo, 12.5, theme.TEXT_LABEL, justify=True))
+        block.addWidget(section_label(tr("Để làm được cần gì")))
+        block.addWidget(body_text(tr(self.spec.todo), 12.5, theme.TEXT_LABEL, justify=True))
         holder.setLayout(block)
         return holder
 
@@ -211,9 +212,9 @@ class TaskWindowCard(Card):
         # the running time rather than a figure stuck at zero.
         self._progress = None
         if spec.counts_progress:
-            self._progress, progress_block = self._figure(spec.progress_label)
+            self._progress, progress_block = self._figure(tr(spec.progress_label))
             figures.addLayout(progress_block)
-        self._elapsed, elapsed_block = self._figure("thời gian chạy")
+        self._elapsed, elapsed_block = self._figure(tr("thời gian chạy"))
         figures.addLayout(elapsed_block)
         figures.addStretch()
         block.addLayout(figures)
@@ -223,7 +224,7 @@ class TaskWindowCard(Card):
         # One cell for both. A card can only ever offer one of the two — the
         # window either runs this task or it does not — so the other button was
         # always sitting there disabled, taking the widest cell on the card.
-        self._toggle = controls.OutlineButton("▶  Bắt đầu", controls.ACCENT,
+        self._toggle = controls.OutlineButton(tr("▶  Bắt đầu"), controls.ACCENT,
                                              padding="10px 0")
         self._toggle.clicked.connect(self._on_toggle)
         self._running = False
@@ -231,19 +232,19 @@ class TaskWindowCard(Card):
         # is running, and the moment somebody wants one is usually the moment
         # something looks wrong.
         self._capture = controls.OutlineButton(
-            "Chụp", controls.NEUTRAL, padding="10px 0"
+            tr("Chụp"), controls.NEUTRAL, padding="10px 0"
         )
-        self._capture.setToolTip("Chụp ảnh cửa sổ game này")
+        self._capture.setToolTip(tr("Chụp ảnh cửa sổ game này"))
         self._capture.clicked.connect(lambda: self.captureRequested.emit(self.hwnd))
         self._record = controls.OutlineButton(
             "Quay", controls.NEUTRAL, padding="10px 0"
         )
-        self._record.setToolTip("Quay video cửa sổ game này")
+        self._record.setToolTip(tr("Quay video cửa sổ game này"))
         self._record.clicked.connect(lambda: self.recordRequested.emit(self.hwnd))
         actions.addWidget(self._toggle, 2)
         actions.addWidget(self._capture, 1)
         self._reveal = controls.OutlineButton("📁", controls.NEUTRAL, padding="10px 0")
-        self._reveal.setToolTip("Mở thư mục video đã quay")
+        self._reveal.setToolTip(tr("Mở thư mục video đã quay"))
         self._reveal.clicked.connect(lambda: self.revealRequested.emit(self.hwnd))
         actions.addWidget(self._record, 1)
         actions.addWidget(self._reveal, 1)
@@ -261,7 +262,7 @@ class TaskWindowCard(Card):
         button.setFont(theme.body(12))
         button.setCursor(QtCore.Qt.PointingHandCursor)
         button.setFixedSize(theme.px(24), theme.px(24))
-        button.setToolTip("Gỡ cửa sổ này khỏi tác vụ %s" % self._spec.name)
+        button.setToolTip(tr("Gỡ cửa sổ này khỏi tác vụ %s") % tr(self._spec.name))
         button.setStyleSheet(
             f"""
             QPushButton {{ background: transparent; color: {theme.TEXT_FAINT};
@@ -296,7 +297,7 @@ class TaskWindowCard(Card):
             % (theme.INSET, theme.BORDER, theme.RADIUS_SMALL)
         )
         box = vbox(0, margins=(1, 1, 1, 1))
-        self._thumbnail = AspectHatch("ĐANG CHỜ ẢNH")
+        self._thumbnail = AspectHatch(tr("ĐANG CHỜ ẢNH"))
         box.addWidget(self._thumbnail)
         frame.setLayout(box)
         return frame
@@ -320,15 +321,15 @@ class TaskWindowCard(Card):
         """
         if not on:
             self._record.setText("Quay")
-            self._record.setToolTip("Quay video cửa sổ game này")
+            self._record.setToolTip(tr("Quay video cửa sổ game này"))
             return
         self._record.setText("■ %d:%02d · %.0f MB" % (
             int(seconds) // 60, int(seconds) % 60, megabytes))
-        self._record.setToolTip("Đang quay — bấm để dừng và lưu")
+        self._record.setToolTip(tr("Đang quay — bấm để dừng và lưu"))
 
     def update_from(self, session: GameSession, capture: bool = True) -> None:
         self._refresh_thumbnail(session, capture)
-        self._title.setText(session.title)
+        self._title.setText(session.shown_title)
         # Handle only: two cards to a row leaves no space for the client size,
         # which is the same for every game window anyway.
         self._hwnd.setText(session.window.handle_text)
@@ -339,7 +340,7 @@ class TaskWindowCard(Card):
         )
         self._dot.set_color(colour)
         self._dot.set_pulsing(running and session.status != "paused")
-        self._status.setText(text.upper())
+        self._status.setText(tr(text).upper())
         self._status.setStyleSheet("color: %s; background: transparent;" % colour)
         says_why = session.status in ("error", "done") and bool(session.message)
         self._reason.setText(session.message if says_why else "")
@@ -358,14 +359,14 @@ class TaskWindowCard(Card):
             # Read once, when the worker is built: a change made now would show
             # on the card and not be what is being played.
             self._own_settings.setEnabled(not running)
-            self._own_settings.setToolTip("Dừng tác vụ để đổi" if running else "")
+            self._own_settings.setToolTip(tr("Dừng tác vụ để đổi") if running else "")
         if running:
-            self._toggle.setText("■  Kết thúc")
+            self._toggle.setText(tr("■  Kết thúc"))
             self._toggle.set_tone(controls.DANGER)
-            self._toggle.setToolTip("Dừng tác vụ đang chạy trên cửa sổ này")
+            self._toggle.setToolTip(tr("Dừng tác vụ đang chạy trên cửa sổ này"))
             self._toggle.setEnabled(True)
         else:
-            self._toggle.setText("▶  Bắt đầu")
+            self._toggle.setText(tr("▶  Bắt đầu"))
             self._toggle.set_tone(controls.ACCENT)
             self._toggle.setToolTip("")
             # `session.is_running` rather than `running`: identical today, since
@@ -387,7 +388,7 @@ class TaskWindowCard(Card):
             return
         pixmap = preview.to_pixmap(session.preview_frame())
         if pixmap is None:
-            self._thumbnail.set_text("KHÔNG CHỤP ĐƯỢC")
+            self._thumbnail.set_text(tr("KHÔNG CHỤP ĐƯỢC"))
             return
         self._needs_frame = False
         self._thumbnail.set_pixmap(pixmap)
@@ -408,7 +409,7 @@ class ShardPanel(QtWidgets.QWidget):
         column = vbox(0)
 
         heading = hbox(12)
-        heading.addWidget(section_label("Mảnh đã thu"))
+        heading.addWidget(section_label(tr("Mảnh đã thu")))
         heading.addStretch()
         self._total = label("0", theme.tabular(11), theme.ACCENT)
         heading.addWidget(self._total)
@@ -438,7 +439,7 @@ class ShardPanel(QtWidgets.QWidget):
             return
 
         ordered = sorted(tally.items(), key=lambda kv: (-kv[1], kv[0]))
-        self._total.setText("%d mảnh" % sum(tally.values()))
+        self._total.setText(tr("%d mảnh") % sum(tally.values()))
         for index, (name, count) in enumerate(ordered[:self.MAX_ROWS]):
             # Two columns of pairs: a long list down one side wastes the width
             # and pushes the assign section off the bottom.
@@ -452,7 +453,7 @@ class ShardPanel(QtWidgets.QWidget):
         self._rows.setColumnStretch(4, 1)
 
         left = len(ordered) - self.MAX_ROWS
-        self._more.setText("và %d thức thần nữa — xem nhật ký chạy" % left if left > 0 else "")
+        self._more.setText(tr("và %d thức thần nữa — xem nhật ký chạy") % left if left > 0 else "")
         self._more.setVisible(left > 0)
 
 
@@ -542,9 +543,9 @@ class TaskView(QtWidgets.QWidget):
         column = vbox(0, margins=(30, 24, 30, 30))
 
         heading = hbox(12)
-        heading.addWidget(section_label("Cửa sổ đang gán tác vụ này"))
+        heading.addWidget(section_label(tr("Cửa sổ đang gán tác vụ này")))
         heading.addStretch()
-        self._count = label("0 cửa sổ", theme.tabular(11), theme.TEXT_FAINT)
+        self._count = label(tr("0 cửa sổ"), theme.tabular(11), theme.TEXT_FAINT)
         heading.addWidget(self._count)
         column.addLayout(heading)
         column.addSpacing(16)
@@ -556,7 +557,7 @@ class TaskView(QtWidgets.QWidget):
         column.addWidget(self._grid_host)
 
         self._none_assigned = body_text(
-            "Chưa cửa sổ nào chạy tác vụ này. Gán thêm ở dưới.", 13.5, theme.TEXT_MUTED
+            tr("Chưa cửa sổ nào chạy tác vụ này. Gán thêm ở dưới."), 13.5, theme.TEXT_MUTED
         )
         column.addWidget(self._none_assigned)
 
@@ -566,7 +567,7 @@ class TaskView(QtWidgets.QWidget):
         column.addWidget(self._shards)
 
         column.addSpacing(26)
-        self._assign_label = section_label("Gán thêm cửa sổ")
+        self._assign_label = section_label(tr("Gán thêm cửa sổ"))
         column.addWidget(self._assign_label)
         column.addSpacing(12)
         self._free_host = QtWidgets.QWidget()
@@ -608,7 +609,7 @@ class TaskView(QtWidgets.QWidget):
         self._order = [session.hwnd for session in assigned]
         self._place_cards()
 
-        self._count.setText("%d cửa sổ" % len(assigned))
+        self._count.setText(tr("%d cửa sổ") % len(assigned))
         self._grid_host.setVisible(bool(assigned))
         self._none_assigned.setVisible(not assigned)
         self._rebuild_free(free)
@@ -652,8 +653,8 @@ class TaskView(QtWidgets.QWidget):
                 widget.deleteLater()
 
         for session in free:
-            button = controls.OutlineButton("→  " + session.title, padding="9px 15px")
-            button.setToolTip("Chuyển cửa sổ này sang tác vụ %s" % self.spec.name)
+            button = controls.OutlineButton("→  " + session.shown_title, padding="9px 15px")
+            button.setToolTip(tr("Chuyển cửa sổ này sang tác vụ %s") % tr(self.spec.name))
             button.clicked.connect(
                 lambda _checked=False, hwnd=session.hwnd:
                     self.selectRequested.emit(hwnd, self.spec.id)

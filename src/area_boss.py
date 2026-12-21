@@ -53,6 +53,7 @@ from game_control import CaptureError, GameControl
 from geometry import Point, Region, bottom, centre
 from paths import template
 from task_worker import Callback, TaskWorker
+from i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -251,8 +252,8 @@ class AreaBossWorker(TaskWorker):
 
         if self._sees(TPL_SUPPLIES, SUPPLIES_REGION):
             return self._finish(
-                "Hết sushi: game mở bảng mua AP. Tác vụ không mua gì, dừng sau "
-                "%d boss đã hạ." % self._wins)
+                tr("Hết sushi: game mở bảng mua AP. Tác vụ không mua gì, dừng sau "
+                "%d boss đã hạ.") % self._wins)
         if on_result:
             self._result_at = time.monotonic()
             self._stall.moved_on("result")
@@ -307,10 +308,10 @@ class AreaBossWorker(TaskWorker):
         if self._fought:
             if self._readies >= READY_LIMIT:
                 return self._finish(
-                    "Không vào trận được ở boss %d trong mục Add: đội hình chưa "
+                    tr("Không vào trận được ở boss %d trong mục Add: đội hình chưa "
                     "đạt điều kiện của boss (ví dụ cần ít nhất 3 SSR). Con này đã "
                     "tính vào 3 con hôm nay, không đổi sang con khác được: sửa "
-                    "đội hình cho đạt rồi bấm Bắt đầu lại. Lượt này hạ %d boss."
+                    "đội hình cho đạt rồi bấm Bắt đầu lại. Lượt này hạ %d boss.")
                     % ((self._current or 0) + 1, self._wins))
             if self._press("ready", ready):
                 self._readies += 1
@@ -318,9 +319,9 @@ class AreaBossWorker(TaskWorker):
         if not self._ready_left:
             self._ready_left = True
             logger.info("Lineup screen this run did not open — leaving Ready")
-            self._announce("Trận này bạn mở sẵn, tác vụ không chắc đúng độ khó "
+            self._announce(tr("Trận này bạn mở sẵn, tác vụ không chắc đúng độ khó "
                            "nên không bấm Ready. Bạn bấm Ready hoặc thoát ra, "
-                           "tác vụ sẽ chạy tiếp.")
+                           "tác vụ sẽ chạy tiếp."))
         self._sleep(POLL_SECONDS)
         self._stall.restart()           # waiting on the player, who was told
         return False
@@ -401,11 +402,11 @@ class AreaBossWorker(TaskWorker):
             self._sleep(POLL_SECONDS)
             return False
         if not rows:
-            return self._finish("Mục Add chưa có boss nào. Thêm boss trong game "
-                                "rồi bấm Bắt đầu lại.")
-        skipped = (", bỏ qua %d con không mở được" % self._given_up
+            return self._finish(tr("Mục Add chưa có boss nào. Thêm boss trong game "
+                                "rồi bấm Bắt đầu lại."))
+        skipped = (tr(", bỏ qua %d con không mở được") % self._given_up
                    if self._given_up else "")
-        return self._finish("Đã đánh hết mục Add: lượt này hạ %d boss%s."
+        return self._finish(tr("Đã đánh hết mục Add: lượt này hạ %d boss%s.")
                             % (self._wins, skipped))
 
     # ---------- the boss panel ----------
@@ -428,8 +429,8 @@ class AreaBossWorker(TaskWorker):
 
         if self._challenges >= CHALLENGE_LIMIT:
             return self._finish(
-                "Bấm Challenge %d lần mà game không vào trận (có thể hôm nay đã "
-                "hết lượt). Lượt này hạ %d boss." % (CHALLENGE_LIMIT, self._wins))
+                tr("Bấm Challenge %d lần mà game không vào trận (có thể hôm nay đã "
+                "hết lượt). Lượt này hạ %d boss.") % (CHALLENGE_LIMIT, self._wins))
         if self._press("challenge", challenge, wait=AFTER_CHALLENGE_SECONDS):
             self._challenges += 1
             self._stall.moved_on("challenge")
@@ -457,7 +458,7 @@ class AreaBossWorker(TaskWorker):
 
         self._unreadable = self._no_button = 0
         if self._switches >= SWITCH_LIMIT:
-            self._finish("Boss này không chuyển sang %s được. Lượt này hạ %d boss."
+            self._finish(tr("Boss này không chuyển sang %s được. Lượt này hạ %d boss.")
                          % (self._difficulty_name, self._wins))
         elif self._press("difficulty", switch):
             logger.info("Switching difficulty to %s", self._difficulty_name)
@@ -473,8 +474,8 @@ class AreaBossWorker(TaskWorker):
                 return False
             self._unreadable = 0
             if self._ultra:
-                self._finish("Acc này chưa có nút chuyển sang Ultra. Chọn Normal "
-                             "rồi bấm Bắt đầu lại. Lượt này hạ %d boss."
+                self._finish(tr("Acc này chưa có nút chuyển sang Ultra. Chọn Normal "
+                             "rồi bấm Bắt đầu lại. Lượt này hạ %d boss.")
                              % self._wins)
                 return False
             return True
@@ -482,8 +483,8 @@ class AreaBossWorker(TaskWorker):
         self._no_button = 0
         self._unreadable += 1
         if self._unreadable >= UNREADABLE_LIMIT:
-            self._finish("Không đọc được độ khó của boss, nên dừng thay vì "
-                         "đánh nhầm. Lượt này hạ %d boss." % self._wins)
+            self._finish(tr("Không đọc được độ khó của boss, nên dừng thay vì "
+                         "đánh nhầm. Lượt này hạ %d boss.") % self._wins)
         else:
             self._sleep(POLL_SECONDS)
         return False
@@ -524,7 +525,7 @@ class AreaBossWorker(TaskWorker):
                 and time.monotonic() - self._result_at < PANEL_BACK_SECONDS)
 
     def _finish_the_day(self) -> bool:
-        return self._finish("Hôm nay đã hạ đủ %d boss (lượt này hạ %d)."
+        return self._finish(tr("Hôm nay đã hạ đủ %d boss (lượt này hạ %d).")
                             % (DAILY_BOSSES, self._wins))
 
     def _finish(self, message: str) -> bool:
