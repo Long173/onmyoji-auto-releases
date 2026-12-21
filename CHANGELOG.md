@@ -4,6 +4,15 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.44
+
+- Có **tiếng Anh**. Lần đầu mở, app theo ngôn ngữ của Windows; người đang dùng
+  vẫn giữ tiếng Việt. Đổi trong Cài đặt → Ngôn ngữ, rồi mở lại tool.
+- Bản APK theo ngôn ngữ của điện thoại.
+- Trang giới thiệu có bản tiếng Anh: <https://onmyojitool.id.vn/en/>.
+
+---
+
 ## 3.43
 
 - Tác vụ mới **Phó bản bí mật (Secret Zone)**: đánh lần lượt các tầng của tuần
