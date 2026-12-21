@@ -95,7 +95,7 @@ class StubSession:
 
         self.window = GameWindow(hwnd, "陰陽師Onmyoji", 1136, 640)
         self.hwnd = hwnd
-        self.title = self.window.title
+        self.title = self.shown_title = self.window.title
         self.selected = RAID
         self.status = "running" if running else "idle"
         self.message = ""

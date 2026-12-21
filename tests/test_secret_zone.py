@@ -339,3 +339,21 @@ def test_the_task_is_registered_and_builds_its_worker():
                         {"wanted_invite": tasks.ACCEPT}, None, None)
     assert isinstance(worker, SecretZoneWorker)
     assert worker._accept_wanted_quest
+
+
+def test_the_reward_bag_of_a_zone_without_ranking_counts_and_is_tapped_away():
+    """A plain zone ends a win on the game's usual reward bag, which has no
+    "Lineup used": it stood there unread until the player tapped it."""
+    made, shown = build("reward")
+    for _ in range(3):
+        assert not step(made)
+    assert made.progress == 1 and made._defeats == 0
+    assert shown.clicks and all(near(c, RESULT_TAP) for c in shown.clicks)
+
+
+def test_tap_to_continue_alone_is_tapped_but_not_counted():
+    frame = paste(load("battle"), template("SoulsDungeon", "tapContinue.png"), (477, 601))
+    made, shown = build(frame)
+    step(made)
+    assert made.progress == 0 and made._defeats == 0
+    assert len(shown.clicks) == 1 and near(shown.clicks[0], RESULT_TAP)
