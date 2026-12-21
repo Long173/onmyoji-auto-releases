@@ -34,10 +34,12 @@ other:
     ready        0.90 / 0.41 (Area Boss's)       manual  0.93 / 0.41 (Duel's)
 
 A zone without the speed ranking (seen on PC, 2026-12-21) ends a win on the
-game's usual reward bag instead: no "Lineup used", but a "Clear Time:" panel
-bottom right and "Tap to continue". That panel scores 1.00 there and at most
-0.40 on 3,089 other frames, so it alone counts the floor; "Tap to continue"
-on its own is only tapped away.
+game's usual reward bag instead, with no "Lineup used". The bag (the red 祝 one)
+is the same after Bondling, Exploration, Area Boss and Duel: on 3,665 recorded
+frames it scores 0.94 or more only on reward screens (some with "Tap to
+continue" still fading in) and at most 0.79 elsewhere, so it counts the floor.
+Nothing here reads a time, since some zones show none. "Tap to continue" on its
+own is only tapped away.
 
 The defeat screen was not recorded. It is taken to be the game's usual one, as
 in Area Boss and Realm Raid: "Get stronger via:" and the cracked drum.
@@ -69,7 +71,7 @@ TPL_NOT_CLEARED_GREY = template("SecretZone", "notClearedGray.png")
 TPL_LOCKED = template("SecretZone", "locked.png")
 TPL_TEN = template("SecretZone", "ten.png")                  # floor 10's label
 TPL_VICTORY = template("SecretZone", "lineupUsed.png")
-TPL_CLEAR_TIME = template("SecretZone", "clearTime.png")      # the reward bag's
+TPL_REWARD_BAG = template("SecretZone", "rewardBag.png")      # the game's usual
 TPL_TAP_CONTINUE = template("SoulsDungeon", "tapContinue.png")
 TPL_READY = template("AreaBoss", "ready.png")
 TPL_FAILED = template("AreaBoss", "failed.png")              # "Get stronger via:"
@@ -78,13 +80,15 @@ TPL_SUPPLIES = template("AreaBoss", "supplies.png")          # the AP shop
 TPL_MANUAL = template("Duel", "manual.png")
 
 ACCURACY = 0.8
+# The bag: 0.94+ on every reward screen, at most 0.79 on anything else.
+REWARD_BAG_ACCURACY = 0.9
 
 # --- Where each one is looked for (reference coordinates) ------------------
 ZONE_REGION: Region = ((60, 10), (260, 70))
 CHALLENGE_REGION: Region = ((940, 470), (1100, 560))
 LIST_REGION: Region = ((170, 115), (490, 555))
 VICTORY_REGION: Region = ((520, 150), (720, 220))
-CLEAR_TIME_REGION: Region = ((760, 470), (1000, 530))
+REWARD_BAG_REGION: Region = ((380, 330), (740, 600))
 PROMPT_REGION: Region = ((400, 590), (720, 633))
 READY_REGION: Region = ((940, 470), (1122, 633))
 FAILED_REGION: Region = ((460, 335), (660, 395))
@@ -264,7 +268,8 @@ class SecretZoneWorker(TaskWorker):
     def _read_result(self) -> bool:
         """Count a result on screen. True when there is one to tap away."""
         if (self._sees(TPL_VICTORY, VICTORY_REGION)
-                or self._sees(TPL_CLEAR_TIME, CLEAR_TIME_REGION)):
+                or self._sees(TPL_REWARD_BAG, REWARD_BAG_REGION,
+                              REWARD_BAG_ACCURACY)):
             if not self._result_counted:
                 self._result_counted = True
                 self._wins += 1
@@ -408,12 +413,15 @@ class SecretZoneWorker(TaskWorker):
         self._finish_message = message
         return True
 
-    def _find(self, template_path: str, region: Region) -> Optional[Point]:
-        return self._control.find(template_path, threshold=self._accuracy,
-                                  region=self._geometry.region(region))
+    def _find(self, template_path: str, region: Region,
+              accuracy: Optional[float] = None) -> Optional[Point]:
+        return self._control.find(
+            template_path, threshold=self._accuracy if accuracy is None else accuracy,
+            region=self._geometry.region(region))
 
-    def _sees(self, template_path: str, region: Region) -> bool:
-        return self._find(template_path, region) is not None
+    def _sees(self, template_path: str, region: Region,
+              accuracy: Optional[float] = None) -> bool:
+        return self._find(template_path, region, accuracy) is not None
 
     def _press(self, name: str, where: Point, wait: Optional[float] = None,
                repeat: Optional[float] = None) -> bool:

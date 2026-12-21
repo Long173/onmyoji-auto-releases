@@ -357,3 +357,18 @@ def test_tap_to_continue_alone_is_tapped_but_not_counted():
     step(made)
     assert made.progress == 0 and made._defeats == 0
     assert len(shown.clicks) == 1 and near(shown.clicks[0], RESULT_TAP)
+
+
+def test_the_reward_bag_counts_before_tap_to_continue_has_faded_in():
+    frame = load("reward").copy()
+    frame[590:, :] = 0                  # no "Tap to continue" yet
+    made, shown = build(frame)
+    step(made)
+    assert made.progress == 1
+    assert len(shown.clicks) == 1 and near(shown.clicks[0], RESULT_TAP)
+
+
+def test_no_time_is_read_to_count_a_floor():
+    """Some zones show no clear time; a floor is counted by the reward bag."""
+    assert not any("time" in name.lower() for name in dir(secret_zone)
+                   if name.startswith("TPL_"))
