@@ -1076,8 +1076,8 @@ def templates():
     return found
 
 
-def test_all_eleven_templates_ship(templates):
-    assert set(templates) == {"boss", "bossFound", "chapterWord", "claimReward", "enemy",
+def test_every_template_ships(templates):
+    assert set(templates) == {"boss", "bossFound", "chapterWord", "claimReward", "treasure", "treasureMap", "enemy",
                               "explore", "mapReward", "onMap", "raidEntry",
                               "tapContinue", "worldMap"}
 
@@ -1237,3 +1237,114 @@ def test_the_board_x_is_told_apart_on_real_captures(name, on_board):
     score = float(cv2.matchTemplate(crop, tpl, cv2.TM_CCOEFF_NORMED).max())
 
     assert (score > exploration.RAID_BOARD_THRESHOLD) is on_board, score
+
+
+# ── the treasure chest on the world map ─────────────────────────────────────
+#
+# Asked for with a video: a chapter sometimes leaves a red chest on the world
+# map for five minutes, and the loop went straight back in past it.
+
+CHEST = (47, 277)
+
+
+def test_a_treasure_chest_is_opened_before_the_next_chapter(build):
+    worker = build(seen={exploration.TPL_WORLD_MAP: (990, 417),
+                         exploration.TPL_TREASURE: CHEST,
+                         exploration.TPL_REWARD_BAG: (560, 490)},
+                   appears_after={exploration.TPL_REWARD_BAG: 2},
+                   gone_after={exploration.TPL_REWARD_BAG: 4})
+
+    worker._step()
+
+    assert worker.control.clicks == [CHEST, worker._bag_tap]
+    assert worker._rewards == 1
+
+
+def test_a_chest_that_never_opens_does_not_hold_up_the_farm(build):
+    worker = build(seen={exploration.TPL_WORLD_MAP: (990, 417),
+                         exploration.TPL_TREASURE: CHEST})
+
+    for _ in range(exploration.TREASURE_ATTEMPTS + 1):
+        worker._step()
+
+    assert worker.control.clicks == [CHEST] * exploration.TREASURE_ATTEMPTS + [CH28]
+    assert worker._rewards == 0
+
+
+def test_a_chest_is_only_pressed_on_the_world_map(build):
+    worker = build(seen={exploration.TPL_TREASURE: CHEST})
+
+    worker._step()
+
+    assert worker.control.clicks == []
+
+
+@pytest.mark.parametrize("name, chest, bag", [
+    ("treasure_waiting", True, False),
+    ("treasure_opened", False, True),
+    ("treasure_gone", False, False),
+])
+def test_the_chest_and_its_reward_are_told_apart_on_real_frames(name, chest, bag):
+    from conftest import bare_control
+
+    path = Path(__file__).parent / "fixtures" / "exploration" / (name + ".png")
+    colour = cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR)
+    grey = cv2.cvtColor(colour, cv2.COLOR_BGR2GRAY)
+    control = bare_control(client=REFERENCE)
+    control._grab = lambda gray: grey if gray else colour
+    worker = ExplorationWorker(hwnd=1, control=control)
+
+    found = control.find(exploration.TPL_TREASURE, exploration.TREASURE_THRESHOLD,
+                         region=worker._treasure_region)
+    assert (found is not None) == chest
+    if chest:
+        assert abs(found[0] - 47) < 6 and 200 < found[1] < 270
+    assert worker._sees_the_bag() == bag
+    assert worker._on_world_map()
+
+
+def test_a_chest_still_fading_in_is_not_missed(build):
+    """The left column fades in after the map: seen on a live run."""
+    worker = build(seen={exploration.TPL_WORLD_MAP: (990, 417),
+                         exploration.TPL_TREASURE: CHEST},
+                   appears_after={exploration.TPL_TREASURE: 1})
+
+    worker._step()
+
+    assert worker.control.clicks == [CHEST]
+
+
+def test_the_wait_for_a_chest_is_spent_once_a_visit(build):
+    worker = build(seen={exploration.TPL_WORLD_MAP: (990, 417)})
+
+    worker._step()
+    worker._step()
+
+    assert (worker.waits.count(exploration.TREASURE_FADE_SECONDS)
+            == exploration.TREASURE_FADE_LOOKS)
+
+
+def test_a_chest_pushed_out_of_the_left_column_is_pressed_on_the_map(build):
+    """Two other finds filled the column on a live run and the chest was missed."""
+    worker = build(seen={exploration.TPL_WORLD_MAP: (990, 417),
+                         exploration.TPL_TREASURE_ON_MAP: (470, 295)},
+                   appears_after={exploration.TPL_TREASURE_ON_MAP: 2})
+
+    worker._step()
+
+    assert worker.control.clicks == [(470, 295)]
+
+
+def test_the_chest_on_the_map_is_found_while_the_column_is_still_fading_in():
+    from conftest import bare_control
+
+    path = Path(__file__).parent / "fixtures" / "exploration" / "treasure_on_map.png"
+    colour = cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR)
+    grey = cv2.cvtColor(colour, cv2.COLOR_BGR2GRAY)
+    control = bare_control(client=REFERENCE)
+    control._grab = lambda gray: grey if gray else colour
+    worker = ExplorationWorker(hwnd=1, control=control)
+
+    x, y = worker._find_treasure()
+
+    assert abs(x - 470) < 6 and abs(y - 295) < 6

@@ -14,6 +14,8 @@ below is that lap, written down:
     boss cleared       a reward node may be left on the map — collect it
     reward node        opens a "Claim Reward" scroll; tap outside it to close
     nothing left       the game returns to the world map by itself
+    treasure found     sometimes a red chest waits on the world map for five
+                       minutes — opened before the next lap
 
 Two things about that flow decide the shape of this file.
 
@@ -167,6 +169,12 @@ TPL_BOSS = template("Exploration", "boss.png")
 TPL_MAP_REWARD = template("Exploration", "mapReward.png")
 TPL_CLAIM_REWARD = template("Exploration", "claimReward.png")
 TPL_RAID_ENTRY = template("Exploration", "raidEntry.png")
+# "Treasure Found!": the red chest in the world map's left column.
+TPL_TREASURE = template("Exploration", "treasure.png")
+# The same chest standing on the map itself, without its countdown.
+TPL_TREASURE_ON_MAP = template("Exploration", "treasureMap.png")
+# The game's usual reward bag, shared with the Secret Zone.
+TPL_REWARD_BAG = template("SecretZone", "rewardBag.png")
 # The red X on the Realm Raid board, shared with the raid task.
 TPL_RAID_BOARD_CLOSE = template("RealmRaid", "exit.png")
 # OK on a dialog drawn over that board — in practice "Raid log progress will be
@@ -229,6 +237,34 @@ GLOW_MIN_VALUE = 210
 # reward on it — 0.781 once every size in MAP_SCALES is tried. On a player's
 # zoomed-out map it scored 0.98 at 88-92% and only about 0.85 at full size.
 REWARD_THRESHOLD = 0.85
+# The treasure chest left after a chapter, cut from a player's video. There it
+# scored 0.91-1.00 while waiting on the world map (0.83 with the game's cursor on
+# it) against 0.60 for anything else, the exploration map's own small chest
+# included, and 0.49 at most over 3,653 recorded frames.
+#
+# The icon in the left column is tried first. It holds about three entries, and on
+# a live run two "Demon Force" ones pushed the chest out of sight, so the chest
+# standing on the map is the second place to look: 0.96-1.00 there, 0.68 at most
+# over the same recorded frames.
+TREASURE_ON_MAP_THRESHOLD = 0.85
+TREASURE_MAP_REGION = ((110, 110), (910, 540))
+TREASURE_THRESHOLD = 0.8
+TREASURE_REGION = geometry.left(((0, 110), (170, 560)))
+REWARD_BAG_THRESHOLD = 0.9
+REWARD_BAG_REGION = ((380, 330), (740, 600))
+REWARD_BAG_TAP = geometry.bottom((560, 612))
+# The character walks to the chest before it opens: the bag came 2.4 s after the
+# press in the video, from a chest close by.
+TREASURE_SECONDS = 12.0
+TREASURE_POLL_SECONDS = 0.6
+# The left column fades in after the world map does: on a live run the chapter
+# was pressed while its icons were still see-through, which would have missed a
+# chest. "Treasure Found!" also covers the one on the map for its first 1.2 s.
+# So the first look of each visit is repeated this many times, this far apart.
+TREASURE_FADE_SECONDS = 0.7
+TREASURE_FADE_LOOKS = 4
+# Presses that open nothing before leaving the chest alone for this lap.
+TREASURE_ATTEMPTS = 3
 # The Realm Raid button on the world map's bottom strip. It doubles as the
 # second way of recognising the world map itself, and it is the better of the
 # two: an opaque icon, where `worldMap.png` — a half-transparent tab strip that
@@ -412,9 +448,15 @@ class ExplorationWorker(TaskWorker):
         self._back_arrow = self._geometry.point(geometry.EXPLORATION_BACK_ARROW)
         self._raid_close = self._geometry.point(geometry.RAID_CLOSE_POINT)
         self._raid_close_region = self._geometry.region(RAID_BOARD_CLOSE_REGION)
+        self._treasure_region = self._geometry.region(TREASURE_REGION)
+        self._treasure_map_region = self._geometry.region(TREASURE_MAP_REGION)
+        self._bag_region = self._geometry.region(REWARD_BAG_REGION)
+        self._bag_tap = self._geometry.point(REWARD_BAG_TAP)
 
         self._nests = 0
         self._rewards = 0
+        self._treasure_tries = 0
+        self._treasure_looked = False   # this visit has waited for a chest
         # Entries into the exploration map, counted where the loop actually
         # presses Exploration. It used to count returns to the world map, which
         # under-reported: a finished chapter sometimes drops back to the world
@@ -489,6 +531,7 @@ class ExplorationWorker(TaskWorker):
             self._raid_if_tickets_are_full,
             self._enter_chapter,
             self._work_the_map,
+            self._open_treasure,
             self._open_chapter,
         ):
             if act():
@@ -745,6 +788,8 @@ class ExplorationWorker(TaskWorker):
         if target is None:
             return False
         self._entries += 1
+        self._treasure_tries = 0
+        self._treasure_looked = False
         logger.info("Entering the chapter (%d)", self._entries)
         self._control.click(target)
         self._sleep(AFTER_ENTER_SECONDS)
@@ -869,6 +914,67 @@ class ExplorationWorker(TaskWorker):
             or self._control.find(TPL_CHAPTER_WORD, CHAPTER_LIST_THRESHOLD,
                                   region=self._chapter_list) is not None
         )
+
+    def _open_treasure(self) -> bool:
+        """A treasure chest waits on the world map: open it before moving on.
+
+        It stands for five minutes, and the loop used to go straight back into
+        the chapter past it. The world map still matches while the chest is being
+        walked to and behind its reward, so this waits for the bag itself:
+        going on early would open the chapter instead.
+        """
+        if self._treasure_tries >= TREASURE_ATTEMPTS:
+            return False
+        if not self._on_world_map():
+            return False
+        target = self._find_treasure()
+        if not self._treasure_looked:
+            for _ in range(TREASURE_FADE_LOOKS):
+                if target is not None or self._stop_event.is_set():
+                    break
+                self._sleep(TREASURE_FADE_SECONDS)
+                target = self._find_treasure()
+        self._treasure_looked = True
+        if target is None:
+            return False
+        if self._control.click(target) is False:
+            return True                 # the player's cursor is in the way
+        self._treasure_tries += 1
+        logger.info("Treasure chest at %s — opening", target)
+        if not self._await_the_bag():
+            logger.info("The treasure chest did not open (try %d of %d)",
+                        self._treasure_tries, TREASURE_ATTEMPTS)
+            return True
+        self._rewards += 1
+        self._treasure_tries = 0
+        self._stall.moved_on("treasure")
+        logger.info("Treasure collected (reward %d)", self._rewards)
+        for _ in range(TREASURE_ATTEMPTS):
+            self._sleep(AFTER_TAP_SECONDS)
+            if self._stop_event.is_set() or not self._sees_the_bag():
+                break
+            self._control.click(self._bag_tap)
+        return True
+
+    def _find_treasure(self):
+        return (self._control.find(TPL_TREASURE, TREASURE_THRESHOLD,
+                                   region=self._treasure_region)
+                or self._control.find(TPL_TREASURE_ON_MAP, TREASURE_ON_MAP_THRESHOLD,
+                                      region=self._treasure_map_region))
+
+    def _await_the_bag(self) -> bool:
+        """Wait for the opened chest's reward. False if it never came."""
+        waited = 0.0
+        while waited < TREASURE_SECONDS and not self._stop_event.is_set():
+            self._sleep(TREASURE_POLL_SECONDS)
+            waited += TREASURE_POLL_SECONDS
+            if self._sees_the_bag():
+                return True
+        return False
+
+    def _sees_the_bag(self) -> bool:
+        return self._control.find(TPL_REWARD_BAG, REWARD_BAG_THRESHOLD,
+                                  region=self._bag_region) is not None
 
     def _open_chapter(self) -> bool:
         """Back on the world map, which means the chapter finished. Open it again.
