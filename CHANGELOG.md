@@ -4,6 +4,13 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.47
+
+- Nhận ra **hộp thoại mời Wanted Quest** mà game vừa đổi giao diện. Bản cũ gặp
+  lời mời là đứng yên, nên cập nhật sớm.
+
+---
+
 ## 3.46
 
 - **Demon Duel có trên bản Android**, điện thoại dài tới 20:9 và máy tính bảng.

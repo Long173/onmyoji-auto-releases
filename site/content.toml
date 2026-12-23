@@ -264,7 +264,7 @@ stop_at_weekly_itachi = "Đọc số Itachi tuần ở sảnh sau mỗi trận, 
 # mới thì sửa ở đây và trong README.
 
 [android]
-version = "3.46"
+version = "3.47"
 video = "https://youtu.be/MTDG7uz8thA"
 video_date = "2026-12-16T17:11:27-08:00"
 
