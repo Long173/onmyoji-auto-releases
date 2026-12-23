@@ -743,6 +743,32 @@ EN: Dict[str, str] = {
         "Choose the line-up in the game beforehand. With it locked the battle starts at once, otherwise the task presses Ready.",
     "Thua thì đánh lại tầng đó không giới hạn, mỗi lượt tốn 3 sushi. Hết sushi thì tác vụ dừng, không mua gì.":
         "A lost floor is retried without limit, each try costing 3 sushi. Out of sushi, the task stops and buys nothing.",
+    "Tác vụ · Demon Duel":
+        "Task · Demon Duel",
+    "Tự đánh cờ Demon Duel theo đội hình đầu tiên trong My Presets, hết trận thì vào trận mới.":
+        "Plays Demon Duel with the first line-up in My Presets, match after match.",
+    "trận đã đánh":
+        "matches played",
+    "Trong game vào Lineup > My Presets, để đội hình muốn đánh ở dòng đầu tiên. Vào trận tác vụ bấm Use đúng dòng đầu đó.":
+        "In the game open Lineup > My Presets and put the line-up you want in the first row. In a match the task presses Use on that first row.",
+    "Mở màn Demon Duel (có nút Battle) rồi bấm Bắt đầu. Thức thần game ghi Suggested thì mua ngay; đầu trận chưa có thì mua tạm con rẻ cho đủ quân, sau đó thay dần.":
+        "Open the Demon Duel screen (the one with Battle), then press Start. Shikigami the game marks Suggested are bought at once; early on, cheap ones fill the board and are replaced later.",
+    "Dừng khi đủ Itachi tuần":
+        "Stop at the weekly Itachi limit",
+    "Bỏ tick thì đánh hoài tới khi bạn bấm Dừng.":
+        "Unticked, it plays on until you press Stop.",
+    "Không đọc được số Itachi tuần ở sảnh Demon Duel nên tác vụ dừng. Muốn đánh tiếp thì bỏ tick \"Dừng khi đủ Itachi tuần\".":
+        "The weekly Itachi count in the Demon Duel lobby could not be read, so the task stopped. To play on, untick \"Stop at the weekly Itachi limit\".",
+    "Đã đủ %d/%d Itachi tuần. Lượt này đánh %d trận.":
+        "Weekly Itachi reached: %d/%d. Matches played this run: %d.",
+    "Bấm Battle %d lần mà game không tìm trận. Lượt này đánh %d trận.":
+        "Pressed Battle %d times but the game did not look for a match. Matches played this run: %d.",
+    "Không mở được bảng Lineup trong trận Demon Duel nên tác vụ dừng.":
+        "The Lineup screen would not open during the Demon Duel match, so the task stopped.",
+    "Chưa có đội hình nào ở dòng đầu My Presets. Bạn lưu đội hình muốn đánh lên dòng đầu (Lineup > My Presets) rồi bấm Bắt đầu lại.":
+        "The first row of My Presets has no line-up. Save the one you want there (Lineup > My Presets), then press Start again.",
+    "Bấm Use %d lần mà game không nhận đội hình.":
+        "Pressed Use %d times but the game did not take the line-up.",
     "Sẵn sàng":
         "Ready",
     "Đang chạy":

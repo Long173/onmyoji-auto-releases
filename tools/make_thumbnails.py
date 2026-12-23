@@ -62,6 +62,7 @@ THUMBS: Dict[str, Thumb] = {
     "area_boss": Thumb(("ĐỊA", "VỰC"), "Area Boss"),
     "bondling": Thumb(("KHẾ", "LINH"), "Bondling"),
     "secret_zone": Thumb(("PHÓ BẢN", "BÍ MẬT"), "Secret Zone", "62% 50%"),
+    "demon_duel": Thumb(("DEMON", "DUEL"), "Demon Duel"),
     "android": Thumb(("TRÊN", "ANDROID"), "Không cần máy tính", kanji="陰陽師"),
 }
 

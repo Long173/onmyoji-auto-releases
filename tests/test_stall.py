@@ -15,6 +15,7 @@ import pytest
 
 import area_boss
 import bondling
+import demon_duel
 import demon_parade
 import duel
 import event_clicker
@@ -254,6 +255,7 @@ BUILDERS = {
     "area_boss": lambda c, **k: area_boss.AreaBossWorker(1, control=c, **k),
     "bondling": lambda c, **k: bondling.BondlingWorker(1, control=c, **k),
     "secret_zone": lambda c, **k: secret_zone.SecretZoneWorker(1, control=c, **k),
+    "demon_duel": lambda c, **k: demon_duel.DemonDuelWorker(1, control=c, **k),
 }
 
 
@@ -267,7 +269,7 @@ def play(monkeypatch, clock):
 
     monkeypatch.setattr(TaskWorker, "_sleep", sleep)
     for module in (realm_raid, duel, area_boss, souls_dungeon, exploration,
-                   demon_parade, bondling, secret_zone):
+                   demon_parade, bondling, secret_zone, demon_duel):
         monkeypatch.setattr(module.time, "monotonic", clock)
 
     def play(task, control, hours=3.0, tick=0.2, **options):

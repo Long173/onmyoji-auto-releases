@@ -18,6 +18,7 @@
 | **[Địa vực](https://onmyojitool.id.vn/tac-vu/dia-vuc.html)** | Đánh lần lượt Area Boss trong mục Add, thua thì đánh lại, đủ 3 con thì dừng |
 | **[Khế linh](https://onmyojitool.id.vn/tac-vu/bat-khe-linh.html)** | Search tới khi đủ số con đã chọn, rồi bắt hết; không bấm Echo Pact |
 | **[Phó bản bí mật](https://onmyojitool.id.vn/tac-vu/pho-ban-bi-mat.html)** | Đánh lần lượt 10 tầng Secret Zone của tuần để lấy quà, thua thì đánh lại |
+| **[Demon Duel](https://onmyojitool.id.vn/tac-vu/demon-duel.html)** | Tự đánh cờ Demon Duel theo đội hình đầu tiên trong My Presets, đủ Itachi tuần thì dừng |
 | **[Event](https://onmyojitool.id.vn/tac-vu/event.html)** | Tự bấm lặp lại để đánh event |
 
 - **Chạy nền:** không chiếm chuột, không cần để game ở trước, thu nhỏ vẫn chạy.
@@ -37,7 +38,7 @@
 
 ## Bản Android (APK)
 
-Dành cho điện thoại, máy tính bảng, không cần máy tính. Đủ 9 tác vụ, điều khiển bằng bong bóng nổi trên game.
+Dành cho điện thoại, máy tính bảng, không cần máy tính. 9 tác vụ (chưa có Demon Duel), điều khiển bằng bong bóng nổi trên game.
 
 1. Tải **[OnmyojiTool-Android-3.44.apk](https://github.com/Long173/onmyoji-auto-releases/releases/download/android-3.44/OnmyojiTool-Android-3.44.apk)** trên máy Android, chạm vào file để cài.
 2. Mở Onmyoji Tool, bật quyền **Trợ năng**.
@@ -71,7 +72,7 @@ Get-FileHash .\OnmyojiTool-<phiên bản>.zip -Algorithm SHA256
 
 🌐 **[English website + video guides](https://onmyojitool.id.vn/en/)** · ⬇️ **[Download for Windows](https://github.com/Long173/onmyoji-auto-releases/releases/latest)** · 📱 **[Download the APK](#bản-android-apk)**
 
-Tasks: Realm Raid, Demon Parade, Exploration, Souls, Duel, Area Boss, Bondling, Secret Zone and Event. The app is in English when Windows is, and in Vietnamese otherwise; change it in Settings → Language. The APK follows the phone's language.
+Tasks: Realm Raid, Demon Parade, Exploration, Souls, Duel, Area Boss, Bondling, Secret Zone, Demon Duel (Windows only for now) and Event. The app is in English when Windows is, and in Vietnamese otherwise; change it in Settings → Language. The APK follows the phone's language.
 
 ## Giấy phép
 

@@ -644,7 +644,7 @@ def index_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
                                    say("bản Android", "the Android app"),
                                    say("bản Android", "the Android app")),
     )
-    description = say("Tool auto Onmyoji miễn phí cho PC Windows: %s.",
+    description = say("Tool auto Onmyoji miễn phí cho Windows: %s.",
                       "Free auto Onmyoji tool for Windows PC: %s.") % names
     android_video = video_schema(
         android["video"],

@@ -206,6 +206,29 @@ limits = [
     "Each challenge costs 3 sushi, lost ones too. Out of sushi, it stops and buys nothing.",
 ]
 
+[tasks.demon_duel]
+slug = "demon-duel"
+shot = "A Demon Duel match in Onmyoji: the board with its Front and Rear rows, the shikigami shop above and the hand below."
+description = "Auto Onmyoji Demon Duel: plays the first line-up in My Presets, buys and places shikigami, equips souls, stops at the Itachi limit. Free, in the background."
+where = "The Demon Duel screen, the one with Battle"
+start = "In the game, put the line-up you want in the first row of My Presets. Open the Demon Duel screen, then press Start."
+steps = [
+    "Press Battle, wait for 8 players, vote for any realm.",
+    "Press Use on the first row of My Presets.",
+    "Each round, buy the shikigami the game marks Suggested. Early on, cheap ones fill the board, and 5-coin ones take their place. It keeps shopping while a battle plays.",
+    "Place each by its Front or Rear badge; defensive souls go to the front row, the others to the rear.",
+    "Keep 50 coins for interest, spend the rest on EXP, and on shop refreshes once your level matches the number of shikigami in the lineup. Below 40 HP, spend everything.",
+    "After a match, start the next. Stop at the weekly Itachi limit.",
+]
+limits = [
+    "The tool does not weigh bonds or opponents; it plays the line-up you set. No promise of a high rank.",
+    "Amulets and the shikigami of a Demon Parade round are picked at random.",
+    "With \"Stop at the weekly Itachi limit\" unticked, it plays on until you press Stop.",
+]
+
+[tasks.demon_duel.options]
+stop_at_weekly_itachi = "Reads the weekly Itachi count in the lobby after each match and stops once it is full. Unticked, it plays on."
+
 # ── FAQ on the home page ───────────────────────────────────────────────────
 # The same placeholders as content.toml's.
 

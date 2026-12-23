@@ -234,6 +234,30 @@ limits = [
     "Mỗi lượt challenge tốn 3 sushi, thua cũng tốn. Hết sushi thì tự dừng, không mua gì.",
 ]
 
+[tasks.demon_duel]
+slug = "demon-duel"
+shot = "Trận Demon Duel trong Onmyoji: bàn cờ hai hàng Front và Rear, cửa hàng thức thần ở trên và bài trên tay ở dưới."
+description = "Auto Onmyoji Demon Duel: tự đánh cờ theo đội hình đầu tiên trong My Presets, mua quân, xếp quân, gắn ngự hồn, đủ Itachi thì dừng. Miễn phí, chạy nền Windows."
+kanji = "鬼弈"
+where = "Màn Demon Duel, chỗ có nút Battle"
+start = "Trong game để đội hình muốn đánh ở dòng đầu My Presets. Mở màn Demon Duel rồi bấm Bắt đầu."
+steps = [
+    "Bấm Battle, chờ đủ 8 người, vote một realm bất kỳ.",
+    "Bấm Use đội hình ở dòng đầu My Presets.",
+    "Mỗi vòng mua thức thần game ghi Suggested. Đầu trận chưa có thì mua tạm con rẻ, gặp con 5 xu thì thay vào cho mạnh. Đang giao đấu vẫn mua bán.",
+    "Xếp quân theo nhãn Front hoặc Rear, gắn ngự hồn thủ cho hàng trước, công cho hàng sau.",
+    "Giữ 50 xu lấy lãi, dư thì mua EXP. Cấp bằng số thức thần trong đội hình rồi thì chuyển sang làm mới cửa hàng. Còn dưới 40 máu thì tiêu hết.",
+    "Hết trận thì vào trận mới. Đủ Itachi tuần thì dừng.",
+]
+limits = [
+    "Tool không tính hệ hay đối thủ, chỉ đánh theo đội hình bạn để sẵn. Không hứa hạng cao.",
+    "Amulet và thức thần trong Demon Parade thì chọn ngẫu nhiên.",
+    "Bỏ tick \"Dừng khi đủ Itachi tuần\" thì đánh hoài tới khi bạn bấm Dừng.",
+]
+
+[tasks.demon_duel.options]
+stop_at_weekly_itachi = "Đọc số Itachi tuần ở sảnh sau mỗi trận, đủ thì dừng. Bỏ tick thì đánh hoài."
+
 # ── Bản Android ─────────────────────────────────────────────────────────────
 # Phát hành riêng (tag android-<version>), nên có số phiên bản riêng. Ra APK
 # mới thì sửa ở đây và trong README.

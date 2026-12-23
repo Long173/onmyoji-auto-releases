@@ -791,6 +791,33 @@ def build_secret_zone(hwnd, control, config, on_finished, on_error):
         on_error=on_error,
     )
 
+
+# ── Demon Duel ──────────────────────────────────────────────────────────────
+
+DEMON_DUEL_FIELDS = (
+    Field("", NOTE, "Trong game vào Lineup > My Presets, để đội hình muốn đánh ở "
+                    "dòng đầu tiên. Vào trận tác vụ bấm Use đúng dòng đầu đó."),
+    Field("", NOTE, "Mở màn Demon Duel (có nút Battle) rồi bấm Bắt đầu. Thức thần "
+                    "game ghi Suggested thì mua ngay; đầu trận chưa có thì mua "
+                    "tạm con rẻ cho đủ quân, sau đó thay dần."),
+    Field("stop_at_weekly_itachi", TOGGLE, "Dừng khi đủ Itachi tuần", default=True),
+    Field("", NOTE, "Bỏ tick thì đánh hoài tới khi bạn bấm Dừng."),
+)
+
+
+def build_demon_duel(hwnd, control, config, on_finished, on_error):
+    import demon_duel
+
+    return demon_duel.DemonDuelWorker(
+        hwnd=hwnd,
+        stop_at_weekly_itachi=as_bool(config["stop_at_weekly_itachi"]),
+        accept_wanted_quest=config["wanted_invite"] == ACCEPT,
+        control=control,
+        on_finished=on_finished,
+        on_error=on_error,
+    )
+
+
 # ── the registry ────────────────────────────────────────────────────────────
 
 # Every task here is implemented. A spec may also be *declared* without a
@@ -902,6 +929,16 @@ TASKS: Tuple[TaskSpec, ...] = (
         fields=SECRET_ZONE_FIELDS,
         build=build_secret_zone,
         video="https://youtu.be/6cyVMedL3Tk",
+    ),
+    TaskSpec(
+        id="demon_duel",
+        name="Demon Duel",
+        kicker="Tác vụ · Demon Duel",
+        summary="Tự đánh cờ Demon Duel theo đội hình đầu tiên trong My Presets, "
+                "hết trận thì vào trận mới.",
+        progress_label="trận đã đánh",
+        fields=DEMON_DUEL_FIELDS,
+        build=build_demon_duel,
     ),
 )
 

@@ -287,6 +287,81 @@ dừng, không mua gì.
 
 Chưa chạy thật trọn 10 tầng; mới chạy khô (không bấm) trên MuMu 1600×900.
 
+## Demon Duel: đánh theo nhãn **Suggested**, không biết tên con nào
+
+Dựng ngày 22/12/2026 từ hai trận chơi tay trên PC (`recordings/demon_duel` và
+`demon_duel2`: 71 phút, 10.900 khung hình). Ba phần: `src/demon_duel_screen.py` đọc màn hình,
+`src/demon_duel_plan.py` quyết định mua gì đặt đâu, `src/demon_duel.py` bấm.
+
+**Đội hình là dòng đầu My Presets.** Bấm Use xong, game tự gắn nhãn Suggested lên các
+con thuộc đội hình, cả ở cửa hàng lẫn trên tay. Đang dùng thì nút Use thành Cancel.
+Con có nhãn là quân chính, thấy là mua. Con không nhãn là quân tạm: chỉ mua khi bàn
+còn chỗ, ưu tiên con đã có một bản, rồi tới con đắt nhất trong 1 tới 3 xu.
+
+**Chữ Prep chưa đủ để biết được đánh.** Lúc trận trước chưa xong, đồng hồ đã ghi Prep
+kèm dòng "Waiting for other battles to finish". Dòng đó trong suốt nên khớp ảnh thường
+chỉ được 0.6 tới 0.95; so nét chữ nổi thì tách hẳn (trên 0.5 là có). Đồng hồ 3 giây cuối
+đổi sang màu đỏ; còn dưới 5 giây thì không kéo gì nữa.
+
+**Những gì trận đánh thật đầu tiên dạy (23/12/2026, hạng 2/8, 35 vòng):**
+
+- Để dành 50 xu ngay từ vòng 1, không mua cấp sớm: thua liên tiếp cũng có thêm xu.
+- Còn 52 xu là thôi làm mới cửa hàng: ra thẻ cần mua thì lại phải tiêu vào 50 xu để dành.
+- Con 5 xu không có nhãn vẫn mua, để thay quân tạm rẻ nhất. Quân đứng sẵn trên bàn mà
+  tool không tự đặt thì coi là quân tạm.
+- Vòng Prep không đủ dài cho cả xếp quân lẫn mua sắm, nên lúc giao đấu vẫn mua, bán,
+  làm mới. Hiệu ứng chiêu hay che cửa hàng và túi xu: phải hụt nhiều lần liền mới bấm lại.
+- Sau Refresh, bài lật khoảng một giây; phải đọc hai lần giống nhau mới quyết định.
+- Đổi hai con cùng nhãn cùng giá thì bài trên tay đọc y như cũ. Tool so hình lá bài, nhớ
+  hình con đang đứng ở từng ô, và mỗi ô chỉ thử một lần mỗi vòng. Thiếu chỗ này nó đổi
+  qua đổi lại hai con mãi.
+- Quá 10 lá thì game hiện "Hand full" và không cho đổi quân; đúng 10 lá thì chỉ từ chối
+  bán thêm. Gặp vậy thì gắn ngự hồn trước, không gắn được thì bán lá ít cần nhất.
+- Từ 100 xu trở lên con số nằm rộng hơn, có ô đọc riêng (`COINS_WIDE_BOX`).
+- Đủ cấp cho cả đội hình mà vẫn dư trên 100 xu thì mua EXP tới cấp 9 để có thêm một chỗ.
+- Thẻ có dấu tròn ở góc trái là con thứ ba cùng loại: mua vào lên sao ngay, nên mua trước
+  hết, kể cả khi đang để dành.
+- Đánh xong mà còn chờ người khác ("Waiting for other battles to finish") thì bàn đã mở
+  lại: xếp quân, gắn ngự hồn được luôn, không đợi Prep.
+- Bàn vòng boss đặt ô khác bàn thường (`Arena`).
+
+**Đọc bàn cờ:**
+
+| Cần biết | Nhận bằng |
+| --- | --- |
+| Còn chỗ đặt quân | Bình bên cạnh "3/4" màu vàng (1.000+ điểm ảnh), hết chỗ thì tối (dưới 100) |
+| Ô trống | Con búp bê trắng ở từng ô, khớp trên 0.70 |
+| Bài trên tay | Dấu cấp ở góc trái mỗi lá, luôn cùng một hàng |
+| Nhãn Suggested trên tay | Khớp trên 0.62: bị chiêu che một nửa vẫn 0.63+, không nhãn thì tối đa 0.5 |
+| Ngự hồn, ấn | Nhãn tên màu trắng dọc đáy lá, không có dấu cấp |
+| Cỡ đội hình | Đếm ô chân dung ở dòng đầu My Presets |
+| Đã có một bản | Khung vàng quanh lá ở cửa hàng (nhấp nháy, nên có lúc hụt) |
+| Máu của mình | Dòng có vòng vàng quanh ảnh; vòng vơi theo máu nên phải khớp với số |
+
+Số nào không đọc chắc thì coi như không đọc được, và vòng đó không tiêu tiền.
+
+**Tới cấp bằng số con trong đội hình thì ngưng mua EXP**, xu dư dồn vào làm mới cửa
+hàng: mỗi cấp là một chỗ trên bàn, nên cấp đó vừa đủ chỗ cho cả đội. Không đếm được thì
+dùng cấp 8.
+
+**Ấn** (emblem) kéo vào quân như ngự hồn. Con đã có hệ đó thì game từ chối, tác vụ thử
+con khác. Lá đỏ "Emblem found" phải bấm Use rồi chọn 1 trong 3 (chọn ngẫu nhiên). Tay
+cầm tối đa 10 lá.
+
+**Thả bài lên quân đang đứng thì đổi chỗ**, kể cả khi bàn đầy (giây 583,9: bàn 5/5, con
+cũ về tay). Thả vào ô trống lúc bàn đầy thì game báo "Max shikigami deployed".
+
+**Hai con giống nhau trên bàn làm yếu đội hình.** Tool không biết tên con nào, nên bấm vào
+từng con đang đứng (chỉ khi bàn đầy) và so ảnh chân dung ở bảng thông tin. Con trùng bị thay
+trước. Con đứng sai hàng thì kéo về đúng hàng, rồi nhìn lại bàn xem đã sang chưa.
+
+**Một con cao ở hàng sau che được ô trống phía trước nó.** Trước khi kéo một con sang hàng khác,
+tool bấm xem ô đó còn đúng con đã đặt không; không thì quên ô đó, chứ không kéo nhầm con phía sau.
+
+**Đã đánh thật ba trận (23/12/2026): hạng 2, 2, rồi 1.** Trận thứ ba tool đánh một mình từ đầu
+tới cuối, đủ 600/600 Itachi thì tự dừng ở sảnh. Chưa gặp thật: bị loại sớm, dòng đầu My Presets
+trống, cấp 10. Bấm Bắt đầu giữa trận thì quân đứng sẵn trên bàn bị coi là quân tạm.
+
 ## Phụ bản ngự hồn: nhận biết nút bằng **màu**, không phải hình
 
 Nút "Fight" trong phòng co-op có hai trạng thái: **vàng** khi bấm được, **xám**
