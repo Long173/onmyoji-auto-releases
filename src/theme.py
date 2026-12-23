@@ -19,7 +19,7 @@ import fonts
 
 APP_NAME = "Onmyoji Tool"
 APP_SUBTITLE = "Trung tâm tác vụ"
-APP_VERSION = "3.44"
+APP_VERSION = "3.45"
 
 # Storage identifiers, deliberately left at the old name. These are not labels
 # — they are the address of the user's data:

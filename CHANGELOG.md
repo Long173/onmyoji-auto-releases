@@ -4,6 +4,17 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.45
+
+- Tác vụ mới **Demon Duel**: tự đánh cờ theo đội hình ở dòng đầu My Presets,
+  hết trận thì vào trận mới, đủ Itachi tuần thì dừng.
+- **Thám hiểm chương** nhặt luôn rương đỏ hiện ngoài bản đồ.
+- **Khế linh** có thêm tuỳ chọn bấm Cancel để lấy quà khi bắt hụt.
+- **Phó bản bí mật** đếm đúng số tầng đã qua ở mọi loại zone.
+- Chỗ gán thêm cửa sổ báo cửa sổ nào đang chạy tác vụ khác.
+
+---
+
 ## 3.44
 
 - Có **tiếng Anh**. Lần đầu mở, app theo ngôn ngữ của Windows; người đang dùng

@@ -939,6 +939,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         progress_label="trận đã đánh",
         fields=DEMON_DUEL_FIELDS,
         build=build_demon_duel,
+        video="https://youtu.be/1zUCcXaCFjw",
     ),
 )
 

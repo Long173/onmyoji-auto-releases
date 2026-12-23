@@ -236,6 +236,7 @@ limits = [
 
 [tasks.demon_duel]
 slug = "demon-duel"
+video_date = "2026-12-22T20:57:50-08:00"
 shot = "Trận Demon Duel trong Onmyoji: bàn cờ hai hàng Front và Rear, cửa hàng thức thần ở trên và bài trên tay ở dưới."
 description = "Auto Onmyoji Demon Duel: tự đánh cờ theo đội hình đầu tiên trong My Presets, mua quân, xếp quân, gắn ngự hồn, đủ Itachi thì dừng. Miễn phí, chạy nền Windows."
 kanji = "鬼弈"
