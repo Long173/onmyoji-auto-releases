@@ -4,6 +4,15 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.46
+
+- **Demon Duel có trên bản Android**, điện thoại dài tới 20:9 và máy tính bảng.
+- Demon Duel xếp quân đúng ô ở vòng boss bộ xương.
+- Chơi Demon Duel lần đầu, tool tự bỏ qua bảng "Start tutorials?".
+- Không còn thử thay quân vào ô của quái triệu hồi.
+
+---
+
 ## 3.45
 
 - Tác vụ mới **Demon Duel**: tự đánh cờ theo đội hình ở dòng đầu My Presets,
