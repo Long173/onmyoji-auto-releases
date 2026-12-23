@@ -197,11 +197,11 @@ steps = [
     "Đọc số con đang chờ ghi dưới con đó.",
     "Chưa đủ số đã đặt thì bấm Search. Thắng trận thì thỉnh thoảng ra thêm một con ngẫu nhiên của bản đồ.",
     "Đủ số thì mở con đó, bấm Challenge và Ready. Bắt hụt thì để game tự thử lại, game không tự thử thì tool bấm Try Again.",
-    "Mỗi con bắt được, quay ra bản đồ đọc lại số, bắt tiếp tới khi hết rồi lại Search.",
+    "Bắt được thì đọc số Remaining, còn con thì bắt tiếp, hết thì quay ra bản đồ và lại Search.",
 ]
 limits = [
     "Phải bật Auto pact-form trong game. Tắt thì game dừng ở màn chọn đĩa sau mỗi trận và tác vụ đứng chờ.",
-    "Không đổi loại đĩa hay Commune with Runes, game tự nhớ lựa chọn của bạn.",
+    "Không đổi loại đĩa hay Commune with Runes, game tự nhớ lựa chọn của bạn. Riêng khi tick Cancel lấy quà thì tool chuyển sang Basic Disc.",
     "Ô ghi dấu + tool không bao giờ bấm, vì nó mở Echo Pact (tốn Star Stone). Lỡ mở thì tool đóng bằng dấu X.",
     "Mỗi lần Search hay Challenge tốn 6 sushi. Hết sushi thì tự dừng, không mua gì.",
 ]
@@ -211,6 +211,7 @@ bondling = "Con muốn bắt, kèm bản đồ của nó. Search chỉ ra con c�
 stock = "Số con phải tích đủ trước khi vào bắt. Đủ rồi thì bắt tới khi hết, rồi lại tích."
 rounds = "Số con bắt được thì dừng."
 unlimited = "Bỏ qua số con, chạy tới khi bạn bấm Dừng hoặc hết sushi."
+cancel_on_miss = "Nhận quà mà giữ con khế linh: tool tự chọn Basic Disc, đặt No cho cả hai mục trong Setting On, và bấm Cancel mỗi lần bắt hụt."
 
 [tasks.secret_zone]
 slug = "pho-ban-bi-mat"

@@ -229,15 +229,26 @@ Thấy chữ số mới hay một bản đồ vẽ khác: cắt thêm mẫu bằ
 1122×633) rồi lấy cửa sổ quanh chữ số như `bondling_count.digit_window`, đặt tên
 `<số>_<chữ cái>.png`.
 
-**Mỗi lần vào Pact-forming chỉ bắt một con.** Bắt được (thấy thẻ khế linh) thì quay ra
-bản đồ đọc lại số, không đọc dòng "Remaining". Màn Pact-forming do người chơi mở sẵn
-cũng bị thoát ra, vì có thể là con khác.
+**Còn con thì ở lại Pact-forming.** Bắt được (thấy thẻ khế linh) thì đọc "Remaining:
+N/99" dưới nút Challenge: khác 0 thì đánh tiếp, bằng 0 hoặc đọc không ra sau 3 lượt thì
+quay ra bản đồ đọc lại số. Chỉ cần biết chữ số đầu có phải số 0 không (số 0 thật từ 0,88,
+số 9 giống nhất chỉ 0,82). Màn Pact-forming do người chơi mở sẵn
+thì đọc tên con (đúng con 0,94 trở lên, khác con cao nhất 0,53): đúng con đã chọn thì đánh
+luôn, khác con thì quay ra. Chưa có ảnh tên Seductress và Fox Fire
+(`screenshots/Bondling/names/`): chọn hai con này mà tên lạ thì tin là người chơi mở đúng.
 
 **Cài đặt bắt do game nhớ.** Loại đĩa, Commune with Runes và Auto pact-form người
 chơi chọn trong game (Setting On ở màn Pact-forming). Tắt Auto pact-form thì sau mỗi
 trận game dừng ở màn chọn đĩa (143/2/0) và tác vụ để yên màn đó, nên ghi chú trong
 app yêu cầu bật. Bắt hụt thì chờ game tự thử lại (2 giây đếm ngược); 6 giây không
 thử thì tác vụ bấm Try Again. Bắt hụt không trừ số con, chỉ tốn đĩa.
+
+**Bắt hụt thì Cancel lấy quà** (tuỳ chọn, mặc định tắt) là mẹo của người chơi: cố tình
+bắt hụt để lấy quà mà giữ con khế linh. Mỗi lần chạy, tác vụ mở Setting On một lần, bật
+Auto pact-form, chọn Basic Disc, đặt No cho "Use Disc continuously" và "Line up Bonded
+Shikigami first", bấm OK. Ô đã tick nhận bằng màu xanh (0,65 trở lên, ô trống 0). Hụt thì
+bấm Cancel rồi Challenge tiếp luôn, vì con khế linh vẫn còn. Chạy thật ngày 23/12/2026:
+Cancel xong game về lại màn Pact-forming.
 
 **Search không phải lần nào cũng ra con.** Bốn lần Search liên tiếp ngày 18/12 không
 ra con nào, nên số đứng yên lâu là bình thường. Mỗi trận có màn quà, và màn đó được

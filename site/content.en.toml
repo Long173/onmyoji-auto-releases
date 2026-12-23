@@ -171,11 +171,11 @@ steps = [
     "Read how many are waiting, written under it.",
     "Fewer than you set: press Search. A won battle now and then brings an extra random bondling of the map.",
     "Enough: open it, press Challenge and Ready. A missed capture is retried by the game, or the tool presses Try Again.",
-    "After each capture, read the number again, capture until none is left, then Search again.",
+    "After each capture, read Remaining: capture on while any are left, then go back to the map and Search again.",
 ]
 limits = [
     "Auto pact-form must be on in the game. Off, the game stops at the disc screen after each battle and the task waits.",
-    "It does not change the disc type or Commune with Runes; the game remembers your choice.",
+    "It does not change the disc type or Commune with Runes; the game remembers your choice. The one exception is cancelling misses, which switches to Basic Disc.",
     "The tool never presses a slot marked +, since it opens Echo Pact (costs Star Stones). If it opens by mistake, the tool closes it with the X.",
     "Each Search or Challenge costs 6 sushi. Out of sushi, it stops and buys nothing.",
 ]
@@ -185,6 +185,7 @@ bondling = "The bondling to capture, with its map. Search only brings bondlings 
 stock = "How many must stock up before capturing. Then it captures until none is left, and stocks up again."
 rounds = "Stop after this many captures."
 unlimited = "Ignore the capture count and run until you press Stop or the sushi runs out."
+cancel_on_miss = "Take the rewards and keep the bondling: the tool picks Basic Disc, sets both choices in Setting On to No, and presses Cancel on every miss."
 
 [tasks.secret_zone]
 slug = "secret-zone"

@@ -711,12 +711,22 @@ EN: Dict[str, str] = {
         "Stock up to",
     " con bắt được":
         " captured",
-    "Trước khi chạy, mở Setting On ở màn Pact-forming trong game và BẬT \"Auto pact-form\" cùng \"Use Disc continuously\". Tắt thì game dừng ở màn chọn đĩa sau mỗi trận và tác vụ sẽ đứng chờ.":
-        "Before running, open Setting On on the game's Pact-forming screen and turn ON \"Auto pact-form\" and \"Use Disc continuously\". Without them the game stops at the disc screen after each battle and the task waits there.",
+    "Trước khi chạy, mở Setting On ở màn Pact-forming trong game và BẬT \"Auto pact-form\" cùng \"Use Disc continuously\". Tắt thì game dừng ở màn chọn đĩa sau mỗi trận và tác vụ sẽ đứng chờ. Đã tick Cancel lấy quà thì khỏi làm bước này.":
+        "Before running, open Setting On on the game's Pact-forming screen and turn ON \"Auto pact-form\" and \"Use Disc continuously\". Without them the game stops at the disc screen after each battle and the task waits there. Not needed with \"Cancel a miss for its rewards\" ticked.",
+    "Bắt hụt thì Cancel lấy quà":
+        "Cancel a miss for its rewards",
+    "Tick \"Bắt hụt thì Cancel lấy quà\" khi muốn nhận quà mà giữ con khế linh: tool tự mở Setting On, chọn Basic Disc và đặt No cho cả hai mục để khó bắt trúng, mỗi lần hụt thì bấm Cancel. Bỏ tick thì tool không đụng tới bảng này, bạn tự chỉnh lại trong game.":
+        "Tick \"Cancel a miss for its rewards\" to take the rewards and keep the bondling: the tool opens Setting On itself, picks Basic Disc and sets both choices to No to make a catch unlikely, and presses Cancel on every miss. Unticked, the tool leaves that panel alone; set it back in the game yourself.",
+    "Bấm Cancel %d lần mà màn bắt hụt không đóng.":
+        "Pressed Cancel %d times and the missed-capture screen never closed.",
+    "Không chỉnh được bảng Configuring Pact-forming, tác vụ dừng.":
+        "Could not set the Configuring Pact-forming panel; the task stopped.",
+    "Không mở được bảng Setting On ở màn Pact-forming, tác vụ dừng.":
+        "Could not open Setting On on the Pact-forming screen; the task stopped.",
     "Loại đĩa và Commune with Runes chọn trong game, game tự nhớ; tool không đổi. Khoá đội hình (Line-up) thì game tự Ready, không khoá thì tool bấm Ready giúp.":
         "The disc type and Commune with Runes are chosen in the game, which remembers them; the tool does not change them. With the line-up locked the game presses Ready itself, otherwise the tool presses it for you.",
-    "Mở màn Bondling Fairyland rồi bấm Bắt đầu. Tool bấm Search (6 sushi mỗi lần, thắng thì thỉnh thoảng ra một con ngẫu nhiên trong bản đồ) tới khi con đã chọn đủ số, rồi vào bắt từng con tới khi hết, rồi lại Search.":
-        "Open the Bondling Fairyland screen, then press Start. The tool presses Search (6 sushi a time; a win now and then brings a random bondling of the map) until the chosen one has stocked up, then captures them one by one until none is left, then Searches again.",
+    "Mở màn Bondling Fairyland rồi bấm Bắt đầu. Tool bấm Search (6 sushi mỗi lần, thắng thì thỉnh thoảng ra một con ngẫu nhiên trong bản đồ) tới khi con đã chọn đủ số, rồi vào bắt từng con tới khi hết, rồi lại Search. Mở sẵn màn Pact-forming của con đã chọn thì tool đánh luôn.":
+        "Open the Bondling Fairyland screen, then press Start. The tool presses Search (6 sushi a time; a win now and then brings a random bondling of the map) until the chosen one has stocked up, then captures them one by one until none is left, then Searches again. Started on the chosen bondling's Pact-forming screen, it fights right away.",
     "Ô ghi dấu + (chưa có con nào) tool không bao giờ bấm: nó mở Echo Pact, tốn Star Stone. Hết sushi thì tác vụ dừng, không mua gì.":
         "The tool never presses a slot marked + (none stocked): that opens Echo Pact, which costs Star Stones. Out of sushi, the task stops and buys nothing.",
     "Phó bản bí mật":

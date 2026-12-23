@@ -320,18 +320,70 @@ def test_pact_forming_this_run_opened_is_challenged():
     assert made._awaiting_catch
 
 
-def test_pact_forming_the_player_opened_is_left_for_the_map():
-    """It may be another Bondling: the map says which is which."""
+def pact_of(name):
+    """The Pact-forming screen with this Bondling's name on it."""
+    frame = load("pact")
+    if name is not None:
+        path = bondling.template("Bondling", "names/%s.png" % name)
+        picture = cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR)
+        height, width = picture.shape[:2]
+        frame[202:202 + height, 200:200 + width] = picture
+    return frame
+
+
+@pytest.mark.parametrize("name", ["tomb_guard", "azure_basan", "snowball", "kuro",
+                                  "soul_edge", "lunar_lepus"])
+def test_the_target_already_open_is_fought_there_and_any_other_left(name):
+    for target, place in ((name, CHALLENGE),
+                          ("kuro" if name != "kuro" else "snowball", BACK)):
+        made, shown = build(pact_of(name), bondling=target)
+        step(made)
+        assert len(shown.clicks) == 1 and near(shown.clicks[0], place)
+
+
+@pytest.mark.parametrize("target, place", [
+    ("lunar_lepus", BACK),              # its name is known, and is not there
+    ("fox_fire", CHALLENGE)])           # no picture of its name to go by
+def test_a_name_that_does_not_read_is_looked_at_again_first(target, place):
+    made, shown = build(pact_of(None), bondling=target)
+    for _ in range(bondling.NAME_LOOKS):
+        step(made)
+    assert shown.clicks == []
+    step(made)
+    assert len(shown.clicks) == 1 and near(shown.clicks[0], place)
+
+
+def none_remaining():
+    """The Pact-forming screen with its "10/99" turned into "0/99"."""
+    frame = load("pact")
+    frame[588:612, 1073:1112] = frame[588:612, 1083:1122].copy()
+    return frame
+
+
+def test_after_a_catch_it_fights_on_while_any_remain():
     made, shown = build("pact")
+    made._opened = made._check_remaining = True
+    step(made)
+    assert len(shown.clicks) == 1 and near(shown.clicks[0], CHALLENGE)
+
+
+def test_after_the_last_catch_it_goes_back_to_the_map():
+    made, shown = build(none_remaining())
+    made._opened = made._check_remaining = True
     step(made)
     assert len(shown.clicks) == 1 and near(shown.clicks[0], BACK)
 
 
-def test_after_a_catch_it_goes_back_to_read_the_count():
-    made, shown = build("pact")
-    made._opened = made._caught_here = True
+def test_a_remaining_that_does_not_read_is_waited_for_then_left_to_the_map():
+    frame = load("pact")
+    frame[585:633, 940:] = 0
+    made, shown = build(frame)
+    made._opened = made._check_remaining = True
+    for _ in range(bondling.REMAINING_LOOKS):
+        step(made)
+    assert shown.clicks == []
     step(made)
-    assert near(shown.clicks[0], BACK)
+    assert len(shown.clicks) == 1 and near(shown.clicks[0], BACK)
 
 
 def test_the_card_counts_one_capture_and_is_tapped_away():
@@ -364,6 +416,88 @@ def test_a_miss_is_left_to_the_game_first_then_tried_again(monkeypatch):
     monkeypatch.setattr(bondling, "TRY_AGAIN_WAIT_SECONDS", 0)
     step(made)
     assert len(shown.clicks) == 1 and near(shown.clicks[0], (690, 550), 20)
+
+
+# ── cancelling a miss for its rewards ───────────────────────────────────────
+
+def cancelling(screen):
+    made, shown = build(screen)
+    made._cancel_on_miss = True
+    made._opened = True
+    return made, shown
+
+
+def ticked(*places):
+    """The panel with these ticked: the blue tick copied from Basic Disc."""
+    frame, reach = load("settings"), bondling.TICK_HALF + 4
+    x, y = bondling.BASIC_DISC
+    tick = frame[y - reach:y + reach, x - reach:x + reach].copy()
+    for x, y in places:
+        frame[y - reach:y + reach, x - reach:x + reach] = tick
+    return frame
+
+
+def test_a_miss_is_cancelled_at_once_and_fought_again():
+    made, shown = cancelling("missed")
+    made._settings_done = True
+    made._awaiting_catch = True
+    step(made)
+    assert len(shown.clicks) == 1 and near(shown.clicks[0], bondling.MISS_CANCEL)
+    assert made.progress == 0 and not made._awaiting_catch
+    shown.show("pact")
+    step(made)
+    assert near(shown.clicks[-1], CHALLENGE)
+
+
+def test_a_cancel_that_does_nothing_ends_the_run(monkeypatch):
+    monkeypatch.setattr(bondling, "REPEAT_SECONDS", 0)
+    made, shown = cancelling("missed")
+    for _ in range(bondling.PRESS_LIMIT):
+        assert not step(made)
+    assert step(made) and len(shown.clicks) == bondling.PRESS_LIMIT
+
+
+def test_the_disc_panel_is_opened_before_the_first_challenge():
+    made, shown = cancelling("pact")
+    step(made)
+    assert len(shown.clicks) == 1 and near(shown.clicks[0], (83, 385))
+    made._settings_done = True
+    step(made)
+    assert near(shown.clicks[-1], CHALLENGE)
+
+
+def test_the_disc_panel_is_set_one_choice_at_a_time_then_confirmed():
+    made, shown = cancelling("settings")
+    step(made)
+    shown.show(ticked(bondling.ONE_DISC))
+    step(made)
+    shown.show(ticked(bondling.ONE_DISC, bondling.NO_BONDED))
+    step(made)
+    assert shown.clicks == [bondling.ONE_DISC, bondling.NO_BONDED,
+                            bondling.SETTINGS_OK]
+    assert made._settings_done
+
+
+def test_auto_pact_form_is_switched_on_first():
+    made, shown = cancelling("settings")
+    frame = load("settings")
+    frame[178:198, 668:716] = (60, 60, 60)
+    shown.show(frame)
+    step(made)
+    assert shown.clicks == [bondling.AUTO_SWITCH]
+
+
+def test_a_panel_that_never_changes_ends_the_run():
+    made, shown = cancelling("settings")
+    for _ in range(bondling.SETTINGS_LIMIT):
+        assert not step(made)
+    assert step(made) and len(shown.clicks) == bondling.SETTINGS_LIMIT
+
+
+def test_without_the_option_an_open_panel_is_closed_unchanged():
+    made, shown = build("settings")
+    step(made)
+    assert shown.clicks == [bondling.SETTINGS_CANCEL]
 
 
 def test_ready_is_pressed():

@@ -28,9 +28,15 @@ pact-form are the player's, set once in the game. A miss costs discs but not
 the Bondling, so "Try Again" is pressed when the game does not press it
 itself.
 
-**One capture per visit to Pact-forming.** After a catch the task goes back to
-the map and reads the count again, rather than reading "Remaining" — one more
-reader for a number the map already shows.
+**Unless the player wants the misses.** With ``cancel_on_miss`` a miss is
+cancelled for its rewards, which keeps the Bondling to be fought again. The run
+then sets the game's own panel once, for the poorest chance of a catch: Basic
+Disc, one disc a battle, no Bonded shikigami in the line-up.
+
+**Pact-forming is left only when none remains.** After a catch the "Remaining:
+N/99" under Challenge says whether to fight on; at 0, or unread, the task goes
+back to the map, whose count decides. A cancelled miss keeps the Bondling, so
+nothing is read after one.
 
 Templates scored on 266 frames; worst on its own screen / best on any other:
 
@@ -44,14 +50,17 @@ Templates scored on 266 frames; worst on its own screen / best on any other:
 from __future__ import annotations
 
 import logging
+import os
 import time
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple
 
+import cv2
+
 import bondling_count
 import geometry
 import wanted_invite
-from game_control import CaptureError, GameControl
+from game_control import CaptureError, GameControl, read_image
 from geometry import Point, Region, bottom, centre
 from paths import template
 from task_worker import Callback, TaskWorker
@@ -92,8 +101,11 @@ TPL_GO_HEIAN = template("Bondling", "goHeian.png")      # shown on Ominous Land
 TPL_GO_OMINOUS = template("Bondling", "goOminous.png")  # shown on Heian-Kyo
 TPL_PACT = template("Bondling", "pactForming.png")      # Pact-forming's title
 TPL_CHALLENGE = template("Bondling", "challenge.png")
+TPL_REMAINING = template("Bondling", "remaining.png")    # "Remaining:"
+TPL_REMAINING_ZERO = template("Bondling", "remainingZero.png")
 TPL_ECHO = template("Bondling", "echoPact.png")
 TPL_TRY_AGAIN = template("Bondling", "tryAgain.png")
+TPL_SETTINGS = template("Bondling", "discSettings.png")  # the disc panel
 TPL_CARD = template("Bondling", "cardBonus.png")        # the caught one's card
 TPL_READY = template("AreaBoss", "ready.png")
 TPL_FAILED = template("AreaBoss", "failed.png")
@@ -109,8 +121,11 @@ SEARCH_REGION: Region = bottom(((960, 490), (1122, 600)))
 GO_HEIAN_REGION: Region = centre(((0, 220), (170, 320)))
 GO_OMINOUS_REGION: Region = centre(((960, 230), (1122, 320)))
 CHALLENGE_REGION: Region = bottom(((940, 490), (1122, 590)))
+NAME_REGION: Region = geometry.left(centre(((180, 188), (330, 242))))
+REMAINING_REGION: Region = bottom(((950, 583), (1122, 616)))
 ECHO_REGION: Region = bottom(((440, 520), (700, 610)))
 TRY_AGAIN_REGION: Region = bottom(((560, 500), (820, 600)))
+SETTINGS_REGION: Region = centre(((440, 50), (690, 110)))
 CARD_REGION: Region = ((600, 250), (780, 340))
 READY_REGION: Region = ((940, 470), (1122, 633))
 FAILED_REGION: Region = ((460, 335), (660, 395))
@@ -121,10 +136,25 @@ PROMPT_REGION: Region = ((400, 590), (720, 633))
 # count opens that Bondling.
 SLOTS: Tuple[Point, ...] = ((211, 481), (395, 509), (613, 483), (836, 474))
 
+# From the end of "Remaining:" to where its first digit is, and how far.
+FIRST_DIGIT = (5, 20)
+ZERO_ACCURACY = 0.88                            # a 9 scores 0.82
+
 # --- Fixed places to press -------------------------------------------------
 BACK: Point = geometry.left((35, 33))
 ECHO_CLOSE: Point = (842, 66)
 RESULT_TAP: Point = bottom((560, 612))
+MISS_CANCEL: Point = bottom((432, 550))         # left of Try Again
+
+# The disc panel, opened from Pact-forming.
+SETTINGS_OPEN: Point = geometry.left(centre((83, 385)))
+AUTO_SWITCH: Point = (692, 188)
+AUTO_LIT: Point = (681, 188)                    # orange while the switch is on
+BASIC_DISC, ONE_DISC, NO_BONDED = (470, 264), (637, 427), (637, 507)
+SETTINGS_OK, SETTINGS_CANCEL = (640, 563), (482, 563)
+TICK_HALF = 11
+TICK_BLUE, TICK_SHARE = 40, 0.3                 # ticked 0.65+, empty 0.0
+SWITCH_WARMTH = 100                             # red over blue: lit 170+
 
 # --- Tuning ----------------------------------------------------------------
 LOOP_LOG_EVERY = 30
@@ -146,6 +176,12 @@ PRESS_LIMIT = 5
 # The map's title still shows while Pact-forming loads, so a slow load costs a
 # press or two of these.
 OPEN_LIMIT = 8
+# The same for the name of a Bondling the player opened.
+NAME_LOOKS = 3
+# Passes "Remaining" may go unread before the map is asked instead.
+REMAINING_LOOKS = 3
+# Presses on the disc panel: four things to set and OK, with some to spare.
+SETTINGS_LIMIT = 10
 # Passes in a row the count must read "+" before the captures are over: a pale
 # creature crossing a "×1" must not send the run back to Search.
 ZERO_PASSES = 2
@@ -166,6 +202,7 @@ class BondlingWorker(TaskWorker):
         bondling: str = "lunar_lepus",
         stock: int = 10,
         captures: int = 0,
+        cancel_on_miss: bool = False,
         accept_wanted_quest: bool = False,
         accuracy: float = ACCURACY,
         on_finished: Callback = None,
@@ -175,8 +212,13 @@ class BondlingWorker(TaskWorker):
     ) -> None:
         super().__init__("BondlingWorker", hwnd, control, on_finished, on_error)
         self._target = BY_ID[bondling]
+        # Seductress and Fox Fire have not been seen on Pact-forming yet.
+        self._names = {b.id: path for b in BONDLINGS
+                       for path in [template("Bondling", "names/%s.png" % b.id)]
+                       if os.path.exists(path)}
         self._stock = max(1, min(bondling_count.MAX_COUNT, int(stock)))
         self._captures_wanted = max(0, int(captures))   # 0 = keep going
+        self._cancel_on_miss = cancel_on_miss
         self._accept_wanted_quest = accept_wanted_quest
         self._accuracy = accuracy
         self._digits = (digits if digits is not None
@@ -184,8 +226,12 @@ class BondlingWorker(TaskWorker):
 
         self._captured = 0
         self._capturing = False          # stock reached: fighting until none
-        self._opened = False             # this run opened the Pact-forming up
-        self._caught_here = False        # ...and caught one there
+        self._opened = False             # the Pact-forming up is the target's
+        self._check_remaining = False    # its "Remaining" to be read first
+        self._unread_name = 0
+        self._unread_remaining = 0
+        self._settings_done = False
+        self._cancelled = 0
         self._awaiting_catch = False     # Challenge pressed, no card yet
         self._count: Optional[int] = None
         self._count_at_open: Optional[int] = None
@@ -273,11 +319,14 @@ class BondlingWorker(TaskWorker):
                 "%d con đã bắt.") % self._captured)
         if self._sees(TPL_ECHO, ECHO_REGION):
             return self._close_echo_pact()
+        if self._sees(TPL_SETTINGS, SETTINGS_REGION):
+            return self._on_settings()
         if self._on_result():
             return False
         if self._on_missed():
-            return False
+            return bool(self._finish_message)
         self._try_again_since = None
+        self._presses.pop("cancel", None)
 
         ready = self._find(TPL_READY, READY_REGION)
         if ready is not None:
@@ -309,7 +358,7 @@ class BondlingWorker(TaskWorker):
         if self._sees(TPL_CARD, CARD_REGION):
             if self._awaiting_catch:
                 self._awaiting_catch = False
-                self._caught_here = True
+                self._check_remaining = True
                 self._captured += 1
                 self._stall.moved_on("caught")
                 logger.info("%s captured (%d this run)",
@@ -328,6 +377,9 @@ class BondlingWorker(TaskWorker):
         if again is None:
             return False
         self._stall.moved_on("missed")
+        if self._cancel_on_miss:
+            self._cancel_miss()
+            return True
         now = time.monotonic()
         if self._try_again_since is None:
             self._try_again_since = now
@@ -339,29 +391,139 @@ class BondlingWorker(TaskWorker):
             self._sleep(POLL_SECONDS)
         return True
 
+    def _cancel_miss(self) -> None:
+        """Take the rewards of a miss instead of throwing another disc."""
+        presses = self._presses.get("cancel", 0)
+        if presses >= PRESS_LIMIT:
+            self._finish(tr("Bấm Cancel %d lần mà màn bắt hụt không đóng.")
+                         % presses)
+            return
+        if not self._press("cancel", self._geometry.point(MISS_CANCEL)):
+            return
+        self._presses["cancel"] = presses + 1
+        if presses == 0:
+            self._cancelled += 1
+            logger.info("Pact not formed — cancelled for its rewards (%d this run)",
+                        self._cancelled)
+        self._awaiting_catch = False
+
+    # ---------- the disc panel ----------
+
+    def _on_settings(self) -> bool:
+        """Put the panel as ``cancel_on_miss`` needs it, one press a pass.
+
+        One the player left open is closed with nothing changed.
+        """
+        presses = self._presses.get("settings", 0)
+        if presses >= SETTINGS_LIMIT:
+            return self._finish(tr("Không chỉnh được bảng Configuring "
+                                   "Pact-forming, tác vụ dừng."))
+        where = SETTINGS_CANCEL
+        if self._cancel_on_miss:
+            where = self._setting_to_change() or SETTINGS_OK
+        if self._press("settings", self._geometry.point(centre(where)), repeat=0):
+            self._presses["settings"] = presses + 1
+            if where == SETTINGS_OK:
+                logger.info("Disc settings: Basic Disc, one a battle, no Bonded")
+                self._settings_done = True
+        return False
+
+    def _setting_to_change(self) -> Optional[Point]:
+        frame = self._control.reference_shot(gray=False)
+
+        def around(place: Point, half: int):
+            x, y = place
+            box = ((x - half, y - half), (x + half + 1, y + half + 1))
+            return geometry.cut(frame, geometry.middle(centre(box))).astype(int)
+
+        lit = around(AUTO_LIT, 2)
+        if (lit[..., 2] - lit[..., 0]).mean() < SWITCH_WARMTH:
+            return AUTO_SWITCH
+        for option in (BASIC_DISC, ONE_DISC, NO_BONDED):
+            tick = around(option, TICK_HALF)
+            if ((tick[..., 0] - tick[..., 2]) > TICK_BLUE).mean() < TICK_SHARE:
+                return option
+        return None
+
     # ---------- Pact-forming ----------
 
     def _on_pact_forming(self, challenge: Point) -> bool:
         self._presses.pop("open", None)
         if self._reached_goal:
             return self._finish_goal()
-        if not self._opened or self._caught_here:
-            # One the player opened may be another Bondling; after a catch the
-            # map's count is what says whether to come back.
-            self._opened = self._caught_here = False
+        if not self._opened:                    # opened by the player
+            is_target = self._shows_target()
+            if is_target is None and self._unread_name < NAME_LOOKS:
+                self._unread_name += 1          # a banner across the name
+                self._sleep(POLL_SECONDS)
+                return False
+            self._unread_name = 0
+            # A name with no picture to compare is taken at the player's word.
+            self._opened = self._check_remaining = (
+                is_target if is_target is not None
+                else self._target.id not in self._names)
+        if self._opened and self._check_remaining:
+            left = self._any_remaining()
+            if left is None and self._unread_remaining < REMAINING_LOOKS:
+                self._unread_remaining += 1     # the screen still fading in
+                self._sleep(POLL_SECONDS)
+                return False
+            self._unread_remaining = 0
+            self._check_remaining = False
+            self._opened = bool(left)
+        if not self._opened:
+            # Another Bondling, or none left: the map is where to go on from.
             self._press("back", self._geometry.point(BACK))
             return False
+        if self._cancel_on_miss and not self._settings_done:
+            return self._open_settings()
+        self._presses.pop("settings", None)
         # No progress sign here: a press that leads nowhere would restart the
         # stall clock on every press. The battle's own screens say it moved.
         if self._press("challenge", challenge):
             self._awaiting_catch = True
         return False
 
+    def _shows_target(self) -> Optional[bool]:
+        """Whether the name on Pact-forming is the target's; None when it is
+        none that is known."""
+        for bondling_id, path in self._names.items():
+            if self._sees(path, NAME_REGION):
+                return bondling_id == self._target.id
+        return None
+
+    def _any_remaining(self) -> Optional[bool]:
+        """Whether "Remaining: N/99" is above 0. None when it is not readable."""
+        frame = self._control.reference_shot(gray=True)
+        label, zero = (read_image(path, cv2.IMREAD_GRAYSCALE)
+                       for path in (TPL_REMAINING, TPL_REMAINING_ZERO))
+        strip = geometry.cut(frame, REMAINING_REGION)
+        _, score, _, (x, y) = cv2.minMaxLoc(
+            cv2.matchTemplate(strip, label, cv2.TM_CCOEFF_NORMED))
+        if score < self._accuracy:
+            return None
+        end = x + label.shape[1]
+        digit = strip[max(0, y - 2):y + label.shape[0] + 2,
+                      end + FIRST_DIGIT[0]:end + FIRST_DIGIT[1]]
+        if digit.shape[0] < zero.shape[0] or digit.shape[1] < zero.shape[1]:
+            return None
+        found = cv2.matchTemplate(digit, zero, cv2.TM_CCOEFF_NORMED).max()
+        return bool(found < ZERO_ACCURACY)
+
+    def _open_settings(self) -> bool:
+        presses = self._presses.get("open settings", 0)
+        if presses >= PRESS_LIMIT:
+            return self._finish(tr("Không mở được bảng Setting On ở màn "
+                                   "Pact-forming, tác vụ dừng."))
+        if self._press("open settings", self._geometry.point(SETTINGS_OPEN)):
+            self._presses["open settings"] = presses + 1
+        return False
+
     # ---------- the map ----------
 
     def _on_map(self) -> bool:
         self._presses.pop("echo", None)
-        self._opened = self._caught_here = False
+        self._opened = self._check_remaining = False
         if self._reached_goal:
             return self._finish_goal()
         if not self._switch_to_target_map():

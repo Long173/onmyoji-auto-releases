@@ -724,17 +724,25 @@ BONDLING_FIELDS = (
     Field("rounds", NUMBER, "Dừng sau", default=10, minimum=1, maximum=999,
           suffix=" con bắt được", disabled_when=("unlimited", True)),
     Field("unlimited", TOGGLE, "Chạy vĩnh viễn", default=True),
+    Field("cancel_on_miss", TOGGLE, "Bắt hụt thì Cancel lấy quà", default=False),
+    Field("", NOTE, "Tick \"Bắt hụt thì Cancel lấy quà\" khi muốn nhận quà mà giữ "
+                    "con khế linh: tool tự mở Setting On, chọn Basic Disc và đặt "
+                    "No cho cả hai mục để khó bắt trúng, mỗi lần hụt thì bấm "
+                    "Cancel. Bỏ tick thì tool không đụng tới bảng này, bạn tự "
+                    "chỉnh lại trong game."),
     Field("", NOTE, "Trước khi chạy, mở Setting On ở màn Pact-forming trong "
                     "game và BẬT \"Auto pact-form\" cùng \"Use Disc "
                     "continuously\". Tắt thì game dừng ở màn chọn đĩa sau mỗi "
-                    "trận và tác vụ sẽ đứng chờ."),
+                    "trận và tác vụ sẽ đứng chờ. Đã tick Cancel lấy quà thì "
+                    "khỏi làm bước này."),
     Field("", NOTE, "Loại đĩa và Commune with Runes chọn trong game, game tự "
                     "nhớ; tool không đổi. Khoá đội hình (Line-up) thì game tự "
                     "Ready, không khoá thì tool bấm Ready giúp."),
     Field("", NOTE, "Mở màn Bondling Fairyland rồi bấm Bắt đầu. Tool bấm Search "
                     "(6 sushi mỗi lần, thắng thì thỉnh thoảng ra một con ngẫu "
                     "nhiên trong bản đồ) tới khi con đã chọn đủ số, rồi vào bắt "
-                    "từng con tới khi hết, rồi lại Search."),
+                    "từng con tới khi hết, rồi lại Search. Mở sẵn màn "
+                    "Pact-forming của con đã chọn thì tool đánh luôn."),
     Field("", NOTE, "Ô ghi dấu + (chưa có con nào) tool không bao giờ bấm: nó mở "
                     "Echo Pact, tốn Star Stone. Hết sushi thì tác vụ dừng, "
                     "không mua gì."),
@@ -751,6 +759,7 @@ def build_bondling(hwnd, control, config, on_finished, on_error):
         stock=int(config["stock"]),
         # 0 = keep going, said with a checkbox in the UI.
         captures=0 if as_bool(config["unlimited"]) else int(config["rounds"]),
+        cancel_on_miss=as_bool(config["cancel_on_miss"]),
         accept_wanted_quest=config["wanted_invite"] == ACCEPT,
         control=control,
         on_finished=on_finished,
