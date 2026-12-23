@@ -323,7 +323,9 @@ chỉ được 0.6 tới 0.95; so nét chữ nổi thì tách hẳn (trên 0.5 l
   hết, kể cả khi đang để dành.
 - Đánh xong mà còn chờ người khác ("Waiting for other battles to finish") thì bàn đã mở
   lại: xếp quân, gắn ngự hồn được luôn, không đợi Prep.
-- Bàn vòng boss đặt ô khác bàn thường (`Arena`).
+- Bàn vòng boss đặt ô khác bàn thường (`Arena`), và có **hai** bàn boss: rắn (nền xanh, vòng 10,
+  15, 26) và bộ xương cầm kiếm (nền tím hồng, vòng 20, 33). Bản 3.45 chỉ biết bàn rắn nên ở bàn kia
+  kéo quân đều trượt. Bàn đầy thì không còn ô trống để nhìn, nên phân biệt bằng màu nền.
 
 **Đọc bàn cờ:**
 
@@ -357,6 +359,9 @@ trước. Con đứng sai hàng thì kéo về đúng hàng, rồi nhìn lại b
 
 **Một con cao ở hàng sau che được ô trống phía trước nó.** Trước khi kéo một con sang hàng khác,
 tool bấm xem ô đó còn đúng con đã đặt không; không thì quên ô đó, chứ không kéo nhầm con phía sau.
+
+**Acc chưa đánh lần nào** thì bấm Battle hiện bảng "Start tutorials?" đè lên sảnh. Tool bấm
+Skip; không thì nó che số Itachi tuần và tác vụ dừng.
 
 **Đã đánh thật ba trận (23/12/2026): hạng 2, 2, rồi 1.** Trận thứ ba tool đánh một mình từ đầu
 tới cuối, đủ 600/600 Itachi thì tự dừng ở sảnh. Chưa gặp thật: bị loại sớm, dòng đầu My Presets

@@ -21,6 +21,7 @@ on it. A guess here costs the player's coins.
 from __future__ import annotations
 
 import glob
+import itertools
 import os
 import re
 from dataclasses import dataclass
@@ -67,7 +68,7 @@ COINS_BOX: Region = ((1051, 566), (1084, 592))
 # Three digits start further left, where one or two have the coin beside them.
 # The third touches the bag's ornament: the box stops short of it.
 COINS_WIDE_BOX: Region = ((1045, 566), (1087, 592))
-LEVEL_BOX: Region = ((126, 601), (148, 617))
+LEVEL_BOX: Region = ((126, 601), (148, 619))
 ITACHI_BOX: Region = ((380, 584), (456, 601))
 WAITING_BOX: Region = ((420, 40), (700, 70))
 POT_BOX: Region = ((405, 222), (495, 280))
@@ -105,12 +106,22 @@ class Arena:
 
 HOME = Arena({FRONT: (330, 418, 507, 596, 685, 770),
               REAR: (306, 404, 501, 598, 695, 792)}, {FRONT: 352, REAR: 448})
-# The boss rounds are played on another floor, with its slots wider apart.
+# The boss rounds are played on other floors, with their slots elsewhere: one for
+# the snake, blue, and one for the skeleton with the swords, magenta.
 BOSS = Arena({FRONT: (304, 406, 509, 611, 714, 816),
               REAR: (264, 384, 503, 623, 742, 861)}, {FRONT: 342, REAR: 444})
+SKELETON = Arena({FRONT: (328, 432, 536, 641, 745, 850),
+                  REAR: (288, 408, 528, 648, 768, 888)}, {FRONT: 311, REAR: 442})
+FLOOR_BOX: Region = ((190, 300), (930, 470))
+MAGENTA_HUES, BLUE_HUES = (138, 165), (112, 137)
+FLOOR_SATURATION = 80
+MAGENTA_LEAD = 0.25                 # skeleton's 0.49 and up, snake's below zero
 # The lanterns by the home floor, either of which a panel or an icon may cover.
+# On a tall screen the players' names reach over the right one: its own left half
+# is looked for as well.
 LANTERNS = (("lanternLeft.png", ((180, 277), (230, 358))),
             ("lanternRight.png", ((887, 277), (938, 358))))
+CLEARLY_MORE_SLOTS = 2
 SLOT_SEARCH = (20, 24)              # half the box one free slot is looked for in
 
 # Three digits begin at 4-7 in the wide box, two at 10-14.
@@ -137,9 +148,14 @@ PARADE_BEAM = (470, 655)
 DARK_TEXT_LIT = 140                 # coins: dark on cream, so read inverted
 PRICE_LIT, LEVEL_LIT, ITACHI_LIT, HP_LIT = 150, 120, 105, 185
 MIN_GLYPH_WIDTH, MIN_GLYPH_HEIGHT = 2, 8
+MIN_TRIMMED_WIDTH = 6               # narrower, a column is a stroke
 GLYPH_SIZE = (14, 22)
 GLYPH_ACCURACY, GLYPH_MARGIN = 0.88, 0.05
 ASPECT_SLACK = 0.22
+PIXEL_PARTS = (-0.5, -0.25, 0.0, 0.25, 0.5)
+LIT_STEPS, LIT_SLACK = (-20, 20, 40), 2
+CLEAR_PRINT = 200                   # its brightest, under any effect far less
+EDGE_SHARE = 0.35                   # of a digit's brightness: its outermost pixels
 
 GRADE_ACCURACY = 0.78               # marks 0.80+, everything else under 0.75
 HAND_CARD_SPACING = 35
@@ -155,6 +171,7 @@ PORTRAIT_BOX: Region = ((818, 92), (866, 140))
 TAG_ACCURACY = 0.85
 HAND_TAG_ACCURACY = 0.62            # 0.63+ even half hidden, 0.5 without one
 LANTERN_ACCURACY = 0.60             # 0.97+ on the home floor, 0.36 at most on the boss's
+HALF_LANTERN_ACCURACY = 0.75        # up to 0.60 on the boss's floor
 SLOT_ACCURACY = 0.70                # a doll 0.8+, a unit or bare floor under 0.7
 WAITING_ACCURACY = 0.5
 OWNED_WARMTH = 28                   # red over blue along the card's top edge
@@ -204,6 +221,21 @@ def _runs(on: Sequence[bool], shortest: int) -> List[Tuple[int, int]]:
     return found
 
 
+def _without_coin_edge(ink: np.ndarray) -> np.ndarray:
+    """The box less the speck the coin's rim leaves at its left edge on a phone.
+
+    Too low for any digit, unlike one the box has cut.
+    """
+    runs = _runs(ink.max(axis=0) > DARK_TEXT_LIT, 1)
+    if not runs or runs[0][0] > 0:
+        return ink
+    end = runs[0][1]
+    rows = np.where(ink[:, :end].max(axis=1) > DARK_TEXT_LIT)[0]
+    if rows[-1] - rows[0] + 1 >= MIN_GLYPH_HEIGHT:
+        return ink
+    return np.pad(ink[:, end:], ((0, 0), (end, 0)))
+
+
 def face(frame: np.ndarray, card: HandCard) -> np.ndarray:
     """The picture on a card in the hand, which tells who it is."""
     (left, top), (right, bottom) = HAND_FACE_BOX
@@ -226,30 +258,112 @@ def same_faces(before: np.ndarray, after: np.ndarray,
     return all(same_face(face(before, card), face(after, card)) for card in hand)
 
 
+class _Examples:
+    """Pictures of digits, ready to be compared with a glyph all at once."""
+
+    def __init__(self, inks: Sequence[Tuple[str, np.ndarray]]) -> None:
+        self._names = np.array([name for name, _ in inks])
+        self._aspects = np.array([ink.shape[1] / ink.shape[0] for _, ink in inks])
+        self._shapes = np.stack([_normal(ink).ravel() for _, ink in inks])
+
+    def best(self, cuts: Sequence[np.ndarray]) -> Optional[str]:
+        """What the glyph is, by whichever cut of it fits best; None if unsure."""
+        best: Dict[str, float] = {}
+        for ink in cuts:
+            fits = np.abs(self._aspects - ink.shape[1] / ink.shape[0]) <= ASPECT_SLACK
+            scores = self._shapes[fits] @ _normal(ink).ravel()
+            for name, score in zip(self._names[fits], scores):
+                best[name] = max(best.get(name, -1.0), float(score))
+        ranked = sorted(((s, c) for c, s in best.items()), reverse=True)
+        if not ranked or ranked[0][0] < GLYPH_ACCURACY:
+            return None
+        if len(ranked) > 1 and ranked[0][0] - ranked[1][0] < GLYPH_MARGIN:
+            return None
+        return str(ranked[0][1])
+
+
+def _normal(ink: np.ndarray) -> np.ndarray:
+    out = cv2.resize(ink, GLYPH_SIZE, interpolation=cv2.INTER_LINEAR).astype(np.float32)
+    out = out - out.mean()
+    norm = float(np.linalg.norm(out))
+    return out / norm if norm else out
+
+
+def _between_pixels(ink: np.ndarray) -> List[np.ndarray]:
+    """The digit as it would look lying a part of a pixel further on.
+
+    On a PC a number always lies on the same pixels, so one example of a digit is
+    enough. A phone's screen is shrunk to template scale, by a different amount
+    on every model, and a digit may then fall anywhere between two pixels.
+    """
+    padded = cv2.copyMakeBorder(ink, 1, 1, 1, 1, cv2.BORDER_CONSTANT,
+                                value=int(ink.min()))
+    height, width = padded.shape
+    moved = []
+    for right, down in itertools.product(PIXEL_PARTS, repeat=2):
+        shifted = cv2.warpAffine(
+            padded, np.float32([[1, 0, right], [0, 1, down]]), (width, height),
+            flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        lit = shifted > int(ink.min()) + EDGE_SHARE * (int(ink.max()) - int(ink.min()))
+        rows, columns = np.where(lit.any(axis=1))[0], np.where(lit.any(axis=0))[0]
+        moved.append(shifted[rows[0]:rows[-1] + 1, columns[0]:columns[-1] + 1])
+    return moved
+
+
 class GlyphReader:
     """Digits of one font, told apart by stored examples."""
 
     def __init__(self, font: str) -> None:
         folder = template("DemonDuel", os.path.join("digits", font))
-        self._examples: List[Tuple[str, float, np.ndarray]] = []
+        inks: List[Tuple[str, np.ndarray]] = []
         for path in sorted(glob.glob(os.path.join(folder, "*.png"))):
             name = os.path.basename(path).split("_")[0]
-            ink = read_image(path, cv2.IMREAD_GRAYSCALE)
-            self._examples.append((SLASH if name == "slash" else name,
-                                   ink.shape[1] / ink.shape[0], self._normal(ink)))
-        if not self._examples:
+            inks.append((SLASH if name == "slash" else name,
+                         read_image(path, cv2.IMREAD_GRAYSCALE)))
+        if not inks:
             raise ValueError("No digit examples in %s" % folder)
-
-    @staticmethod
-    def _normal(ink: np.ndarray) -> np.ndarray:
-        out = cv2.resize(ink, GLYPH_SIZE,
-                         interpolation=cv2.INTER_LINEAR).astype(np.float32)
-        out = out - out.mean()
-        norm = float(np.linalg.norm(out))
-        return out / norm if norm else out
+        self._examples = _Examples(inks)
+        self._moved = _Examples([(name, moved) for name, ink in inks
+                                 for moved in _between_pixels(ink)])
 
     def characters(self, band: np.ndarray, lit: int) -> List[Optional[str]]:
         """One entry per glyph, left to right; ``None`` for one not certain."""
+        return self._read(band, lit, self._strictly)
+
+    def number(self, band: np.ndarray, lit: int) -> Optional[int]:
+        """The whole band as one number, or ``None`` if any glyph is unsure."""
+        number = _as_number(self._read(band, lit, self._strictly))
+        return number if number is not None else self._phone_number(band, lit)
+
+    def phone_characters(self, band: np.ndarray, lit: int) -> List[Optional[str]]:
+        """As ``characters``, with room for a part of a pixel."""
+        return self._read(band, lit, self._loosely)
+
+    def _phone_number(self, band: np.ndarray, lit: int) -> Optional[int]:
+        """The number as a phone shows it, at several levels of light.
+
+        Two digits may touch there, or one lose an edge. Only of clear print: an
+        effect drawn over the number fades it unevenly, and of a pale 53 no more
+        than the 3 was seen. So nothing may be left over beside the digits, and
+        every level has to span what the first one did.
+        """
+        columns = band.max(axis=0)
+        runs = _runs(columns > lit, 1)
+        if not runs or columns.max() < CLEAR_PRINT:
+            return None
+        for other in (lit, *(lit + step for step in LIT_STEPS)):
+            seen = _runs(columns > other, 1)
+            if (not seen or abs(seen[0][0] - runs[0][0]) > LIT_SLACK
+                    or abs(seen[-1][1] - runs[-1][1]) > LIT_SLACK
+                    or min(end - start for start, end in seen) < MIN_GLYPH_WIDTH):
+                continue
+            number = _as_number(self._read(band, other, self._loosely))
+            if number is not None:
+                return number
+        return None
+
+    @staticmethod
+    def _read(band: np.ndarray, lit: int, classify) -> List[Optional[str]]:
         found: List[Optional[str]] = []
         for start, end in _runs(band.max(axis=0) > lit, MIN_GLYPH_WIDTH):
             glyph = band[:, start:end]
@@ -257,31 +371,26 @@ class GlyphReader:
             ink = glyph[rows[0]:rows[-1] + 1]
             whole = (start > 0 and end < band.shape[1]
                      and ink.shape[0] >= MIN_GLYPH_HEIGHT)
-            found.append(self._classify(ink) if whole else None)
+            found.append(classify(ink) if whole else None)
         return found
 
-    def number(self, band: np.ndarray, lit: int) -> Optional[int]:
-        """The whole band as one number, or ``None`` if any glyph is unsure."""
-        text = self.characters(band, lit)
-        if not text or any(c is None or not c.isdigit() for c in text):
-            return None
-        return int("".join(c for c in text if c))
+    def _strictly(self, ink: np.ndarray) -> Optional[str]:
+        return self._examples.best([ink])
 
-    def _classify(self, ink: np.ndarray) -> Optional[str]:
-        aspect = ink.shape[1] / ink.shape[0]
-        shape = self._normal(ink)
-        best: Dict[str, float] = {}
-        for character, example_aspect, pixels in self._examples:
-            if abs(example_aspect - aspect) > ASPECT_SLACK:
-                continue
-            best[character] = max(best.get(character, -1.0),
-                                  float((shape * pixels).sum()))
-        ranked = sorted(((s, c) for c, s in best.items()), reverse=True)
-        if not ranked or ranked[0][0] < GLYPH_ACCURACY:
-            return None
-        if len(ranked) > 1 and ranked[0][0] - ranked[1][0] < GLYPH_MARGIN:
-            return None
-        return ranked[0][1]
+    def _loosely(self, ink: np.ndarray) -> Optional[str]:
+        character = self._strictly(ink)
+        if character is not None or ink.shape[1] < MIN_TRIMMED_WIDTH:
+            return character
+        height, width = ink.shape
+        return self._moved.best([ink[top:height - bottom, left:width - right]
+                                 for top, bottom, left, right
+                                 in itertools.product((0, 1), repeat=4)])
+
+
+def _as_number(text: Sequence[Optional[str]]) -> Optional[int]:
+    if not text or any(c is None or not c.isdigit() for c in text):
+        return None
+    return int("".join(c for c in text if c))
 
 
 class TableReader:
@@ -296,7 +405,11 @@ class TableReader:
         self._upgrade = self._picture("upgrade.png")
         self._hand_tag = self._picture("suggestedHand.png")
         self._doll = self._picture("emptySlot.png")
-        self._lanterns = tuple((self._picture(name), box) for name, box in LANTERNS)
+        whole = tuple((self._picture(name), box, LANTERN_ACCURACY)
+                      for name, box in LANTERNS)
+        right, box, _ = whole[-1]
+        self._lanterns = (*whole, (right[:, :right.shape[1] // 2], box,
+                                   HALF_LANTERN_ACCURACY))
         self._bridge = read_image(template("DemonDuel", "paradeBand.png"))
         self._waiting = self._raised(self._picture("waiting.png"))
 
@@ -307,11 +420,12 @@ class TableReader:
     # ---------- numbers ----------
 
     def coins(self, frame: np.ndarray) -> Optional[int]:
-        coins = self._text.number(255 - _gray(_box(frame, COINS_BOX)), DARK_TEXT_LIT)
+        coins = self._text.number(_without_coin_edge(
+            255 - _gray(_box(frame, COINS_BOX))), DARK_TEXT_LIT)
         if coins is not None:
             return coins
         ink = np.pad(255 - _gray(_box(frame, COINS_WIDE_BOX)), ((0, 0), (0, 1)))
-        digits = self._text.characters(ink, DARK_TEXT_LIT)
+        digits = self._text.phone_characters(ink, DARK_TEXT_LIT)
         if len(digits) != 3 or None in digits[:2]:
             return None
         first, _ = _runs(ink.max(axis=0) > DARK_TEXT_LIT, MIN_GLYPH_WIDTH)[0]
@@ -330,7 +444,8 @@ class TableReader:
         the box. They never read as digits, so the count has to stand between
         two of them.
         """
-        text = self._text.characters(_gray(_box(frame, ITACHI_BOX)), ITACHI_LIT)
+        text = self._text.phone_characters(
+            _gray(_box(frame, ITACHI_BOX)), ITACHI_LIT)
         found = _ITACHI_COUNT.search("".join(c or UNSURE for c in text))
         if found is None:
             return None
@@ -379,7 +494,7 @@ class TableReader:
         cards = []
         for slot in range(SHOP_SLOTS):
             left = SHOP_LEFT + SHOP_PITCH * slot
-            price = self._text.characters(
+            price = self._text.phone_characters(
                 _gray(_box(frame, PRICE_BOX, dx=left)), PRICE_LIT)
             # The coin's edge is cut by the box, so it comes first and unread.
             if not price or price[-1] not in ("1", "2", "3", "4", "5"):
@@ -479,10 +594,26 @@ class TableReader:
         a card then dropped by the wrong floor landed on someone else.
         """
         gray = _gray(frame)
-        is_home = any(_score(_box(gray, box), lantern) > LANTERN_ACCURACY
-                      for lantern, box in self._lanterns)
-        arena = HOME if is_home else BOSS
+        if any(_score(_box(gray, box), lantern) > accuracy
+               for lantern, box, accuracy in self._lanterns):
+            return HOME, self._free_on(gray, HOME)
+        seen = sorted(((arena, self._free_on(gray, arena))
+                       for arena in (HOME, BOSS, SKELETON)),
+                      key=lambda one: len(one[1]), reverse=True)
+        if len(seen[0][1]) >= len(seen[1][1]) + CLEARLY_MORE_SLOTS:
+            return seen[0]
+        arena = SKELETON if self._is_magenta(frame) else BOSS
         return arena, self._free_on(gray, arena)
+
+    @staticmethod
+    def _is_magenta(frame: np.ndarray) -> bool:
+        hsv = cv2.cvtColor(_box(frame, FLOOR_BOX), cv2.COLOR_BGR2HSV)
+        hues = hsv[..., 0][hsv[..., 1] > FLOOR_SATURATION]
+        if not len(hues):
+            return False
+        magenta, blue = (float(((hues >= low) & (hues <= high)).mean())
+                         for low, high in (MAGENTA_HUES, BLUE_HUES))
+        return magenta - blue > MAGENTA_LEAD
 
     def _free_on(self, gray: np.ndarray, arena: Arena) -> Tuple[Slot, ...]:
         half_x, half_y = SLOT_SEARCH

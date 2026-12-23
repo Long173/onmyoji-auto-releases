@@ -213,6 +213,26 @@ có), nên điểm kéo của nó đặt ở phần danh sách mà cả ba cách
 giữ chiều cao và hiện thêm hai bên, nên lấy phần 16:9 ở giữa; chưa thấy bằng
 mắt vì lúc đo sự kiện đang đóng.
 
+Bàn Demon Duel (đo 23/12/2026 trong trận thật, đổi cỡ màn MuMu giữa vòng Prep) theo
+cả hai luật: nút, túi xu, bài trên tay, cửa hàng, bảng thông tin bám mép như trên, còn
+bàn cờ là cảnh 3D lấp đầy chiều cao, nên lên 16:10 mọi thứ trên bàn **to ra** 1,107 lần
+quanh giữa màn và mất hai bên. Vòng parade trong trận lại là máy quay khác: ở 16:10 còn 0,94
+cỡ cũ và thấp xuống (`View.bridge`). `demon_duel_view.py` cắt khung hình thành từng phần
+đúng chỗ như ở 16:9, nên bộ đọc không cần biết màn hình gì. Ở 16:10 tên người chơi
+dài có thể che đèn lồng phải, cột ấn che đèn trái: hai đèn đó cho biết là bàn thường
+hay bàn boss, nên có thêm mẫu nửa trái của đèn phải và số ô trống khớp mỗi bàn.
+`tests/test_demon_duel_shapes.py` có ảnh thật.
+
+Quái do thức thần triệu hồi chiếm một ô nhưng game không tính là quân: thả thẻ lên
+đó thì bị trả về kèm "Max shikigami deployed". Bị từ chối `REFUSALS` lần thì tool
+thôi thử ô đó cho tới khi ô đổi chủ.
+
+**Số bị rơi vào giữa hai điểm ảnh.** Khung hình điện thoại thu nhỏ xuống 1122x633 nên
+nét chữ nhoè khác bản PC: số "3" ở ô cấp chỉ được 0,83. Đọc hụt cấp thì tool không dám
+tiêu xu, đọc hụt máu thì không biết mình sắp thua. `GlyphReader` vì vậy thử cả các bản
+mẫu dịch đi một phần điểm ảnh, ở vài mức sáng, và **chỉ khi chữ rõ nét**: nới lỏng cho
+mọi khung thì số 53 bị chiêu làm mờ đọc thành 3.
+
 Tỉ lệ cao hơn 16:10 (4:3) và dài hơn 2688x1216 chưa đo nên APK từ chối.
 
 ## Giới hạn

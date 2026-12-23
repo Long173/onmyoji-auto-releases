@@ -137,6 +137,21 @@ def test_the_weeks_itachi():
     assert READER.itachi(load("battle")) is None
 
 
+def test_digits_a_phone_draws_between_two_pixels_are_read():
+    """Shrunk from 1600x900, the middle 0 of 600 has a faint line on three sides."""
+    assert READER.itachi(load("lobby_phone")) == (0, 600)
+
+
+def test_the_coins_rim_on_a_phone_does_not_hide_a_single_digit():
+    assert READER.coins(load("coins_phone")) == 8
+
+
+def test_the_tutorials_offered_to_a_new_player_are_skipped():
+    made, window = build("tutorials")
+    assert step(made) is False
+    assert len(window.clicks) == 1 and near(window.clicks[0], (462, 386))
+
+
 def test_a_smudged_number_is_not_guessed():
     frame = load("shop")
     frame[575:580, 1050:1084] = 0
@@ -528,6 +543,23 @@ def test_two_equal_lineup_cards_are_not_swapped_back_and_forth(monkeypatch, swap
     assert made._units[(REAR, 1)].main is swapped
 
 
+def test_a_unit_that_cannot_be_swapped_is_left_alone_in_later_rounds(monkeypatch):
+    """A creature a shikigami brought along holds a slot, but the game counts no
+    unit there: a card dropped on it comes back with "Max shikigami deployed"."""
+    slot = (REAR, 1)
+    made, window = in_round("full_hand", {slot: Unit(main=False)})
+    monkeypatch.setattr(made, "_row_of", lambda card: REAR)
+    monkeypatch.setattr(READER, "hand", lambda f: (HandCard(400, SHIKIGAMI, True, 4),),
+                        raising=False)
+    monkeypatch.setattr(screen, "same_faces", lambda *a: True)
+    for _ in range(demon_duel.REFUSALS + 2):
+        made._round.tried_slots.clear()         # as each new round does
+        made._round.card_failures = 0
+        step(made)
+    onto_it = [d for d in window.drags if d[1] == screen.slot_point(slot)]
+    assert len(onto_it) == demon_duel.REFUSALS
+
+
 def test_a_shikigami_already_on_the_board_is_not_put_in_again(monkeypatch):
     board = {(REAR, 1): Unit(main=False), (FRONT, 1): Unit(main=True)}
     made, window = in_round("full_hand", board)
@@ -778,7 +810,7 @@ def test_a_card_whose_like_is_on_the_board_is_not_put_beside_it(monkeypatch):
     monkeypatch.setattr(made, "_look_up", look_up)
     card = HandCard(400, SHIKIGAMI, False, 4)
     made._replace_filler(card, (card,), ())
-    assert window.drags == [] and made._stands(card, load("full_hand"))
+    assert window.drags == [] and made._stands(card, made._frame())
 
 
 @pytest.mark.parametrize("x, y", [(400, screen.HAND_Y), (883, screen.HAND_FOOT_Y)])
@@ -789,9 +821,21 @@ def test_a_card_under_its_own_panel_is_dragged_by_the_foot(x, y):
     assert window.drags == [((x, y), (500, 448))]
 
 
-@pytest.mark.parametrize("name, arena", [("full_home", screen.HOME), ("full_boss", screen.BOSS)])
-def test_the_floor_is_known_with_no_free_slot_in_sight(name, arena):
-    assert READER.board(load(name)) == (arena, ())
+def test_a_board_with_no_free_slot_in_sight_is_known_by_its_lanterns():
+    assert READER.board(load("full_home")) == (screen.HOME, ())
+
+
+def test_free_slots_on_the_skeletons_floor_are_seen():
+    """Taken for the snake's floor, this board passed for one without any."""
+    assert READER.board(load("full_boss")) == (screen.SKELETON, (
+        (FRONT, 1), (FRONT, 3), (FRONT, 4), (REAR, 4)))
+
+
+@pytest.mark.parametrize("name, arena", [("boss_floor", screen.BOSS),
+                                         ("full_boss", screen.SKELETON)])
+def test_a_full_boss_floor_is_told_by_its_colour(name, arena, monkeypatch):
+    monkeypatch.setattr(TableReader, "_free_on", lambda self, gray, arena: ())
+    assert READER.board(load(name))[0] is arena
 
 
 def test_nobody_is_replaced_where_the_look_up_found_nobody():

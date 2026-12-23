@@ -39,12 +39,14 @@ import numpy as np
 
 import demon_duel_plan as plan
 import demon_duel_screen as screen
+import demon_duel_view
 import geometry
 import wanted_invite
 from demon_duel_plan import Board, Buy, BuyExp, Unit
 from demon_duel_screen import FRONT, REAR, SHIKIGAMI, SOUL, HandCard, Slot
+from demon_duel_view import View
 from game_control import CaptureError, GameControl
-from geometry import Point, Region
+from geometry import Point, Region, bottom, centre, left, right, top
 from i18n import tr
 from paths import template
 from task_worker import Callback, TaskWorker
@@ -59,6 +61,7 @@ def _tpl(name: str) -> str:
 # --- Template images, and where each is looked for (reference coordinates) --
 TPL_BATTLE = _tpl("battle")                    # the lobby's button
 TPL_WEEKLY_ITACHI = _tpl("weeklyItachi")
+TPL_TUTORIALS = _tpl("startTutorials")        # asked once, on the first Battle
 TPL_VOTE = _tpl("decide")                      # "All eight players decide…"
 TPL_PRESETS = _tpl("presetTitle")
 TPL_USE = _tpl("use")
@@ -82,6 +85,7 @@ TPL_ANOTHER, TPL_TO_LOBBY = _tpl("another"), _tpl("toLobby")
 REGIONS: Dict[str, Region] = {
     TPL_BATTLE: ((980, 510), (1110, 600)),
     TPL_WEEKLY_ITACHI: ((340, 545), (475, 590)),
+    TPL_TUTORIALS: ((460, 250), (665, 306)),
     TPL_VOTE: ((230, 66), (530, 114)),
     TPL_PRESETS: ((60, 8), (220, 54)),
     TPL_USE: ((930, 76), (1030, 126)),
@@ -109,19 +113,20 @@ REGIONS: Dict[str, Region] = {
 ACCURACY = 0.85
 
 # --- Fixed places to press -------------------------------------------------
-REALMS: Tuple[Point, ...] = ((281, 250), (558, 250), (850, 250))
-AMULETS: Tuple[Point, ...] = ((318, 300), (563, 300), (807, 300))
-EMBLEMS: Tuple[Point, ...] = ((372, 303), (562, 303), (752, 303))
-LINEUP_BUTTON: Point = (252, 28)
-PRESETS_BACK: Point = (37, 32)
-COIN_BAG: Point = (1045, 582)                   # opens the shop, and closes it
-EXP_BUTTON: Point = (78, 568)
-REFRESH_BUTTON: Point = (1051, 395)
+REALMS: Tuple[Point, ...] = tuple(centre(p) for p in ((281, 250), (558, 250), (850, 250)))
+TUTORIALS_SKIP: Point = centre((462, 386))
+AMULETS: Tuple[Point, ...] = tuple(centre(p) for p in ((318, 300), (563, 300), (807, 300)))
+EMBLEMS: Tuple[Point, ...] = tuple(top(p) for p in ((372, 303), (562, 303), (752, 303)))
+LINEUP_BUTTON: Point = left(top((252, 28)))
+PRESETS_BACK: Point = left(top((37, 32)))
+COIN_BAG: Point = right(bottom((1045, 582)))                   # opens the shop, and closes it
+EXP_BUTTON: Point = left(bottom((78, 568)))
+REFRESH_BUTTON: Point = right(bottom((1051, 395)))
 # Bare floor on the enemy's side, empty during Prep: closes a card's panel.
 # Tapped to put a panel away. A tall unit answers for the floor well above its
 # head and opens its own panel instead, so there is another place to try.
-EMPTY_FLOORS: Tuple[Point, ...] = ((270, 150), (640, 180), (470, 190))
-SELL_ZONE: Point = (1045, 570)
+EMPTY_FLOORS: Tuple[Point, ...] = ((330, 150), (640, 180), (470, 190))
+SELL_ZONE: Point = right(bottom((1045, 570)))
 RESULT_TAP: Point = (715, 110)
 PARADE_THROW_Y = 362
 # A throw takes about half a second to land, and figures walk 205 px/s.
@@ -164,6 +169,9 @@ BATTLE_SHOP_OPENS = 12
 BATTLE_SHOP_LOOKS = 3                # skills hide the shop for a moment
 SHOP_OPENS = 6
 BUY_FAILURES = 3
+# Refused this often, whoever stands there cannot be swapped: a creature a
+# shikigami brought along takes a slot, but does not count as one deployed.
+REFUSALS = 2
 CARD_FAILURES = 4
 SOUL_FAILURES = 6
 MOVE_TRIES = 3
@@ -259,6 +267,7 @@ class DemonDuelWorker(TaskWorker):
         self._rows: Dict[Slot, str] = {}             # and where they belong
         self._who: Dict[Slot, Optional[np.ndarray]] = {}   # by their panels
         self._panel_face: Optional[np.ndarray] = None
+        self._refusals: Dict[Slot, int] = {}        # swaps the game did not make
         self._twin_cards: Tuple[np.ndarray, ...] = ()      # in hand, on the board too
         self._arena = screen.HOME
         self._floor = 0
@@ -344,6 +353,12 @@ class DemonDuelWorker(TaskWorker):
         another = self._find(TPL_ANOTHER)
         if another is not None:
             return self._on_ranking(another)
+        if self._sees(TPL_TUTORIALS):           # over the lobby, which still matches
+            if self._press("skip tutorials", self._point(TUTORIALS_SKIP),
+                           wait=AFTER_SCREEN_SECONDS):
+                logger.info("Skipping the tutorials")
+                self._battles = 0
+            return False
         if self._sees(TPL_WEEKLY_ITACHI):
             battle = self._find(TPL_BATTLE)
             if battle is not None:
@@ -373,7 +388,7 @@ class DemonDuelWorker(TaskWorker):
         self._anothers = 0
         self._start_match()
         if self._stop_at_weekly_itachi:
-            itachi = self._reader.itachi(self._frame())
+            itachi = self._reader.itachi(self._frame().lobby)
             if itachi is None:
                 self._itachi_passes += 1
                 if self._itachi_passes < ITACHI_PASSES:
@@ -501,9 +516,8 @@ class DemonDuelWorker(TaskWorker):
 
     def _note_lineup_size(self, button: Point) -> None:
         """Once the board holds the whole lineup, coins go to the shop."""
-        y = round(button[1] * geometry.REFERENCE_CLIENT_SIZE[1]
-                  / self._geometry.client_height)
-        size = self._reader.lineup_size(self._frame(), y)
+        _, y = demon_duel_view.page_place(self._geometry, button)
+        size = self._reader.lineup_size(self._frame().page, y)
         if size > self._lineup_size:            # less while the page fades in
             self._lineup_size = size
             logger.info("The lineup has %d shikigami", size)
@@ -531,13 +545,15 @@ class DemonDuelWorker(TaskWorker):
         if now >= self._turn_until:
             self._sleep(POLL_SECONDS / 2)       # the banner stays about a second
             return False
-        figures = [x for x in self._reader.parade_figures(self._frame())
+        figures = [x for x in self._reader.parade_figures(self._frame().bridge)
                    if x - PARADE_LEAD >= PARADE_THROW_FROM]
         if not figures:
             self._sleep(POLL_SECONDS / 5)
             return False
         # The one furthest right stays in reach longest.
-        self._press("throw", self._point((figures[-1] - PARADE_LEAD, PARADE_THROW_Y)),
+        self._press("throw",
+                    demon_duel_view.bridge_point(
+                        self._geometry, (figures[-1] - PARADE_LEAD, PARADE_THROW_Y)),
                     wait=PARADE_THROW_EVERY, repeat=0)
         return False
 
@@ -549,12 +565,11 @@ class DemonDuelWorker(TaskWorker):
         prep = self._find(TPL_PREP)
         if prep is None or not self._sees(TPL_LINEUP):
             return None
-        frame = self._frame()
-        if self._reader.others_fighting(frame):
+        page = self._frame().page
+        if self._reader.others_fighting(page):
             return None
-        prep_x = round(prep[0] * geometry.REFERENCE_CLIENT_SIZE[0]
-                       / self._geometry.client_width)
-        return self._reader.seconds_left(frame, prep_x) or 0
+        prep_x, _ = demon_duel_view.page_place(self._geometry, prep)
+        return self._reader.seconds_left(page, prep_x) or 0
 
     def _on_prep(self) -> bool:
         clock = self._prep_clock() or 0
@@ -576,14 +591,14 @@ class DemonDuelWorker(TaskWorker):
         shop_open = self._sees(TPL_SHOP)
         if not this.board_done:
             if shop_open:
-                self._tap(COIN_BAG)
+                self._tap(self._point(COIN_BAG))
             elif not self._work_on_board():
                 this.board_done, this.bought = True, False
             return False
         if shop_open:
             self._work_in_shop()
         elif this.shop_opens < SHOP_OPENS:
-            if self._tap(COIN_BAG):
+            if self._tap(self._point(COIN_BAG)):
                 this.shop_opens += 1
         else:
             this.done = True
@@ -603,23 +618,23 @@ class DemonDuelWorker(TaskWorker):
         self._note_waiting()
         if this.done and this.coins is not None:
             # The battle's yield comes in while others are still fighting.
-            this.done = (self._reader.coins(self._frame()) or 0) <= this.coins
+            this.done = (self._reader.coins(self._frame().bag) or 0) <= this.coins
         if this.done or this.actions >= BATTLE_ACTIONS:
             self._sleep(POLL_SECONDS)
             return False
         this.actions += 1
         self._close_panel()
         frame = self._frame()
-        hand = self._reader.hand(frame)
+        hand = self._reader.hand(frame.hand)
         if self._hand_is_full() and self._clear_hand(hand, frame):
             return False
         if self._sell_useless(hand):
             return False
         # The bag shuts an open shop, so it has to be missed several times over.
-        is_open = self._sees(TPL_SHOP) or bool(self._reader.shop(self._frame()))
+        is_open = self._sees(TPL_SHOP) or bool(self._reader.shop(self._frame().shop))
         if this.waiting and not this.board_done:
             if is_open:
-                self._tap(COIN_BAG)
+                self._tap(self._point(COIN_BAG))
             elif not self._work_on_board():
                 this.board_done, this.bought = True, False
             return False
@@ -630,7 +645,7 @@ class DemonDuelWorker(TaskWorker):
             self._sleep(AFTER_CLICK_SECONDS)
         elif this.shop_opens < BATTLE_SHOP_OPENS:
             this.shut_looks = 0
-            if self._tap(COIN_BAG):
+            if self._tap(self._point(COIN_BAG)):
                 this.shop_opens += 1
         else:
             this.done = True
@@ -639,7 +654,7 @@ class DemonDuelWorker(TaskWorker):
     def _note_waiting(self) -> None:
         """Our battle is over and others still fight: the board is ours again."""
         this = self._round
-        if this.waiting or not self._reader.others_fighting(self._frame()):
+        if this.waiting or not self._reader.others_fighting(self._frame().page):
             return
         now = time.monotonic()
         if this.waiting_since is None:
@@ -654,7 +669,7 @@ class DemonDuelWorker(TaskWorker):
         if not self._panel_open():
             return False
         for _ in EMPTY_FLOORS:
-            self._tap(EMPTY_FLOORS[self._floor])
+            self._tap(self._scene_point(EMPTY_FLOORS[self._floor]))
             if not self._panel_open():
                 break
             self._floor = (self._floor + 1) % len(EMPTY_FLOORS)
@@ -681,10 +696,10 @@ class DemonDuelWorker(TaskWorker):
     def _work_on_board(self) -> bool:
         """One thing on the board. False when there is nothing left to do."""
         frame = self._frame()
-        hand = self._reader.hand(frame)
-        self._arena, free = self._reader.board(frame)
-        self._has_room = self._reader.has_room(frame)
-        hp = self._reader.hp(frame)
+        hand = self._reader.hand(frame.hand)
+        self._arena, free = self._reader.board(frame.scene)
+        self._has_room = self._reader.has_room(frame.scene)
+        hp = self._reader.hp(frame.players)
         self._hp = hp if hp is not None else self._hp
         # Three of a kind join into one, which leaves the others' slots free.
         # The game puts the first ones down itself: those, and any from before
@@ -699,6 +714,8 @@ class DemonDuelWorker(TaskWorker):
                           if slot in self._units}
             self._who = {slot: seen for slot, seen in self._who.items()
                          if slot in self._units}
+            self._refusals = {slot: count for slot, count in self._refusals.items()
+                              if slot in self._units}
 
         cards = sorted((c for c in hand if c.kind == SHIKIGAMI),
                        key=lambda card: (not card.suggested, -card.price))
@@ -732,7 +749,7 @@ class DemonDuelWorker(TaskWorker):
         """The banner shows past ten cards; at ten the shop only refuses."""
         return self._round.hand_full or self._sees(TPL_HAND_FULL)
 
-    def _clear_hand(self, hand: Tuple[HandCard, ...], frame: np.ndarray) -> bool:
+    def _clear_hand(self, hand: Tuple[HandCard, ...], frame: View) -> bool:
         """Take one card out of a full hand: a soul to a unit, else sell what is
         missed least."""
         this = self._round
@@ -757,19 +774,20 @@ class DemonDuelWorker(TaskWorker):
         self._sell(least, hand)
         return True
 
-    def _stands(self, card: HandCard, frame: np.ndarray) -> bool:
+    def _stands(self, card: HandCard, frame: View) -> bool:
         """Is this shikigami on the board already? A second one adds little there
         and joins the first from the hand once there are three."""
-        mine = screen.face(frame, card)
+        mine = screen.face(frame.hand, card)
         return any(screen.same_face(mine, seen)
                    for seen in (*self._faces.values(), *self._twin_cards))
 
-    def _put(self, slot: Slot, card: HandCard, frame: np.ndarray, row: str) -> None:
+    def _put(self, slot: Slot, card: HandCard, frame: View, row: str) -> None:
         """Remember who was put where, and the row their badge names."""
         self._rows = {**self._rows, slot: row}
         self._who = {**self._who, slot: self._panel_face}
         self._units = {**self._units, slot: _unit_of(card)}
-        self._faces = {**self._faces, slot: screen.face(frame, card)}
+        self._refusals = {s: count for s, count in self._refusals.items() if s != slot}
+        self._faces = {**self._faces, slot: screen.face(frame.hand, card)}
 
     def _survey(self) -> bool:
         """Open the panel of one unit the run did not place, to know who it is."""
@@ -830,7 +848,7 @@ class DemonDuelWorker(TaskWorker):
         if not self._drag(self._slot_point(slot), self._slot_point(better)):
             return True
         self._close_panel()
-        _, now_free = self._reader.board(self._frame())
+        _, now_free = self._reader.board(self._frame().scene)
         if slot not in now_free or better in now_free:
             return True
         logger.info("Moved to its own row: %s %d -> %s %d", *slot, *better)
@@ -907,18 +925,20 @@ class DemonDuelWorker(TaskWorker):
                 and screen.same_face(self._panel_face, seen)
                 for s, seen in self._who.items()):
             # Already on the board: a second one would only make it weaker.
-            self._twin_cards += (screen.face(looked, card),)
+            self._twin_cards += (screen.face(looked.hand, card),)
             return
         if slot is None or not self._drag_card(card, self._slot_point(slot)):
             self._round.card_failures += 1
             return
         self._close_panel()
         frame = self._frame()
-        if _kinds(hand) == _kinds(self._reader.hand(frame)):
+        if _kinds(hand) == _kinds(self._reader.hand(frame.hand)):
             # One swap a slot, never the same two cards back and forth.
             self._round.tried_slots.add(slot)
-            if screen.same_faces(looked, frame, hand):
+            if screen.same_faces(looked.hand, frame.hand, hand):
                 self._round.card_failures += 1
+                self._refusals = {**self._refusals,
+                                  slot: self._refusals.get(slot, 0) + 1}
                 return
             logger.info("As good a card was already at %s %d", *slot)
             self._put(slot, card, looked, row)
@@ -928,7 +948,7 @@ class DemonDuelWorker(TaskWorker):
         self._put(slot, card, looked, row)
 
     def _sell(self, card: HandCard, hand: Tuple[HandCard, ...]) -> None:
-        if self._drag_card(card, SELL_ZONE) and (
+        if self._drag_card(card, self._point(SELL_ZONE)) and (
                 self._count_in_hand(card.kind) < _count(hand, card.kind)):
             logger.info("Sold a %s", "filler" if card.kind == SHIKIGAMI
                         and not card.suggested else "spare card")
@@ -936,7 +956,7 @@ class DemonDuelWorker(TaskWorker):
             self._round.sale_failures += 1
 
     def _equip(self, soul: HandCard, hand: Tuple[HandCard, ...]) -> None:
-        self._tap((soul.x, screen.HAND_Y))
+        self._tap(self._hand_point(soul.x))
         use = self._find(TPL_EMBLEM_USE)
         if use is not None:                     # opens the choice of three
             self._press("emblem box", use, wait=AFTER_SCREEN_SECONDS)
@@ -972,29 +992,33 @@ class DemonDuelWorker(TaskWorker):
         # A slot whose look-up opened no panel has nobody on it.
         board = {slot: unit for slot, unit in self._board().items()
                  if slot not in self._round.tried_slots
+                 and self._refusals.get(slot, 0) < REFUSALS
                  and self._who.get(slot, True) is not None}
         return plan.filler_to_replace(row, board,
                                       None if card.suggested else card.price)
 
     def _slot_point(self, slot: Slot) -> Point:
-        return screen.slot_point(slot, self._arena)
+        return self._scene_point(screen.slot_point(slot, self._arena))
+
+    def _hand_point(self, x: int, y: int = screen.HAND_Y) -> Point:
+        return self._point(bottom((x, y)))
 
     def _row_of(self, card: HandCard) -> Optional[str]:
         """The Front/Rear badge on the panel a tap on the card opens."""
-        return self._look_up((card.x, screen.HAND_Y))
+        return self._look_up(self._hand_point(card.x))
 
     def _look_up(self, where: Point) -> Optional[str]:
         """Open a shikigami's panel: remembers the portrait, returns the row."""
         self._tap(where)
         row = (FRONT if self._sees(TPL_FRONT)
                else REAR if self._sees(TPL_REAR) else None)
-        self._panel_face = screen.portrait(self._frame()) if row else None
+        self._panel_face = screen.portrait(self._frame().panel) if row else None
         return row
 
     def _count_in_hand(self, kind: str, suggested: Optional[bool] = None) -> int:
         """Counted with the panel closed: it covers the right of the hand."""
         self._close_panel()
-        return _count(self._reader.hand(self._frame()), kind, suggested)
+        return _count(self._reader.hand(self._frame().hand), kind, suggested)
 
     # ---------- the shop ----------
 
@@ -1013,11 +1037,11 @@ class DemonDuelWorker(TaskWorker):
     def _work_in_shop(self) -> None:
         this = self._round
         frame = self._frame()
-        coins = self._reader.coins(frame)
-        level = self._reader.level(frame)
+        coins = self._reader.coins(frame.bag)
+        level = self._reader.level(frame.level)
         self._level = level if level is not None else self._level
-        cards = self._reader.shop(frame)
-        hand = self._reader.hand(frame)
+        cards = self._reader.shop(frame.shop)
+        hand = self._reader.hand(frame.hand)
 
         if this.bought_slot is not None:
             if any(card.slot == this.bought_slot for card in cards):
@@ -1058,16 +1082,16 @@ class DemonDuelWorker(TaskWorker):
             board_is_closed = this.fighting and not this.waiting
             this.board_done = this.done = board_is_closed or not this.bought
         elif isinstance(spend, Buy):
-            if self._tap(screen.shop_point(spend.card.slot)):
+            if self._tap(self._point(right(top(screen.shop_point(spend.card.slot))))):
                 this.bought_slot = spend.card.slot
                 logger.info("Buying a %d-coin %s card with %d coins",
                             spend.card.price,
                             "lineup" if spend.card.suggested else "filler", coins)
         elif isinstance(spend, BuyExp):
-            if self._tap(EXP_BUTTON):
+            if self._tap(self._point(EXP_BUTTON)):
                 this.bought = True              # a new level is a new slot
         else:
-            if self._tap(REFRESH_BUTTON):
+            if self._tap(self._point(REFRESH_BUTTON)):
                 this.new_shop_looks, this.shop_seen = NEW_SHOP_LOOKS, ()
 
     # ---------- shared ----------
@@ -1076,12 +1100,16 @@ class DemonDuelWorker(TaskWorker):
         self._finish_message = message
         return True
 
-    def _frame(self):
-        """This pass's colour frame, at the scale the reader measures in."""
-        return self._control.reference_shot(gray=False)
+    def _frame(self) -> View:
+        """This pass's colour frame, cut up as the reader measures it."""
+        return View(self._control.reference_shot(gray=False), self._geometry)
 
     def _point(self, where: Point) -> Point:
         return self._geometry.point(where)
+
+    def _scene_point(self, where: Point) -> Point:
+        """On the board, in this client's pixels."""
+        return demon_duel_view.scene_point(self._geometry, where)
 
     def _find(self, template_path: str) -> Optional[Point]:
         return self._control.find(
@@ -1096,15 +1124,15 @@ class DemonDuelWorker(TaskWorker):
                                            TPL_BEST_FOR))
 
     def _tap(self, where: Point, wait: float = AFTER_CLICK_SECONDS) -> bool:
-        """Press a place on the board or in the shop, and let it answer."""
-        sent = self._control.click(self._point(where))
+        """Press a place of this client, and let it answer."""
+        sent = self._control.click(where)
         self._sleep(wait)
         return bool(sent)
 
     def _drag_card(self, card: HandCard, to: Point) -> bool:
         # Its own panel lies over a card on the right: take that by the foot.
         y = screen.HAND_FOOT_Y if card.x >= screen.PANEL_LEFT else screen.HAND_Y
-        return self._drag((card.x, y), to)
+        return self._drag(self._hand_point(card.x, y), to)
 
     def _can_drag(self) -> bool:
         return self._round.fighting or (self._prep_clock() or 0) >= MIN_SECONDS_LEFT
@@ -1113,7 +1141,7 @@ class DemonDuelWorker(TaskWorker):
         """Drag, if there is still time for it. True only if it was sent."""
         if not self._can_drag():
             return False
-        sent = self._control.drag(self._point(start), self._point(end))
+        sent = self._control.drag(start, end)
         self._sleep(AFTER_DRAG_SECONDS)
         return bool(sent)
 
