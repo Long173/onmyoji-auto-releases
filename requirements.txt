@@ -2,7 +2,8 @@
 opencv-python>=4.8      # template matching, image decode
 numpy>=1.24             # frame buffers
 pywin32>=306            # PrintWindow capture, PostMessage input, window enumeration
-PyQt5>=5.15             # interface
+# Pinned: with 5.15.12 QApplication([]) crashed or hung on GitHub's Windows runner (2026-12-23).
+PyQt5==5.15.11          # interface
 
 # Supabase sync uses urllib from the standard library — no client package needed.
 
