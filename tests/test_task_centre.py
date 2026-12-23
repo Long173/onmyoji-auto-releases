@@ -389,6 +389,29 @@ def test_the_question_names_both_tasks_and_enter_keeps_the_run(dashboard, monkey
     assert "陰陽師Onmyoji" in shown["text"]
 
 
+def test_a_window_busy_elsewhere_is_marked_where_it_is_offered(dashboard):
+    """Asked for: tell the busy windows apart under "Gán thêm cửa sổ"."""
+    dashboard._on_select(101, RAID)
+    dashboard._show_page(BEANS)
+    button = dashboard._views[BEANS]._free_buttons[101]
+    assert button.text().startswith("→")
+
+    dashboard._manager.start(101)
+    dashboard._refresh()
+    button = dashboard._views[BEANS]._free_buttons[101]
+    assert button.property("mark") == "running" and not button.icon().isNull()
+    assert tasks.get(RAID).name in button.text()
+
+    dashboard._manager.get(101).toggle_pause()
+    dashboard._refresh()
+    assert dashboard._views[BEANS]._free_buttons[101].property("mark") == "paused"
+
+    dashboard._manager.stop(101)
+    dashboard._refresh()
+    button = dashboard._views[BEANS]._free_buttons[101]
+    assert button.text().startswith("→") and button.icon().isNull()
+
+
 # ── unassigning ─────────────────────────────────────────────────────────────
 #
 # Asked for: a window that can be assigned from the page can be taken off it

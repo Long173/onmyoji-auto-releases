@@ -482,6 +482,7 @@ class TaskView(QtWidgets.QWidget):
         # whose screen the point is being chosen for.
         self._chosen: List[GameSession] = []
         self._others: List[GameSession] = []
+        self._free_buttons: Dict[int, controls.OutlineButton] = {}
 
         row = hbox(0)
 
@@ -652,9 +653,11 @@ class TaskView(QtWidgets.QWidget):
                 widget.setParent(None)
                 widget.deleteLater()
 
+        self._free_buttons = {}
         for session in free:
-            button = controls.OutlineButton("→  " + session.shown_title, padding="9px 15px")
-            button.setToolTip(tr("Chuyển cửa sổ này sang tác vụ %s") % tr(self.spec.name))
+            button = controls.OutlineButton("", padding="9px 15px")
+            self._free_buttons[session.hwnd] = button
+            self._mark_busy(session)
             button.clicked.connect(
                 lambda _checked=False, hwnd=session.hwnd:
                     self.selectRequested.emit(hwnd, self.spec.id)
@@ -665,11 +668,43 @@ class TaskView(QtWidgets.QWidget):
         self._free_host.setVisible(bool(free))
         self._assign_label.setVisible(bool(free))
 
+    def _mark_busy(self, session: GameSession) -> None:
+        """Show on a free window's button whether it is running another task.
+
+        Busy is gold, led by a play or pause icon, and names the task; an idle
+        window keeps the plain arrow.
+        """
+        button = self._free_buttons.get(session.hwnd)
+        if button is None:
+            return
+        move = tr("Chuyển cửa sổ này sang tác vụ %s") % tr(self.spec.name)
+        if session.is_running:
+            paused = session.status == "paused"
+            state = tr(theme.STATUS[session.status][2])
+            text = " %s · %s" % (session.shown_title,
+                                 tr(session.task.name) if session.task else state)
+            mark = "paused" if paused else "running"
+            tone, tip = controls.ACCENT, "%s: %s\n%s" % (state, session.task_label, move)
+        else:
+            text, tone, tip = "→  " + session.shown_title, controls.NEUTRAL, move
+            mark = ""
+        # Called on every tick: restyling an unchanged button costs a repaint.
+        if (button.text(), button.property("mark")) != (text, mark):
+            button.setText(text)
+            button.setProperty("mark", mark)
+            button.setIcon(controls.state_icon(mark == "paused") if mark
+                           else QtGui.QIcon())
+            button.setIconSize(QtCore.QSize(theme.px(12), theme.px(12)))
+            button.set_tone(tone)
+        button.setToolTip(tip)
+
     def refresh(self, assigned: Sequence[GameSession], capture: bool = True) -> None:
         for session in assigned:
             card = self._cards.get(session.hwnd)
             if card is not None:
                 card.update_from(session, capture)
+        for session in self._others:
+            self._mark_busy(session)
         self._shards.update_from(self._merged_shards(assigned))
 
     def _merged_shards(self, assigned: Sequence[GameSession]) -> Dict[str, int]:

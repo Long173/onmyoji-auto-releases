@@ -70,6 +70,27 @@ class OutlineButton(QtWidgets.QPushButton):
         )
 
 
+def state_icon(paused: bool, color: str = theme.ACCENT, size: int = 12) -> QtGui.QIcon:
+    """A play triangle or pause bars. Drawn, because Windows shows the pause
+    character as a blue emoji whatever the text colour."""
+    scale = 4                           # drawn large, so it stays sharp on HiDPI
+    pixmap = QtGui.QPixmap(size * scale, size * scale)
+    pixmap.fill(QtCore.Qt.transparent)
+    painter = QtGui.QPainter(pixmap)
+    painter.setRenderHint(QtGui.QPainter.Antialiasing)
+    painter.scale(size * scale / 12, size * scale / 12)
+    painter.setPen(QtCore.Qt.NoPen)
+    painter.setBrush(QtGui.QColor(color))
+    if paused:
+        painter.drawRect(QtCore.QRectF(2, 1, 3, 10))
+        painter.drawRect(QtCore.QRectF(7, 1, 3, 10))
+    else:
+        painter.drawPolygon(QtGui.QPolygonF([
+            QtCore.QPointF(2, 1), QtCore.QPointF(11, 6), QtCore.QPointF(2, 11)]))
+    painter.end()
+    return QtGui.QIcon(pixmap)
+
+
 class Chip(QtWidgets.QPushButton):
     """Filter chip — checkable, gold when selected."""
 
