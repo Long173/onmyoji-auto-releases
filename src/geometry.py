@@ -176,7 +176,7 @@ TICKET_TEXT_REGION: Region = middle(centre(((1000, 12), (1105, 45))))
 # A co-op Wanted Quest invite stacks Refuse directly under Accept. Requiring
 # that arrangement is what stops a lone green tick elsewhere in the game from
 # being mistaken for this dialog.
-WANTED_BUTTON_GAP = 90       # Accept centre to Refuse centre, vertically
+WANTED_BUTTON_GAP = 79       # Accept centre to Refuse centre, vertically
 WANTED_GAP_TOLERANCE = 22
 WANTED_ALIGN_TOLERANCE = 16  # how far the two may drift apart horizontally
 

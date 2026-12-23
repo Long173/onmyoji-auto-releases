@@ -528,8 +528,8 @@ Chỉ có hai lựa chọn, **Từ chối** hoặc **Chấp nhận**; hộp tho�
 lời. Không có lựa chọn "để nguyên" vì để nguyên chính là trạng thái làm auto
 đứng.
 
-Điểm cần lưu ý: bot **bắt buộc thấy cả hai nút** Accept và Refuse, đúng thẳng
-hàng và cách nhau `WANTED_BUTTON_GAP = 90px`, mới bấm. Chỉ khớp một dấu ✓ xanh
+Điểm cần lưu ý: bot **bắt buộc thấy cả hai nút** Accept và Decline, đúng thẳng
+hàng và cách nhau `WANTED_BUTTON_GAP = 79px`, mới bấm. Chỉ khớp một dấu ✓ xanh
 là chưa đủ — game còn nhiều hộp thoại xác nhận khác cũng có dấu ✓, và bấm nhầm
 vào đó sẽ gây hậu quả khó lường. Hai nút xếp chồng như vậy chỉ có ở hộp thoại
 này.

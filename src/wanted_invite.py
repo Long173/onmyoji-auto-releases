@@ -27,8 +27,9 @@ logger = logging.getLogger(__name__)
 TPL_ACCEPT = template("RealmRaid", "wantedAccept.png")
 TPL_REFUSE = template("RealmRaid", "wantedRefuse.png")
 
-# Measured separation on real frames was 1.00 on the dialog against 0.58
-# anywhere else, so 0.75 has room either way.
+# Cut from the dialog as redrawn in the December 2026 game update. Measured
+# separation was 1.00 on it against 0.58 on 174 other frames, so 0.75 has room
+# either way.
 ACCURACY = 0.75
 
 

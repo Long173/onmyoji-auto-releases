@@ -1518,7 +1518,7 @@ def test_out_of_tickets_keeps_running_when_auto_stop_is_off(stub_control):
 # and correctly spaced before anything is clicked.
 
 ACCEPT_AT = (747, 367)
-REFUSE_AT = (747, 457)
+REFUSE_AT = (747, 446)
 
 
 def invite(accept=ACCEPT_AT, refuse=REFUSE_AT):
@@ -1557,7 +1557,7 @@ def test_a_lone_accept_button_is_not_treated_as_an_invite(stub_control):
 
 
 def test_misaligned_buttons_are_rejected(stub_control):
-    clicks = run_briefly(stub_control(matches=invite(refuse=(900, 457))))
+    clicks = run_briefly(stub_control(matches=invite(refuse=(900, 446))))
     assert not clicks
 
 
