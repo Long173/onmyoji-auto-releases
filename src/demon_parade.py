@@ -62,6 +62,7 @@ from typing import Dict, Optional
 import cv2
 import numpy as np
 
+import game_client
 import geometry
 import parade_boss
 import parade_figures
@@ -1133,7 +1134,7 @@ class DemonParadeWorker(TaskWorker):
         is to give them that before the boss comes.
         """
         try:
-            found = parade_boss.helpers(frame)
+            found = parade_boss.helpers(frame, self._control.client)
         except Exception:
             logger.debug("Could not look for helper fliers", exc_info=True)
             return None
@@ -1169,7 +1170,8 @@ class DemonParadeWorker(TaskWorker):
         with nothing in it.
         """
         try:
-            badge = parade_boss.badge_at(parade_pick.at_reference(frame))
+            badge = parade_boss.badge_at(parade_pick.at_reference(frame),
+                                         self._control.client)
             if badge is not None:
                 badge = self._stage.seen_at(badge)
             elif not following:
@@ -1211,6 +1213,12 @@ class DemonParadeWorker(TaskWorker):
         loop's job is to keep playing. A round whose scroll cannot be read is
         still a round played.
         """
+        if self._control.client == game_client.JAPAN:
+            # That scroll writes the names downwards beside smaller cards, so
+            # every box here falls on empty paper and it read as "no shards".
+            logger.info("Round %d: shards are not counted on the Japanese server",
+                        self._completed + 1)
+            return
         try:
             frame, scale = self._result_scroll()
             cards = parade_results.read_cards(frame, *scale)

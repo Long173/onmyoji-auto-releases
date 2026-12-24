@@ -110,7 +110,8 @@ class StubControl:
         one = self.matches.get(template_path)
         return [one] if one else []
 
-    def find(self, template_path, threshold=0.9, region=None, gray=True, delay=0.1):
+    def find(self, template_path, threshold=0.9, region=None, gray=True, delay=0.1,
+             scales=(1.0,)):
         if self.raises is not None:
             raise self.raises
         time.sleep(0.001)  # keep the loop from spinning the CPU flat out

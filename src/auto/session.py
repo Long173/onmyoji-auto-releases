@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Callable, Dict, Optional
 
+import game_client
 import realm_raid
 import tasks
 from auto import parking
@@ -259,6 +260,11 @@ class GameSession:
             # there is no window here to size.
             realm_raid.resize_game_window(self.hwnd)
         control.refresh_metrics()
+        if control.client == game_client.JAPAN and not spec.on_japanese:
+            self.status = ERROR
+            self.message = (tr("Tác vụ “%s” chưa hỗ trợ bản game Nhật")
+                            % tr(spec.name))
+            raise RuntimeError(self.message)
         # Still the fallback, for a window that would not come back. Starting
         # anyway is worse: nothing can be captured and every point scales to
         # (0, 0), so the run ends in a stack trace the user cannot act on — the

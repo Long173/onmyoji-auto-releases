@@ -36,6 +36,7 @@ import cv2
 import numpy as np
 
 import adb as adb_module
+import game_client
 from game_control import CaptureError, GameControl
 from geometry import Point
 from i18n import tr
@@ -107,10 +108,32 @@ class AdbControl(GameControl):
         self._preview_thread: Optional[threading.Thread] = None
         self._failing_since: Optional[float] = None
         self._tap_failures = 0
+        self._detect_client()
         self.client_width = self.client_height = 0
         self.window_width = self.window_height = 0
         self.border_left = self.border_top = 0
         self._measure_window()
+
+    def _game_package(self) -> str:
+        """Which game is on it. A phone's own screen has nobody to ask."""
+        ask = getattr(self._adb, "game_package", None)
+        return ask(self.serial) if ask is not None else ""
+
+    def _detect_client(self) -> None:
+        """Take the client from the game in front; keep it if nobody will say."""
+        package = self._game_package()
+        if not package:
+            return
+        client = game_client.of_package(package)
+        if client != self.client:
+            self.client = client
+            self._templates.clear()
+
+    def refresh_metrics(self) -> None:
+        """Every Start comes through here, on a control the preview may have
+        built before the game was opened or while another client was in front."""
+        super().refresh_metrics()
+        self._detect_client()
 
     # ── measuring ───────────────────────────────────────────────────────────
 
@@ -133,8 +156,9 @@ class AdbControl(GameControl):
         return 100
 
     def describe(self) -> str:
-        return "adb=%s screen=%dx%d" % (self.serial, self.client_width,
-                                        self.client_height)
+        return "adb=%s screen=%dx%d server=%s" % (
+            self.serial, self.client_width, self.client_height,
+            self.client or "global")
 
     def close(self) -> None:
         self._frame_cache.clear()

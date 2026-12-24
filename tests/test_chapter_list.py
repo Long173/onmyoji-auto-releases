@@ -36,6 +36,8 @@ def frame_showing(name):
 
 
 class FrameControl:
+    client = ""
+
     def __init__(self, frame):
         self.frame = frame
 

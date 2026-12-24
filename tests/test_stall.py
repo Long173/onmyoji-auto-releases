@@ -192,6 +192,7 @@ class StubControl:
     """A game that shows the same templates for ever and swallows clicks."""
 
     hwnd = 1
+    client = ""
 
     def __init__(self, shows=()):
         self.client_width, self.client_height = 1122, 633

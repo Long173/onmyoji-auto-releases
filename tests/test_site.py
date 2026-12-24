@@ -597,7 +597,7 @@ def test_the_install_note_links_to_the_question_that_answers_it(site):
     # An id nobody has would leave the reader where they were, with no error.
     out, _ = site
     text = (out / "index.html").read_text(encoding="utf-8")
-    question = next(entry for entry in build_site.load_faq() if "id" in entry)
+    question = next(entry for entry in build_site.load_faq() if entry.get("id") == "cai-apk")
     assert '<a href="#%s">Xem cách làm</a>' % question["id"] in text
     assert '<details class="qa" id="%s"><summary>%s' % (
         question["id"], build_site.e(question["q"])) in text

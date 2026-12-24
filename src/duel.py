@@ -177,7 +177,7 @@ class DuelWorker(TaskWorker):
         self._begin_timing()
         try:
             if self._reader is None:
-                self._reader = ScoreReader()
+                self._reader = ScoreReader(client=self._control.client)
             finished = self._loop()
         except Exception as exc:  # noqa: BLE001 - surfaced to the UI below
             logger.exception("Duel loop crashed")

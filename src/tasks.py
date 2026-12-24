@@ -217,6 +217,10 @@ class TaskSpec:
     # "Thông báo khi xong" says — whoever set the count and walked away is
     # waiting to hear it is done. Stop is not a finish, so never announced.
     announces_finish: bool = False
+    # True once the task has pictures of the Japanese client (screenshots/jp),
+    # or reads no pictures at all. Without them it would sit in front of
+    # screens it cannot recognise, so Start says so instead.
+    on_japanese: bool = False
 
     @property
     def is_available(self) -> bool:
@@ -838,6 +842,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         # reports no battle count.
         fields=REALM_RAID_FIELDS,
         build=build_realm_raid,
+        on_japanese=True,
         video="https://youtu.be/x82jNG8wTIk",
     ),
     TaskSpec(
@@ -849,6 +854,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         progress_label="vòng đã chơi",
         fields=PARADE_FIELDS,
         build=build_demon_parade,
+        on_japanese=True,
         video="https://youtu.be/Te61UezEzU4",
     ),
     TaskSpec(
@@ -860,6 +866,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         progress_label="lần nhấn",
         fields=EVENT_FIELDS,
         build=build_event_clicker,
+        on_japanese=True,
         video="https://youtu.be/Zut8jUeUx-k",
     ),
     TaskSpec(
@@ -871,6 +878,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         progress_label="trận đã đánh",
         fields=EXPLORATION_FIELDS,
         build=build_exploration,
+        on_japanese=True,
         video="https://youtu.be/2VhzkAez3JE",
     ),
     TaskSpec(
@@ -882,6 +890,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         progress_label="trận đã đánh",
         fields=SOULS_FIELDS,
         build=build_souls_dungeon,
+        on_japanese=True,
         video="https://youtu.be/TF_BSg7yK6c",
         announces_finish=True,
     ),
@@ -894,6 +903,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         progress_label="trận đã đánh",
         fields=DUEL_FIELDS,
         build=build_duel,
+        on_japanese=True,
         video="https://youtu.be/4quBsuRE7nM",
     ),
     TaskSpec(

@@ -24,6 +24,7 @@ import win32gui
 import win32ui
 
 import dpi
+import game_client
 from geometry import Point, Region, template_size
 
 logger = logging.getLogger(__name__)
@@ -85,6 +86,9 @@ def read_image(file_path: str, flag: int = cv2.IMREAD_COLOR) -> np.ndarray:
 
 class GameControl:
     """Captures frames from, and posts clicks to, a single window handle."""
+
+    # Whose pictures to match with; see :mod:`game_client`.
+    client = game_client.GLOBAL
 
     def __init__(self, hwnd: int) -> None:
         if not hwnd or not win32gui.IsWindow(hwnd):
@@ -435,7 +439,8 @@ class GameControl:
         template = self._templates.get(key)
         if template is None:
             flag = cv2.IMREAD_GRAYSCALE if gray else cv2.IMREAD_COLOR
-            template = read_image(template_path, flag)
+            template = read_image(
+                game_client.localised(template_path, self.client), flag)
             self._templates[key] = template
         return template
 

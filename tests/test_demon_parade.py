@@ -50,6 +50,8 @@ SCREEN_TEMPLATE = {
 class StubControl:
     """Answers `find` from a scripted list of screens."""
 
+    client = ""
+
     def __init__(self, screens, picks_at=None, ends_after_throws=None):
         self.client_width, self.client_height = geometry.REFERENCE_CLIENT_SIZE
         # Last screen repeats forever once the script runs out.
@@ -1134,7 +1136,7 @@ def test_beans_go_at_the_boss_and_nowhere_else_while_it_is_followed(worker, monk
     monkeypatch.setattr(DemonParadeWorker, "_boss_sighting",
                         lambda self, frame, background, following: ((600, 300), [(600, 330)]))
     # No fliers here; looking for them would also eat into the paced sleep.
-    monkeypatch.setattr(demon_parade.parade_boss, "helpers", lambda frame: [])
+    monkeypatch.setattr(demon_parade.parade_boss, "helpers", lambda frame, client: [])
     w = worker([ROUND] * 6 + [RESULT, ENTRY], throw_seconds=0.25)
 
     run(w, 1)
@@ -1494,7 +1496,8 @@ def _helper_round(monkeypatch, sighting=(None, []), helpers=lambda frame: ALL_HE
     monkeypatch.setattr(DemonParadeWorker, "_choose", lambda self, t, s: (None, "held"))
     monkeypatch.setattr(DemonParadeWorker, "_boss_sighting",
                         lambda self, frame, background, following: sighting)
-    monkeypatch.setattr(demon_parade.parade_boss, "helpers", helpers)
+    monkeypatch.setattr(demon_parade.parade_boss, "helpers",
+                        lambda frame, client: helpers(frame))
     monkeypatch.setattr(demon_parade, "HELPER_GAP_SECONDS", 0)
     monkeypatch.setattr(demon_parade, "GOT_BEANS_GAP_SECONDS", 0)
 

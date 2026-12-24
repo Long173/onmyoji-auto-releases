@@ -75,6 +75,10 @@ class FakeDevice:
             return b""
         raise AssertionError("unexpected adb call %r" % (rest,))
 
+    def input_calls(self):
+        """The presses alone, without the questions asked to set the control up."""
+        return [call for call in self.shell_calls() if call.startswith("input ")]
+
     def shell_calls(self):
         return [call[3] for call in self.calls if call[:1] == ["-s"] and call[2] == "shell"]
 
@@ -261,19 +265,19 @@ def test_the_control_takes_the_devices_size_as_its_client():
     control = control_on(FakeDevice(frame=np.zeros((900, 1600, 3), np.uint8)))
     assert (control.client_width, control.client_height) == (1600, 900)
     assert control.client_is_measurable
-    assert control.describe() == "adb=127.0.0.1:5555 screen=1600x900"
+    assert control.describe() == "adb=127.0.0.1:5555 screen=1600x900 server=global"
 
 
 def test_a_tap_goes_to_the_devices_own_pixels():
     device = FakeDevice()
     assert control_on(device).click((800, 450)) is True
-    assert device.shell_calls() == ["input tap 800 450"]
+    assert device.input_calls() == ["input tap 800 450"]
 
 
 def test_a_drag_is_one_swipe_as_long_as_the_windows_drag():
     device = FakeDevice()
     control_on(device).drag((1000, 400), (300, 400))
-    [swipe] = device.shell_calls()
+    [swipe] = device.input_calls()
     *points, milliseconds = swipe.split()[2:]
     assert points == ["1000", "400", "300", "400"]
     assert int(milliseconds) >= 700
@@ -342,6 +346,7 @@ def test_a_session_on_an_emulator_does_not_resize_a_window(monkeypatch):
                         serial=SERIAL)
 
     class Control:
+        client = ""
         client_width, client_height = 1600, 900
         client_is_measurable = True
 

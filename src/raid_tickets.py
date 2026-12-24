@@ -56,6 +56,7 @@ from typing import List, Optional, Tuple
 import cv2
 import numpy as np
 
+import game_client
 import geometry
 from paths import template
 
@@ -79,6 +80,14 @@ MIN_GLYPH_WIDTH = 3
 # Above this, two glyphs are the same character. See the module docstring for
 # the measurements this sits between.
 GLYPH_THRESHOLD = 0.9
+
+# The tens digit of the Japanese client's counter stands against the ticket
+# icon. See tens_beside_the_icon.
+TENS_GAP = 6
+DIGIT_PITCH = 11
+# With the icon behind it a "3" scored 0.88 and 0.95 laid 11 and 12 px off the
+# units digit, and every other digit at most 0.52.
+TENS_THRESHOLD = 0.75
 
 UNREADABLE = None
 
@@ -120,17 +129,29 @@ def looks_like(glyph: np.ndarray, template_image: np.ndarray) -> float:
     )
 
 
+def tens_beside_the_icon(icon: Run, units: Run) -> Optional[Run]:
+    """Where the tens digit is, if the icon's run has one joined to its end.
+
+    Alone, the icon stops 8 px or more short of the units digit; with a digit
+    in between, no more than TENS_GAP. Digits stand DIGIT_PITCH apart.
+    """
+    if units[0] - icon[1] > TENS_GAP:
+        return None
+    return max(0, units[0] - DIGIT_PITCH), icon[1]
+
+
 class TicketReader:
     """Reads the counter. Built once so the templates are loaded once."""
 
-    def __init__(self, control) -> None:
+    def __init__(self, control, client: str = game_client.GLOBAL) -> None:
         self._control = control
+        self._client = client
         self._digit3 = self._load(TPL_DIGIT_3)
         self._digit0 = self._load(TPL_DIGIT_0)
         self._slashes = (self._load(TPL_SLASH), self._load(TPL_SLASH_EMULATOR))
 
-    @staticmethod
-    def _load(path: str) -> np.ndarray:
+    def _load(self, path: str) -> np.ndarray:
+        path = game_client.localised(path, self._client)
         image = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_GRAYSCALE)
         if image is None:
             raise ValueError("Could not read the glyph template %s" % path)
@@ -158,7 +179,8 @@ class TicketReader:
         # 30/30 it was read as a sixth glyph, which made the numerator three
         # glyphs long and the counter "not full" forever. See
         # tests/test_raid_tickets_live.py.
-        glyphs = [run for run in runs_of_lit_columns(band)
+        runs = runs_of_lit_columns(band)
+        glyphs = [run for run in runs
                   if run[0] > 0 and run[1] < band.shape[1]]
         # "N/30" is four glyphs at least, five when the numerator has two.
         if len(glyphs) < 4:
@@ -179,6 +201,16 @@ class TicketReader:
             return UNREADABLE
 
         numerator = glyphs[:-3]
+        if (self._client == game_client.JAPAN and len(numerator) == 1
+                and runs[0][0] == 0):
+            # The Japanese client's larger digits reach the ticket icon, so a
+            # tens digit joins the icon's run and was dropped with it above.
+            tens = tens_beside_the_icon(runs[0], numerator[0])
+            if tens is not None:
+                return bool(
+                    looks_like(cut(tens), self._digit3) > TENS_THRESHOLD
+                    and looks_like(cut(numerator[0]), self._digit0) > GLYPH_THRESHOLD
+                )
         if len(numerator) != 2:
             # One glyph is 0-9; three would not be this counter at all.
             return False

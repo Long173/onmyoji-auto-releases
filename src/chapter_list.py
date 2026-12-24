@@ -23,6 +23,13 @@ Digit-by-digit reading was tried first and dropped: thresholded glyphs shifted
 by a pixel as the list stopped at different offsets, and ten digits came out
 as 31 shapes.
 
+The Japanese client writes the row "第N章", the number in kanji between the two
+characters. ``chapterWord.png`` is 第 there and each number box carries on through
+章, which is what keeps 十章 from standing in for 十一章. Its characters stand 18 px
+apart exactly, so the boxes were put together from one cell per character — the
+account they were cut on had opened twelve chapters, and 十一 and 十二 put together
+that way were read off the real rows.
+
 What the reader also checks is that the rows it sees are consecutive. The list
 shows three or four neighbours at a time, so "13, 14, 15" is a reading that
 holds together and "13, 19, 15" is one that does not — and a reading that does
@@ -37,6 +44,7 @@ from typing import Dict, List, Optional, Tuple
 import cv2
 import numpy as np
 
+import game_client
 import geometry
 from game_control import CaptureError, read_image
 from paths import template
@@ -44,7 +52,7 @@ from paths import template
 logger = logging.getLogger(__name__)
 
 TPL_CHAPTER_WORD = template("Exploration", "chapterWord.png")
-CHAPTER_DIR = os.path.join(os.path.dirname(TPL_CHAPTER_WORD), "chapter")
+CHAPTER_DIR = template("Exploration", "chapter")
 CHAPTERS = 28
 # A row's "Chapter" word. Measured 0.88 at worst on a real row; partial rows at
 # the list's edges score lower and are better skipped than half-read.
@@ -54,8 +62,8 @@ WORD_THRESHOLD = 0.8
 NUMBER_FLOOR = 0.75
 # Rows closer than this are the same row found twice.
 ROW_SPACING = 10
-# How far right of the word the number box reaches, in reference pixels.
-NUMBER_WIDTH = 33
+# Slack around the number box, in reference pixels. The box itself is as wide
+# as the widest number.
 NUMBER_MARGIN = 2
 
 Point = Tuple[int, int]
@@ -78,10 +86,13 @@ class ChapterList:
     def _load(self) -> None:
         if self._word is not None:
             return
-        self._word = read_image(TPL_CHAPTER_WORD, cv2.IMREAD_GRAYSCALE)
+        client = self._control.client
+        self._word = read_image(
+            game_client.localised(TPL_CHAPTER_WORD, client), cv2.IMREAD_GRAYSCALE)
+        folder = game_client.localised(CHAPTER_DIR, client)
         for n in range(1, CHAPTERS + 1):
             self._numbers[n] = read_image(
-                os.path.join(CHAPTER_DIR, "%02d.png" % n), cv2.IMREAD_GRAYSCALE)
+                os.path.join(folder, "%02d.png" % n), cv2.IMREAD_GRAYSCALE)
 
     def read(self) -> List[Tuple[int, Point]]:
         """(chapter, where to click it) for each row in view, top to bottom.
@@ -120,14 +131,15 @@ def read_rows(frame: np.ndarray, word: np.ndarray,
             found.append((int(y), int(x)))
     rows = []
     word_h, word_w = word.shape
+    number_w = max(tpl.shape[1] for tpl in numbers.values())
     for y, x in sorted(found):
         top, left = y + y1, x + x1
         box = frame[max(0, top - NUMBER_MARGIN):top + word_h + NUMBER_MARGIN,
-                    left + word_w - NUMBER_MARGIN:left + word_w + NUMBER_WIDTH]
+                    left + word_w - NUMBER_MARGIN:left + word_w + number_w]
         number = _best_number(box, numbers)
         if number is None:
             continue
-        centre = (left + (word_w + NUMBER_WIDTH) // 2, top + word_h // 2)
+        centre = (left + (word_w + number_w) // 2, top + word_h // 2)
         rows.append((number, centre))
     return rows
 
@@ -137,7 +149,9 @@ def _best_number(box: np.ndarray, numbers: Dict[int, np.ndarray]) -> Optional[in
     for n, tpl in numbers.items():
         if box.shape[0] < tpl.shape[0] or box.shape[1] < tpl.shape[1]:
             continue
-        score = float(cv2.matchTemplate(box, tpl, cv2.TM_CCOEFF_NORMED).max())
+        # Held to the start of the box: "一章" is also the end of "十一章".
+        start = box[:, :tpl.shape[1] + 2 * NUMBER_MARGIN]
+        score = float(cv2.matchTemplate(start, tpl, cv2.TM_CCOEFF_NORMED).max())
         if score > best_score:
             best, best_score = n, score
     return best

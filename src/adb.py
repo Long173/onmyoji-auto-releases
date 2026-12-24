@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -57,6 +58,9 @@ SCAN_TIMEOUT_SECONDS = 3.0
 
 # The game's Android packages: the global build is com.netease.onmyoji.gb.
 GAME_PACKAGE_PREFIX = "com.netease.onmyoji"
+# One of them in a line of dumpsys. The activity after the slash carries the
+# same prefix, so the package has to be followed by that slash.
+GAME_PACKAGE = re.compile(r"com\.netease\.onmyoji[\w.]*(?=/)")
 
 # Read to tell one emulator answering on several ports from several emulators.
 BOOT_ID_COMMAND = "cat /proc/sys/kernel/random/boot_id"
@@ -341,6 +345,32 @@ class Adb:
         listing = self.shell(serial, "pm list packages", timeout=SCAN_TIMEOUT_SECONDS)
         return [line.strip().replace("package:", "", 1)
                 for line in listing.splitlines() if line.strip()]
+
+    def game_package(self, serial: str) -> str:
+        """The game's package: the one in front, else one installed, else "".
+
+        In front first, because two servers' clients can sit side by side. The
+        two questions fail apart: grep finding nothing is an error to adb, and
+        a slow dumpsys says nothing about what is installed.
+        """
+        try:
+            front = self.shell(
+                serial, "dumpsys activity activities | grep ResumedActivity",
+                timeout=SCAN_TIMEOUT_SECONDS)
+        except AdbError:
+            logger.debug("%s would not say what is in front", serial,
+                         exc_info=True)
+            front = ""
+        found = GAME_PACKAGE.search(front)
+        if found:
+            return found.group(0)
+        try:
+            return next((name for name in self.packages(serial)
+                         if name.startswith(GAME_PACKAGE_PREFIX)), "")
+        except AdbError:
+            logger.warning("%s would not say which game it runs", serial,
+                           exc_info=True)
+            return ""
 
     def screen_size(self, serial: str) -> Tuple[int, int]:
         """(width, height) of the screen, landscape, or (0, 0) if unknown.

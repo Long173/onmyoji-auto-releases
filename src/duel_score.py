@@ -34,6 +34,12 @@ stopped on its first lobby: its slash was 4 px wide, every recorded one 3, and
 it scored 0.66 against them. Rendered at the reference size, glyphs come out a
 pixel wider than resized ones; the narrow ones feel that most.
 
+The Japanese client sets the line in a slightly larger face with a hairline
+slash, which :data:`LIT` breaks into slivers too narrow to count; hence
+:data:`LIT_JAPAN` and a set of examples of its own. The lobby they were cut from
+only ever showed 0, 1, 2 and /, so the other digits come from the sushi counter,
+which is in the same face, brought down to the lobby's size.
+
 A glyph is only compared with examples of about its own width. "1" is two
 pixels wide and the slash three, and stretched to the common size either looks
 like any vertical stroke. Width rules them out first.
@@ -61,6 +67,7 @@ from typing import Dict, List, Optional, Tuple, Union
 import cv2
 import numpy as np
 
+import game_client
 import geometry
 from paths import template
 
@@ -68,6 +75,7 @@ logger = logging.getLogger(__name__)
 
 # A column counts as lit above this. See the module docstring.
 LIT = 135
+LIT_JAPAN = 115
 # Runs narrower than this are fringing. "1", the narrowest glyph, is 2 px.
 MIN_GLYPH_WIDTH = 2
 # An example is tried only on glyphs within this many pixels of its width.
@@ -110,9 +118,9 @@ def glyph_runs(band: np.ndarray, lit: int = LIT) -> List[Run]:
     return [run for run in found if run[1] - run[0] >= MIN_GLYPH_WIDTH]
 
 
-def normalise(glyph: np.ndarray) -> Optional[np.ndarray]:
+def normalise(glyph: np.ndarray, lit: int = LIT) -> Optional[np.ndarray]:
     """The glyph cut to its ink, stretched to NORMAL_SIZE, zero mean, unit norm."""
-    rows = np.where(glyph.max(axis=1) > LIT)[0]
+    rows = np.where(glyph.max(axis=1) > lit)[0]
     if rows.size == 0:
         return None
     ink = glyph[rows[0]:rows[-1] + 1]
@@ -128,9 +136,10 @@ def similarity(a: np.ndarray, b: np.ndarray) -> float:
     return float((a * b).sum())
 
 
-def load_examples() -> Dict[str, List[np.ndarray]]:
+def load_examples(
+        client: str = game_client.GLOBAL) -> Dict[str, List[np.ndarray]]:
     """Every stored example, by character: ``digits/6_00.png`` is a "6"."""
-    folder = template("Duel", "digits")
+    folder = game_client.localised(template("Duel", "digits"), client)
     examples: Dict[str, List[np.ndarray]] = {}
     for path in sorted(glob.glob(os.path.join(folder, "*.png"))):
         name = os.path.basename(path).split("_")[0]
@@ -149,11 +158,14 @@ def load_examples() -> Dict[str, List[np.ndarray]]:
 class ScoreReader:
     """Reads the lobby score. Built once so the examples load once."""
 
-    def __init__(self, examples: Optional[Dict[str, List[np.ndarray]]] = None) -> None:
-        raw = examples if examples is not None else load_examples()
+    def __init__(self, examples: Optional[Dict[str, List[np.ndarray]]] = None,
+                 client: str = game_client.GLOBAL) -> None:
+        raw = examples if examples is not None else load_examples(client)
+        self._lit = LIT_JAPAN if client == game_client.JAPAN else LIT
         # (width, normalised pixels) per example; normalised once, here.
         self._examples = {
-            character: [(image.shape[1], normalise(image)) for image in images]
+            character: [(image.shape[1], normalise(image, self._lit))
+                        for image in images]
             for character, images in raw.items()
         }
 
@@ -180,7 +192,7 @@ class ScoreReader:
     def read_text(self, band: np.ndarray) -> Optional[str]:
         """Every glyph in the strip, or None if any one will not classify."""
         # A run touching an edge of the box is something the box cut through.
-        runs = [run for run in glyph_runs(band)
+        runs = [run for run in glyph_runs(band, self._lit)
                 if run[0] > 0 and run[1] < band.shape[1]]
         text = ""
         for start, end in runs:
@@ -192,7 +204,7 @@ class ScoreReader:
 
     def _classify(self, glyph: np.ndarray) -> Optional[str]:
         width = glyph.shape[1]
-        shape = normalise(glyph)
+        shape = normalise(glyph, self._lit)
         if shape is None:
             return None
         best: Dict[str, float] = {}

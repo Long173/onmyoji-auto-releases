@@ -236,6 +236,8 @@ class FakeControl:
     symptom was three files away from the change.
     """
 
+    client = ""
+
     def __init__(self, hwnd):
         self.client_width, self.client_height = 1122, 633
         self.closed = False

@@ -150,6 +150,11 @@ UNKNOWN_SCREEN_LIMIT = 300
 # The same wait by the clock, for a machine whose passes are slow: on Android a
 # quiet screen is looked at every two seconds, and 300 passes were ten minutes.
 UNKNOWN_SCREEN_SECONDS = 240.0
+# The victory drum is drawn smaller when shikigami gain EXP, to make room for the
+# list of them. At 0.8 it scored 0.98 there and a defeat 0.46; at full size alone
+# it scored 0.37, and every win of an account still levelling sat out
+# UNKNOWN_SCREEN_SECONDS.
+VICTORY_DRUM_SCALES = (1.0, 0.8)
 # Escapes that click an empty corner. Nothing follows them — see
 # _escape_unknown_screen.
 UNKNOWN_SCREEN_CORNER_ESCAPES = 2
@@ -1282,7 +1287,8 @@ class RealmRaidWorker(TaskWorker):
         return True
 
     def _handle_battle_finished(self) -> bool:
-        position = self._find(TPL_FINISHED_BATTLE, gray=False)
+        position = self._find(TPL_FINISHED_BATTLE, gray=False,
+                              scales=VICTORY_DRUM_SCALES)
         if position is None:
             return False
         self._note_battle()

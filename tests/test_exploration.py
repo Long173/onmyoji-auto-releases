@@ -57,6 +57,8 @@ class FakeChapters:
 class StubControl:
     """Answers ``find`` from a table the test sets up; records what it is told to do."""
 
+    client = ""
+
     def __init__(self, size=REFERENCE, seen=None, shots=None, gone_after=None,
                  appears_after=None):
         self.client_width, self.client_height = size

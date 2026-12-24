@@ -425,7 +425,8 @@ class ExplorationWorker(TaskWorker):
         self._raid_relay = raid_relay
         # Built once, because it loads three glyph templates off disk. None when
         # the option is off, which is also what switches the check off entirely.
-        self._tickets = TicketReader(self._control) if raid_relay else None
+        self._tickets = (TicketReader(self._control, self._control.client)
+                         if raid_relay else None)
         self._raids = 0
 
         self._chapter = int(chapter)

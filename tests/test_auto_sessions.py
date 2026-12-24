@@ -6,6 +6,8 @@ so these run headless and never post input anywhere.
 """
 from __future__ import annotations
 
+import dataclasses
+
 import pytest
 
 import realm_raid
@@ -60,6 +62,8 @@ class FakeWorker:
 
 
 class FakeControl:
+    client = ""
+
     def __init__(self, hwnd):
         self.hwnd = hwnd
         self.client_width = 1122
@@ -567,6 +571,25 @@ def test_start_refuses_a_window_that_will_not_come_back(monkeypatch):
 
     assert asked == [session.hwnd]
     assert not FakeWorker.instances, "started a worker on a window with no client"
+    assert session.status == ERROR
+
+
+@pytest.mark.parametrize("task_id", [s.id for s in tasks.TASKS if s.is_available])
+def test_the_japanese_game_starts_only_the_tasks_that_know_it(task_id, monkeypatch):
+    monkeypatch.setattr(FakeControl, "client", "jp")
+    spec = tasks.BY_ID[task_id]
+    monkeypatch.setitem(tasks.BY_ID, task_id,
+                        dataclasses.replace(spec, build=lambda **kw: FakeWorker(**kw)))
+    session = GameSession(window(), task_id=task_id)
+    config = tasks.merge_layers(tasks.coerce_app(None), spec.coerce({}))
+
+    if spec.on_japanese:
+        session.start(config)
+        assert session.status == RUNNING
+        return
+    with pytest.raises(RuntimeError, match="bản game Nhật"):
+        session.start(config)
+    assert not FakeWorker.instances
     assert session.status == ERROR
 
 
