@@ -299,6 +299,14 @@ q = "Sao quét cửa sổ không thấy giả lập?"
 a = "Vào cài đặt của giả lập, bật ADB rồi quét lại. Trên BlueStacks: Cài đặt → Nâng cao → Android Debug Bridge."
 
 [[faq]]
+id = "ban-nhat"
+q = "Tool có chạy với game bản Nhật không?"
+a = """
+Có, đang thử nghiệm từ bản 3.48, chỉ với bản Nhật chạy trên giả lập. Tool tự nhận ra, không cần chỉnh gì. Có 6 tác vụ: Phá Kết Giới, Ném đậu, Thám hiểm chương, Đấu PvP, Phụ bản ngự hồn và Event; hai tác vụ cuối chưa thử trong game thật. Bản Nhật trên PC và bản APK chưa hỗ trợ.
+
+Mình mới tạo acc bản Nhật, chưa đủ cấp để xem hết các chức năng. Gặp lỗi gì thì báo mình qua ${contact} để mình sửa, kèm ảnh chụp màn hình càng tốt."""
+
+[[faq]]
 id = "cai-apk"
 q = "Điện thoại, máy tính bảng chặn, không cho cài APK?"
 a = "Google Play Protect chặn app tải ngoài CH Play có xin quyền Trợ năng, mà tool cần quyền đó để bấm giúp bạn. Có 2 cách cài: nối máy tính rồi cài bằng lệnh adb install, hoặc vào CH Play → ảnh đại diện → Play Protect → cài đặt, tắt quét, cài xong bật lại ngay. Chỉ dùng file tải từ GitHub của tool."

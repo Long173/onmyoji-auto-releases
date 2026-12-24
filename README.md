@@ -25,6 +25,7 @@
 - **Nhiều cửa sổ cùng lúc:** mỗi cửa sổ game một việc.
 - **Tự trả lời lời mời Truy nã** (chấp nhận hoặc từ chối) để auto không bị kẹt.
 - **Steam và giả lập:** BlueStacks, MuMu, LDPlayer, Nox, MEmu.
+- **Bản Nhật (thử nghiệm):** xem [bên dưới](#game-bản-nhật-thử-nghiệm).
 
 ## Tải và dùng thế nào
 
@@ -35,6 +36,12 @@
 `F1` tạm dừng tất cả · `F2` dừng tất cả · có bản mới tool tự báo.
 
 **Giả lập:** bật ADB trong cài đặt giả lập (BlueStacks: Cài đặt → Nâng cao), để màn hình 16:9 rồi quét như thường.
+
+## Game bản Nhật (thử nghiệm)
+
+Từ bản 3.48, tool chạy được với game bản Nhật **trên giả lập** và tự nhận ra, không cần chỉnh gì. Có 6 tác vụ: Phá Kết Giới, Ném đậu, Thám hiểm chương, Đấu PvP, Phụ bản ngự hồn và Event (hai tác vụ cuối chưa thử trong game thật). Bản Nhật trên PC và bản APK chưa hỗ trợ.
+
+Mình mới tạo acc bản Nhật, chưa đủ cấp để xem hết các chức năng. **Gặp lỗi gì thì báo mình qua [Facebook](https://www.facebook.com/tony17399) để mình sửa**, kèm ảnh chụp màn hình càng tốt.
 
 ## Bản Android (APK)
 
@@ -73,6 +80,8 @@ Get-FileHash .\OnmyojiTool-<phiên bản>.zip -Algorithm SHA256
 🌐 **[English website + video guides](https://onmyojitool.id.vn/en/)** · ⬇️ **[Download for Windows](https://github.com/Long173/onmyoji-auto-releases/releases/latest)** · 📱 **[Download the APK](#bản-android-apk)**
 
 Tasks: Realm Raid, Demon Parade, Exploration, Souls, Duel, Area Boss, Bondling, Secret Zone, Demon Duel and Event. The app is in English when Windows is, and in Vietnamese otherwise; change it in Settings → Language. The APK follows the phone's language.
+
+**Japanese game (experimental):** since 3.48 the Windows tool also runs the Japanese game on an Android emulator, with Realm Raid, Demon Parade, Exploration, Duel, Souls and Event (the last two not yet tried in the real game). The Japanese PC game and the APK are not supported yet. My Japanese account is new and too low-level to see everything, so if something breaks, tell me on [Facebook](https://www.facebook.com/tony17399), with a screenshot if you can.
 
 ## Giấy phép
 

@@ -256,6 +256,14 @@ q = "Why does the window scan not find my emulator?"
 a = "Turn ADB on in the emulator's settings and scan again. On BlueStacks: Settings → Advanced → Android Debug Bridge."
 
 [[faq]]
+id = "japanese-game"
+q = "Does it work with the Japanese game?"
+a = """
+Yes, as an experiment since 3.48, and only for the Japanese game running on an Android emulator. The tool recognises it by itself. Six tasks work: Realm Raid, Demon Parade, Exploration, Duel, Souls and Event; the last two are not yet tried in the real game. The Japanese PC game and the APK are not supported yet.
+
+My Japanese account is new and too low-level to see everything. If something breaks, tell me on ${contact} so I can fix it, with a screenshot if you can."""
+
+[[faq]]
 id = "install-apk"
 q = "My phone or tablet will not install the APK?"
 a = "Google Play Protect blocks apps from outside the Play Store that ask for Accessibility, which the tool needs to tap for you. Two ways round it: connect a computer and install with adb install, or open Play Store → your picture → Play Protect → settings, turn scanning off, install, and turn it straight back on. Only use the file from the tool's GitHub."

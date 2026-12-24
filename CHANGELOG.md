@@ -4,6 +4,19 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.48
+
+- **Thử nghiệm: chạy được với game bản Nhật trên giả lập.** Tool tự nhận ra bản
+  Nhật. Có 6 tác vụ: Phá Kết Giới, Ném đậu, Thám hiểm chương, Đấu PvP, Phụ bản
+  ngự hồn và Event; hai tác vụ cuối chưa thử trong game thật. Bản Nhật trên PC
+  và bản APK chưa hỗ trợ.
+- **Chơi bản Nhật mà gặp lỗi thì báo mình qua
+  [Facebook](https://www.facebook.com/tony17399)**, kèm ảnh chụp màn hình càng
+  tốt. Mình mới tạo acc bản Nhật, chưa đủ cấp để xem hết các chức năng.
+- Phá Kết Giới nhận ra màn thắng khi thức thần vừa lên EXP, không còn đứng chờ.
+
+---
+
 ## 3.47
 
 - Nhận ra **hộp thoại mời Wanted Quest** mà game vừa đổi giao diện. Bản cũ gặp
