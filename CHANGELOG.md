@@ -4,6 +4,15 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.49
+
+- **Phụ bản ngự hồn** bấm qua màn thắng gần như ngay. Trước đây tuỳ cảnh nền
+  trận đấu, có lúc tool không nhận ra và phải chờ khá lâu.
+- **Phó bản bí mật** đếm đúng số tầng đã qua, không còn ghi nhầm trận thắng
+  thành trận thua.
+
+---
+
 ## 3.48
 
 - **Thử nghiệm: chạy được với game bản Nhật trên giả lập.** Tool tự nhận ra bản
