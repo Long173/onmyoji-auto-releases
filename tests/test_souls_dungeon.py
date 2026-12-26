@@ -24,6 +24,7 @@ import pytest
 
 import geometry
 import souls_dungeon
+from conftest import bare_control
 from game_control import read_image
 from souls_dungeon import SoulsDungeonWorker
 
@@ -546,7 +547,11 @@ def test_an_invite_over_the_result_does_not_count_it_twice(worker, monkeypatch):
 # the battlefield behind the stats icon, which the template carries, and the
 # match fell to 0.86 under the usual 0.9.
 
-VICTORY_LEAF = Path(__file__).parent / "fixtures" / "souls" / "victory_leaf.png"
+# Reported again on 2026-12-26 with a dark red roof behind both icons: 0.74. The
+# template is now the inside of the stats icon alone, with no battlefield in it.
+
+VICTORY_FRAMES = [Path(__file__).parent / "fixtures" / "souls" / name
+                  for name in ("victory_leaf.png", "victory_red_roof.png")]
 
 
 class FrameControl(StubControl):
@@ -565,16 +570,41 @@ class FrameControl(StubControl):
         return (x, y) if best > threshold else None
 
 
-def test_a_victory_banner_with_a_leaf_behind_it_is_seen():
-    frame = read_image(str(VICTORY_LEAF), cv2.IMREAD_GRAYSCALE)
+@pytest.mark.parametrize("path", VICTORY_FRAMES, ids=lambda path: path.stem)
+def test_a_victory_banner_is_seen_whatever_is_behind_its_icons(path):
+    frame = read_image(str(path), cv2.IMREAD_GRAYSCALE)
     made = SoulsDungeonWorker(hwnd=1, control=FrameControl(frame))
 
     assert made._result_on_screen(), "sat on Victory without tapping it"
 
 
 def test_the_victory_threshold_stays_clear_of_other_screens():
-    """0.62 was the best score over 2186 saved frames of every other screen."""
-    assert 0.62 + 0.1 <= souls_dungeon.VICTORY_ACCURACY <= 0.86 - 0.1
+    """0.96 is the worst Victory; see souls_dungeon for every other screen."""
+    assert 0.62 + 0.1 <= souls_dungeon.VICTORY_ACCURACY <= 0.96 - 0.1
+
+
+def test_the_stats_icon_in_the_top_corner_is_not_victory():
+    """It stands there while the last blow is still playing."""
+    icon = read_image(souls_dungeon.TPL_VICTORY, cv2.IMREAD_COLOR)
+    frame = np.zeros((633, 1122, 3), np.uint8)
+    frame[43:43 + icon.shape[0], 55:55 + icon.shape[1]] = icon
+    control = bare_control(client=(1122, 633))
+    control._caching, control._frame_cache = True, {False: frame}
+    made = SoulsDungeonWorker(hwnd=1, control=control)
+    assert not made._result_on_screen()
+
+    lower = np.zeros_like(frame)
+    lower[499:499 + icon.shape[0], 854:854 + icon.shape[1]] = icon
+    control._frame_cache = {False: lower}
+    assert made._result_on_screen()
+
+
+def test_a_result_screen_is_tapped_within_a_second_or_so():
+    assert souls_dungeon.BATTLE_POLL_SECONDS <= 1.0
+
+
+def test_the_gap_between_the_two_result_screens_is_still_twelve_seconds():
+    assert souls_dungeon.BATTLE_POLL_SECONDS * souls_dungeon.RESULT_CLEAR_PASSES >= 12
 
 
 # ── three players ───────────────────────────────────────────────────────────

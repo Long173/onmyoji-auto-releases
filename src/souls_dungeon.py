@@ -43,7 +43,7 @@ logger = logging.getLogger(__name__)
 # fight 1.000 against 0.32 elsewhere; tapContinue 0.951 against 0.43.
 TPL_FIGHT = template("SoulsDungeon", "fight.png")
 TPL_TAP_CONTINUE = template("SoulsDungeon", "tapContinue.png")
-# The share and stats icons on the result screen, not the "Victory" lettering:
+# The inside of the stats icon on the result screen, not the "Victory" lettering:
 # the word has shikigami artwork behind it that changes every battle, and an
 # animated shine over it. Realm Raid's own result templates were tried first and
 # do not match this screen at all (0.48 and 0.63 against a 0.9 threshold).
@@ -56,12 +56,10 @@ TPL_EMPTY_SLOT = template("SoulsDungeon", "emptySlot.png")
 
 # --- Tuning ----------------------------------------------------------------
 DEFAULT_ACCURACY = 0.9
-# The Victory icons are cut with the battlefield showing between them, and what
-# lies there changes every battle. A player's window on 2026-10-11 had a teal
-# leaf behind the stats icon: 0.86 for the twenty seconds the banner stayed up,
-# so it was never tapped and that window sat out the round. Over 2186 saved
-# frames of every other screen the best score is 0.62, so 0.75 has room on both
-# sides.
+# The icon is cut inside its frame, so no battlefield shows through it. Cut with
+# the gap between the two icons, as it was, a teal leaf (2026-10-11) brought it
+# to 0.86 and a dark red roof (2026-12-26) to 0.74, and Victory went untapped
+# until the game moved on. Inside alone, the worst result screen scores 0.96.
 VICTORY_ACCURACY = 0.75
 EMPTY_SLOT_ACCURACY = 0.8
 # How long the room must read full before Fight is pressed, with the "three
@@ -75,7 +73,8 @@ PARTY_POLL_SECONDS = 1.0
 LOOP_LOG_EVERY = 30
 
 
-BATTLE_POLL_SECONDS = 3.0
+# A result screen is tapped at most this long after it appears.
+BATTLE_POLL_SECONDS = 1.0
 AFTER_FIGHT_SECONDS = 3.0
 AFTER_TAP_SECONDS = 1.5
 POPUP_SETTLE_SECONDS = 1.0
@@ -83,7 +82,7 @@ POPUP_SETTLE_SECONDS = 1.0
 # really over. One battle shows two result screens — the Victory banner and the
 # reward screen — with a gap between them; a single-pass gap must not read as
 # "back in the room, ready to count again".
-RESULT_CLEAR_PASSES = 4
+RESULT_CLEAR_PASSES = 12
 CAPTURE_RETRY_SECONDS = 1.0
 
 
@@ -115,6 +114,9 @@ class SoulsDungeonWorker(TaskWorker):
 
         self._fight_button = self._geometry.point(geometry.SOULS_FIGHT_BUTTON)
         self._fight_patch = self._geometry.region(geometry.SOULS_FIGHT_PATCH)
+        # The same stats icon stands top left as a battle ends, before Victory.
+        width, height = self._geometry.client_width, self._geometry.client_height
+        self._lower_half = ((0, height // 2), (width, height))
         self._result_tap = self._geometry.point(geometry.SOULS_RESULT_TAP)
         # Three players: wait for both guest seats, not just the one teammate
         # that lights the Fight button. See _party_is_full.
@@ -274,7 +276,8 @@ class SoulsDungeonWorker(TaskWorker):
     def _result_on_screen(self) -> bool:
         """Whether a battle's end is showing: the Victory banner or the rewards."""
         return (self._find(TPL_TAP_CONTINUE) is not None
-                or self._find(TPL_VICTORY, VICTORY_ACCURACY) is not None)
+                or self._find(TPL_VICTORY, VICTORY_ACCURACY,
+                              region=self._lower_half) is not None)
 
     def _track_result(self, on_result: bool) -> None:
         """Count a battle on the rising edge of its result screen, once.

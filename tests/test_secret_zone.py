@@ -307,6 +307,25 @@ def test_two_victories_apart_count_two():
     assert made.progress == 2
 
 
+def test_the_victory_drum_is_not_a_defeat():
+    """In grey it scored 0.89 as the cracked drum: a player's ten floors were
+    logged as four cleared and five defeats. The drum shows before the reward
+    bag in a zone without the speed ranking, with no "Lineup used" beside it."""
+    made, shown = build("victory_drum")
+    made._step()
+    assert made._defeats == 0
+
+    shown.show("reward")
+    made._step()
+    assert made.progress == 1 and made._defeats == 0
+
+
+def test_the_cracked_drum_is_a_defeat():
+    made, _ = build(paste(load("battle"), template("RealmRaid", "failed.png"), (450, 60)))
+    made._step()
+    assert made._defeats == 1 and made.progress == 0
+
+
 def test_a_defeat_is_tapped_away_and_is_not_a_floor_cleared():
     frame = paste(load("battle"), template("AreaBoss", "failed.png"), (490, 350))
     made, shown = build(frame)

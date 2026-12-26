@@ -42,7 +42,9 @@ Nothing here reads a time, since some zones show none. "Tap to continue" on its
 own is only tapped away.
 
 The defeat screen was not recorded. It is taken to be the game's usual one, as
-in Area Boss and Realm Raid: "Get stronger via:" and the cracked drum.
+in Area Boss and Realm Raid: "Get stronger via:" and the cracked drum. The
+drum is matched in colour: in grey the victory drum scores 0.89 as the cracked
+one, in colour at most 0.71 against 0.97 on real defeats (Realm Raid's).
 """
 from __future__ import annotations
 
@@ -276,7 +278,7 @@ class SecretZoneWorker(TaskWorker):
                 logger.info("Floor cleared (%d this run)", self._wins)
             return True
         if (self._sees(TPL_FAILED, FAILED_REGION)
-                or self._sees(TPL_FAILED_DRUM, DRUM_REGION)):
+                or self._sees(TPL_FAILED_DRUM, DRUM_REGION, gray=False)):
             if not self._result_counted:
                 self._result_counted = True
                 self._defeats += 1
@@ -414,14 +416,14 @@ class SecretZoneWorker(TaskWorker):
         return True
 
     def _find(self, template_path: str, region: Region,
-              accuracy: Optional[float] = None) -> Optional[Point]:
+              accuracy: Optional[float] = None, gray: bool = True) -> Optional[Point]:
         return self._control.find(
             template_path, threshold=self._accuracy if accuracy is None else accuracy,
-            region=self._geometry.region(region))
+            region=self._geometry.region(region), gray=gray)
 
     def _sees(self, template_path: str, region: Region,
-              accuracy: Optional[float] = None) -> bool:
-        return self._find(template_path, region, accuracy) is not None
+              accuracy: Optional[float] = None, gray: bool = True) -> bool:
+        return self._find(template_path, region, accuracy, gray) is not None
 
     def _press(self, name: str, where: Point, wait: Optional[float] = None,
                repeat: Optional[float] = None) -> bool:
