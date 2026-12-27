@@ -29,6 +29,7 @@ import hotkeys
 from ui import app_icon, notifications, preview, primitives, snapshot_dialog
 from ui.chrome import FramelessWindow
 from ui.home_view import HomeView
+from ui import welcome
 from ui.page_header import PageHeader
 from ui.primitives import Divider, hbox, vbox
 from ui.settings_page import SettingsPage
@@ -76,6 +77,8 @@ ANNOUNCE_GROUP_SECONDS = 60.0
 # A running window's frame is already in hand, so its thumbnail costs nothing.
 # An idle one needs a real GDI grab per card, so those refresh every other tick.
 PREVIEW_EVERY_N_TICKS = 2
+# The welcome screen waits for the window to be painted behind it.
+WELCOME_DELAY_MS = 400
 
 HOME_SUMMARY = (
     tr("Mỗi cửa sổ game là một luồng chạy độc lập, chạy đúng một tác vụ do bạn "
@@ -178,6 +181,8 @@ class AutoWindow(FramelessWindow):
         self._quitting_from_tray = False
         # Open snapshot previews. They outlive the click that made them.
         self._snapshots: List[QtWidgets.QDialog] = []
+        # The welcome screen, while it is up.
+        self._welcome: Optional[welcome.Welcome] = None
         # The system-wide screenshot key, and the last window it photographed.
         # The second is the tie-breaker when the key is pressed while something
         # that is not a game window has the foreground.
@@ -344,6 +349,32 @@ class AutoWindow(FramelessWindow):
             self._watching_screen = True
             handle.screenChanged.connect(lambda _s: self._fit_to_screen())
         self._fit_to_screen()
+        # On show rather than at launch: started by Windows, the app sits in
+        # the tray and is first seen whenever somebody opens it from there.
+        QtCore.QTimer.singleShot(WELCOME_DELAY_MS, self._welcome_once)
+
+    def _welcome_once(self) -> None:
+        """The welcome screen, for a launch that began in the tray.
+
+        Any other launch has answered it before this window was built. Not
+        blocking: a run already going carries on.
+        """
+        if self._welcome is not None or not self.isVisible():
+            return
+        if welcome.seen(self._settings):
+            return
+        self._welcome = welcome.Welcome(self._manager.app_config, parent=self)
+        self._welcome.finished.connect(self._welcome_closed)
+        self._welcome.open()
+
+    def _welcome_closed(self, _result: int) -> None:
+        page, self._welcome = self._welcome, None
+        self._settings.setValue(welcome.SEEN_KEY, True)
+        for key, value in page.settings().items():
+            if value != self._manager.app_config.get(key):
+                self._on_app_setting(key, value)
+        self._settings_page.show_values(self._app_values())
+        page.deleteLater()
 
     def _build(self) -> None:
         outer = QtWidgets.QVBoxLayout(self.body)

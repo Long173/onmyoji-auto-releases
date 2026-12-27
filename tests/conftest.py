@@ -56,9 +56,9 @@ def isolated_settings(tmp_path, monkeypatch):
     yield tmp_path / ("settings-%s.ini" % app_settings.theme.SETTINGS_SCOPE)
 
 
-# Where the startup entry goes during a test run. The same scratch key
-# test_autostart.py uses, so one cleanup covers both.
-STARTUP_SCRATCH_KEY = r"Software\OnmyojiToolTests\Run"
+# Where the startup entry goes during a test run.
+# One per process: test files run side by side, and each deletes its own after.
+STARTUP_SCRATCH_KEY = r"Software\OnmyojiToolTests\Run" + str(os.getpid())
 
 
 @pytest.fixture(autouse=True)
@@ -358,8 +358,13 @@ def dashboard(qt_app, monkeypatch):
         ],
     )
 
+    import app_settings
+    from ui import welcome
     from ui.auto_window import AutoWindow
 
+    # The welcome screen would sit over whatever the test is about;
+    # test_welcome.py clears this to see it.
+    app_settings.open_store().setValue(welcome.SEEN_KEY, True)
     window = AutoWindow()
     # Shown so isVisible() actually reflects whether a close was vetoed.
     window.show()

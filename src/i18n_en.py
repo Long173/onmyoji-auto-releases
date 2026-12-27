@@ -789,6 +789,28 @@ EN: Dict[str, str] = {
         "In-game name",
     "Quay video":
         "Recording",
+    "Chào mừng bạn đến với Onmyoji Tool":
+        "Welcome to Onmyoji Tool",
+    "Khi có người mời truy nã":
+        "When someone sends a Wanted Quest invite",
+    "Lời mời che màn hình game nên tool luôn trả lời thay bạn.":
+        "The invite covers the game, so the tool always answers it for you.",
+    "Trước khi chạy auto":
+        "Before you start",
+    "Khi chuột nằm trên cửa sổ game":
+        "When the mouse is over the game window",
+    "Bạn muốn tool làm gì?":
+        "What should the tool do?",
+    "Ngừng bấm (khuyên dùng)":
+        "Stop clicking (recommended)",
+    "Để bạn tự thao tác trong game. Đưa chuột ra ngoài là tool bấm tiếp.":
+        "So you can use the game yourself. Move the mouse away and it carries on.",
+    "Vẫn bấm":
+        "Keep clicking",
+    "Để chuột đâu cũng được. Di chuột trong game lúc tool đang bấm có thể làm màn hình game bị kéo lệch.":
+        "The mouse can be anywhere. Moving it over the game as the tool clicks may drag the game's view.",
+    "Đổi lại lúc nào cũng được trong Cài đặt.":
+        "You can change this in Settings at any time.",
     " con":
         " bondlings",
 }

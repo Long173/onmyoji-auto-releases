@@ -37,7 +37,11 @@ TRANSLATED_AT_USE = {"tasks.py", "theme.py", "contact.py", "i18n.py", "i18n_en.p
                      "features.py"}
 
 # Vietnamese kept on purpose because it is stored, and translated where shown.
-STORED = {("adb.py", "Giả lập")}
+STORED = {("adb.py", "Giả lập"),
+          # On the welcome screen in both languages at once.
+          ("welcome.py", "Ngôn ngữ / Language"),
+          # Settings values; the chips show tr(answer).
+          ("welcome.py", "Từ chối"), ("welcome.py", "Chấp nhận")}
 
 
 def _python_files():

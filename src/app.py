@@ -144,6 +144,14 @@ def main(argv=None) -> int:
         logger.info("Another copy is running; showing that one and exiting")
         return 0
 
+    import app_settings
+    from ui import welcome
+
+    store = app_settings.open_store()
+    if not args.tray and not welcome.seen(store):
+        # Before the import below, which is what fixes the language on screen.
+        welcome.ask(store, only.woken)
+
     from ui.auto_window import AutoWindow
 
     window = AutoWindow()
