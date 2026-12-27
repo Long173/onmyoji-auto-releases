@@ -36,7 +36,8 @@ gone in about 15 seconds of a 60-second round — so the loop cannot simply hit
 everything it sees and hope a rare one is among them. It holds its beans for
 figures it cannot name, and only in the last :data:`DUMP_LAST_SECONDS` spends
 what is left on whoever happens to be there, because unspent beans are lost
-when the round ends.
+when the round ends. How fast they go follows the number on screen, see
+:mod:`parade_pace`.
 
 Measured live as the common library grew: throwing at everything (100% of the
 figures on screen), then 33.6% once a person had labelled a batch, then 8.2%
@@ -65,7 +66,9 @@ import numpy as np
 import game_client
 import geometry
 import parade_boss
+import parade_common
 import parade_figures
+import parade_pace
 import parade_pick
 import parade_rare
 import parade_results
@@ -81,7 +84,7 @@ logger = logging.getLogger(__name__)
 
 
 def _describe(tally) -> str:
-    """The round's throws, split by what they were aimed at.
+    """The round's clicks, split by what they were aimed at.
 
     Written out in full because the split is the measurement: a throw at a
     figure the library names as rare and a throw at one it cannot name are both
@@ -204,19 +207,30 @@ BACKGROUND_GAP_SECONDS = 0.25
 # the counter reads 0. It was 30, on the belief that a round lasts 35 seconds:
 # filmed on BlueStacks, the parade runs to about 65 seconds when the beans
 # last, and the loop sat out its second half — the chosen boss walked by in it.
-ROUND_THROW_SECONDS = 70.0
-# Between throws until the last figure is in. 250 beans at 10 a throw is 25
-# throws, and an empty purse ends the round on the spot: thrown at the game's
-# pace they were gone at about 45 s with a dozen figures still to come. 25
-# throws two seconds apart last about as long as the parade does. Ten rounds
-# paced this way won 4.9 cards a round against 3.7 for the old pace.
-PACED_THROW_SECONDS = 2.0
+# Under Freeze the last figure came as late as 68 seconds in.
+ROUND_THROW_SECONDS = 75.0
+# The longest wait between throws until the last figure is in; the wait itself
+# comes from the beans left and the time left, see parade_pace. An empty purse
+# ends the round on the spot: thrown at the game's pace the beans were gone at
+# about 45 s with a dozen figures still to come. Ten rounds spread over the
+# parade won 4.9 cards a round against 3.7 for the old pace.
+PACED_THROW_SECONDS = 3.0
+# Between looks at the stage while a paced throw is not due. The loop used to
+# sleep out the whole two seconds, and the boss's badge — readable in about one
+# look in three as it turns — went unseen: filmed live, the boss was half way
+# across before it was noticed in two passes, and never noticed in a third.
+LOOK_SECONDS = 0.2
+# How everyone in the parade walks, px/s: the middle of 9,960 pairs of shots a
+# second apart, over 179 filmed rounds. Thrown at where they stood, a bean burst
+# some 95 px behind them.
+PARADE_WALKING_SPEED = -145.0
 # From the counter reading 0 until Time's up is about nine seconds; stop short
 # of it, since a throw that lands on the result scroll closes it.
 LAST_FIGURE_THROW_SECONDS = 8.0
-# Between throws while the picked boss is being followed: as fast as the game
-# takes them (about 1.6 a second), because the boss is on screen for a few
-# seconds at most and every bean that lands on it pays triple. See parade_boss.
+# Between clicks while the picked boss is being followed, and while what is left
+# is being spent. The game takes a throw every 0.97 seconds and drops the clicks
+# in between, so clicks have to come thick: filmed, 0.6 seconds apart they got
+# only one throw in 1.36 seconds. See parade_boss.
 BOSS_THROW_SECONDS = 0.3
 # Back on the pick screen raises the quit dialog; OK on it lands in the town.
 REROLL_BACK_SETTLE_SECONDS = 1.5
@@ -243,6 +257,10 @@ TOWN_SIGN_SETTLE_SECONDS = 2.0
 # banner — and that is not the end of the round. Taking it for one restarted
 # the throwing mid-parade, background and all.
 ROUND_GONE_SECONDS = 2.5
+# Under Freeze the frost along both sides reads as a figure of its own, share of
+# the stage's width: in 250 of 271 filmed frames on the left, 241 on the right.
+# One throw in fourteen went at it.
+FROST_FREE = (0.115, 0.845)
 # How long before throwing stops the loop gives up holding out for an SP or SSR
 # and spends whatever beans are left on whoever is there.
 #
@@ -251,16 +269,19 @@ ROUND_GONE_SECONDS = 2.5
 # to the last second would mean a round with no rare visitor returns nothing at
 # all.
 #
-# Sized to empty a full purse: 250 beans at 10 a throw is 25 throws, and 25
-# throws at THROW_INTERVAL_SECONDS is 15 seconds. Shorter and the round ends
-# with beans in hand — 10 seconds buys only about 16 throws, leaving 90 beans
-# to evaporate.
-DUMP_LAST_SECONDS = 15.0
+# Only for a counter that cannot be read: it normally starts the spending (over
+# 24 filmed rounds its 0 scored 1.00 and nothing else above 0.72), and starting
+# sooner would spend the boss's beans while Freeze still holds the parade back.
+DUMP_LAST_SECONDS = 12.0
 # How long to wait after that for the result, before giving up and letting the
 # outer loop work out where it is.
 ROUND_LIMIT_SECONDS = 100.0
 
 PICK_SETTLE_SECONDS = 3.0
+# A candidate smaller than this for its spot is no SSR/SP: of those seen, the
+# smallest stood 0.6 times the usual size. Without it, two known commons left
+# the pick to a candle stub a fifth of the size.
+RARE_MIN_RELATIVE = 0.5
 # The line-up slides in after the pick screen appears. Measured silhouettes
 # before it settles are a figure and a half of the frame, not the figure.
 PICK_LINEUP_SETTLE_SECONDS = 1.5
@@ -353,6 +374,10 @@ class DemonParadeWorker(TaskWorker):
         # call: the throwing loop can be re-entered part way through, and
         # starting the count again would re-throw the same first few spots.
         self._throw_index = 0
+        # Whether the last look at the round was through Freeze's frost.
+        self._frosted = False
+        self._slowed = False
+        self._boss_is_rare = False
         self._enter_attempts = 0
         self._out_of_tickets = False
         self._started_at: Optional[float] = None
@@ -375,6 +400,9 @@ class DemonParadeWorker(TaskWorker):
         # Cards marked "Pick" — the boss's own shards — won this run: the
         # measure of whether following the boss is landing beans on it.
         self._boss_hits = 0
+        # (frame, candidate) of the boss lit up on the pick screen, kept until
+        # the result scroll says how rare it was.
+        self._boss_picture = None
 
     def _build_throw_points(self):
         start_x, stop_x = geometry.PARADE_THROW_X
@@ -603,16 +631,24 @@ class DemonParadeWorker(TaskWorker):
             return
 
         self._sleep(PICK_LINEUP_SETTLE_SECONDS)
+        self._boss_picture = None
+        self._boss_is_rare = False
         choice = self._measure_lineup()
-        if self._reroll_below > 0 and choice is not None:
-            rare = self._survey_for_rare()
-            if rare is not None:
-                choice = rare
-            elif self._lineup_is_too_small(choice):
+        if choice is not None:
+            choice, is_rare = self._survey_lineup(choice)
+            self._boss_is_rare = is_rare
+            if not is_rare and self._lineup_is_too_small(choice):
                 self._reroll(choice)
                 return
 
+        # Looking the three over takes seconds, long enough to press Stop in —
+        # and going on to Start would begin a round nobody wants any more.
+        self._wait_while_paused()
+        if self._stop_event.is_set():
+            return
         self._boss_chosen = self._pick_the_biggest(choice)
+        if self._stop_event.is_set():
+            return
         if self._boss_chosen:
             logger.info("Starting round %d", self._completed + 1)
             self._control.click(self._start)
@@ -660,40 +696,66 @@ class DemonParadeWorker(TaskWorker):
         except CaptureError:
             return None
 
-    def _survey_for_rare(self):
-        """Light each candidate up and look it up among known SSR/SP pictures.
+    def _survey_lineup(self, choice):
+        """(who to pick, whether it is a known SSR/SP), with all three lit up.
 
-        Only while rerolling: it costs a few seconds a line-up, and it is what
-        lets an SSR/SP of ordinary size be played rather than quit. Every lit
-        candidate is also kept, unlabelled, so the library can grow — see
-        :mod:`parade_rare`.
+        Lit up, a candidate can be looked up. A known SSR/SP is picked whatever
+        its size; otherwise the ones known to be common are passed over and the
+        biggest of the rest is picked, since that is what an SSR/SP nobody has a
+        picture of looks like — see :mod:`parade_common` for what it is worth.
+        All known common, or none to be lit, and ``choice`` stands: the biggest.
+
+        It costs some four seconds and no ticket.
         """
         try:
-            frame = self._stage_shot()
+            found = parade_pick.candidates(self._stage_shot())
         except CaptureError:
-            return None
-        found = None
-        for candidate in parade_pick.candidates(frame):
+            return choice, False
+        rare, open_to_it = [], []
+        for candidate in found:
             lit = self._light_up(candidate)
+            is_big_enough = candidate.relative >= RARE_MIN_RELATIVE
             if lit is None:
+                if is_big_enough:
+                    open_to_it.append(candidate)
                 continue
-            try:
-                parade_rare.save(lit, candidate)
-            except Exception:
-                logger.debug("Could not keep a lit candidate", exc_info=True)
+            self._keep_for_labelling(lit, candidate)
             score, name = parade_rare.best_match(lit, candidate)
-            if score >= parade_rare.MATCH_ACCURACY and (found is None or score > found[1]):
-                found = (candidate, score, name)
-        if found is None:
-            return None
-        candidate, score, name = found
-        logger.info("Known SSR/SP in column %d (%s, %.2f)",
-                    candidate.column + 1, name, score)
-        return candidate
+            if score >= parade_rare.MATCH_ACCURACY:
+                rare.append((score, candidate, name))
+            elif is_big_enough and not self._is_known_common(lit, candidate):
+                open_to_it.append(candidate)
+        if rare:
+            score, candidate, name = max(rare, key=lambda r: r[0])
+            logger.info("Known SSR/SP in column %d (%s, %.2f)",
+                        candidate.column + 1, name, score)
+            return candidate, True
+        if not found:
+            return choice, False
+        logger.info("Line-up: %d of %d common or too small",
+                    len(found) - len(open_to_it), len(found))
+        return max(open_to_it or found, key=lambda c: c.relative), False
+
+    def _keep_for_labelling(self, lit, candidate) -> None:
+        try:
+            if parade_rare.keeping():
+                parade_rare.save(lit, candidate)
+        except Exception:
+            logger.debug("Could not keep a lit candidate", exc_info=True)
+
+    def _is_known_common(self, lit, candidate) -> bool:
+        try:
+            return parade_common.is_known(parade_common.of_candidate(lit, candidate))
+        except Exception:
+            logger.debug("Could not look a candidate up", exc_info=True)
+            return False
 
     def _light_up(self, candidate):
         """Tap a candidate until it lights up; the lit frame, or None."""
         for tap in candidate.taps:
+            self._wait_while_paused()
+            if self._stop_event.is_set():
+                return None
             self._control.click(self._stage.point(tap))
             self._sleep(SURVEY_SETTLE_SECONDS)
             try:
@@ -707,7 +769,7 @@ class DemonParadeWorker(TaskWorker):
     def _lineup_is_too_small(self, choice) -> bool:
         """Whether this line-up is worth quitting unplayed.
 
-        An SSR/SP shard only comes from an SSR/SP boss, and only about one
+        An SSR/SP boss is the surest way to its shards, and only about one
         line-up in sixteen offers one. When it does, it is nearly always the
         biggest silhouette by a distance: of the 13 seen among 205 labelled
         line-ups, the 9 the size rule picked stood 1.5 to 3.7 times the usual
@@ -761,10 +823,12 @@ class DemonParadeWorker(TaskWorker):
             self._control.click(self._stage.point(tap))
             self._sleep(PICK_SETTLE_SECONDS)
             try:
-                lit = parade_pick.is_lit(self._stage_shot(), choice)
+                frame = self._stage_shot()
+                lit = parade_pick.is_lit(frame, choice)
             except CaptureError:
                 lit = False
             if lit:
+                self._boss_picture = (frame, choice)
                 logger.info(
                     "Picked the boss in column %d — %.1fx the usual size there",
                     choice.column + 1, choice.relative,
@@ -927,6 +991,44 @@ class DemonParadeWorker(TaskWorker):
         found.sort(key=lambda f: f[0])
         return found
 
+    @staticmethod
+    def _is_frost(x, stage) -> bool:
+        low, high = FROST_FREE
+        return not low < x / stage.shape[1] < high
+
+    def _targets(self, frame, background):
+        """(x, y, area, picture) of everyone a bean can still catch.
+
+        The place is where they will be when the bean bursts, not where they
+        are: they walk a whole figure's width in that time.
+        """
+        stage = self._stage.view(frame)
+        scale = stage.shape[0] / geometry.REFERENCE_CLIENT_SIZE[1]
+        step = self._walked_by_the_burst(frame) * scale
+        low, high = (edge * scale for edge in parade_boss.AIM_X_RANGE)
+        return [(*self._stage.on_screen((round(x + step), y)), area, figure)
+                for x, y, area, figure in self._figures(stage, background)
+                if low < x + step < high
+                and not (self._frosted and self._is_frost(x, stage))]
+
+    def _walked_by_the_burst(self, frame) -> float:
+        """How far, in reference px, the parade walks while a bean is in the air."""
+        if self._frosted:
+            return 0.0
+        try:
+            is_slowed = parade_boss.is_slowed(frame)
+        except Exception:
+            logger.debug("Could not read whether Slow is on", exc_info=True)
+            is_slowed = False
+        speed = parade_boss.SLOW_WALKING_SPEED if is_slowed else PARADE_WALKING_SPEED
+        return speed * parade_boss.LEAD_SECONDS
+
+    def _rare_passer_by(self, frame, background):
+        """Where to throw at a known SSR/SP on stage, or None."""
+        named = [(x, y) for x, y, _area, cut in self._targets(frame, background)
+                 if self._rarity(cut) in parade_figures.TARGET_RANKS]
+        return named[self._throw_index % len(named)] if named else None
+
     def _choose(self, targets, spending_leftovers):
         """(where to throw, what it was) — or (None, "held") to keep the beans.
 
@@ -990,7 +1092,8 @@ class DemonParadeWorker(TaskWorker):
             self._set_beans_per_throw()
             self._slider_set = True
         deadline = time.monotonic() + ROUND_LIMIT_SECONDS
-        thrown = 0
+        purse = parade_pace.Purse(self._beans)
+        round_started = time.monotonic()
         stop_throwing = time.monotonic() + ROUND_THROW_SECONDS
         dump_from = stop_throwing - DUMP_LAST_SECONDS
         last_figure_at: Optional[float] = None
@@ -1000,6 +1103,9 @@ class DemonParadeWorker(TaskWorker):
         helper_last: Dict[str, float] = {}
         last_was_beans = False
         invite_checked_at = float("-inf")
+        next_paced_throw = float("-inf")
+        # Without a background the boss cannot be followed, so nothing is kept for it.
+        awaiting_boss = background is not None
         while not self._stop_event.is_set() and time.monotonic() < stop_throwing:
             cycle_started = time.monotonic()
             # One capture serves every job: whether the round is still on,
@@ -1009,8 +1115,8 @@ class DemonParadeWorker(TaskWorker):
             self._control.begin_frame()
             try:
                 if self._find(TPL_RESULT) is not None:
-                    logger.info("Round %d: %d throws (%s), round over",
-                                self._completed + 1, thrown, _describe(tally))
+                    logger.info("Round %d: %d beans left (clicks: %s), round over",
+                                self._completed + 1, purse.left, _describe(tally))
                     return
                 if cycle_started - invite_checked_at >= INVITE_CHECK_SECONDS:
                     invite_checked_at = cycle_started
@@ -1020,8 +1126,8 @@ class DemonParadeWorker(TaskWorker):
                     if slider_lost_at is None:
                         slider_lost_at = cycle_started
                     if cycle_started - slider_lost_at >= ROUND_GONE_SECONDS:
-                        logger.info("Round %d: %d throws (%s), round over",
-                                    self._completed + 1, thrown, _describe(tally))
+                        logger.info("Round %d: %d beans left (clicks: %s), round over",
+                                    self._completed + 1, purse.left, _describe(tally))
                         return
                 else:
                     slider_lost_at = None
@@ -1035,31 +1141,60 @@ class DemonParadeWorker(TaskWorker):
                 self._sleep(THROW_INTERVAL_SECONDS)
                 continue
 
+            purse.look(frame)
+            if purse.is_empty:
+                # The round ends on the spot, and a click now would land on the
+                # result scroll and close it unread: filmed once in ten rounds.
+                self._sleep(LOOK_SECONDS)
+                continue
             if last_figure_at is None and self._last_figure_is_in(frame):
                 last_figure_at = cycle_started
                 stop_throwing = min(stop_throwing, cycle_started + LAST_FIGURE_THROW_SECONDS)
-                logger.info("Round %d: the last figure is in after %d throws — "
-                            "spending what is left", self._completed + 1, thrown)
+                logger.info("Round %d: the last figure is in — spending the "
+                            "%d beans left", self._completed + 1, purse.left)
 
+            # The boss held up on stage is thrown at for as long as it is: live, a
+            # round stopped throwing at a frozen one with beans in hand.
+            stop_throwing += chase.held_up(cycle_started)
             badge, bodies = self._boss_sighting(
                 frame, boss_background, chase.is_following(cycle_started))
-            if chase.see(cycle_started, badge, bodies):
-                logger.info("Round %d: the boss is on stage after %d throws — "
-                            "following it", self._completed + 1, thrown)
+            if chase.see(cycle_started, badge, bodies, self._frosted, self._slowed):
+                awaiting_boss = False
+                logger.info("Round %d: the boss is on stage with %d beans left — "
+                            "following it", self._completed + 1, purse.left)
+            # A known SSR/SP walking by comes before anything but a boss that is
+            # one itself. A bean draws the shards of whoever it hits, and most
+            # bosses are common: all three candidates were in 84% of 179 rounds.
+            passer_by = (None if self._boss_is_rare or cycle_started >= stop_throwing
+                         else self._rare_passer_by(frame, background))
+            if passer_by is not None:
+                is_a_throw = purse.is_ready(cycle_started)
+                if self._control.click(passer_by):
+                    purse.threw(cycle_started)
+                if is_a_throw:
+                    self._throw_index += 1
+                    tally["rare"] += 1
+                last_was_beans = False
+                spent = time.monotonic() - cycle_started
+                self._sleep(max(0.0, LOOK_SECONDS - spent))
+                continue
+
             aim = chase.aim(time.monotonic())
-            helper = self._helper_target(frame, helper_throws, helper_last, cycle_started)
-            # The boss comes first, except that a Got Beans flier in sight
-            # takes every other throw: it pays more beans than it costs, and
-            # it is gone in seconds too.
-            if helper is not None and aim is not None and (
-                    helper[0] != "beans" or last_was_beans):
+            helper = self._helper_target(
+                frame, helper_throws, helper_last, cycle_started,
+                is_for_boss=aim is not None or chase.is_coming(cycle_started))
+            # The boss comes first, except that a Got Beans flier in sight takes
+            # every other throw: it pays more beans than it costs, and it is gone
+            # in seconds too.
+            if (helper is not None and aim is not None
+                    and helper[0] == "beans" and last_was_beans):
                 helper = None
             # Against the top of the cycle, like the throws below: the looking
             # took time, and a click now could land past the end of the window.
             if aim is not None and helper is None and cycle_started < stop_throwing:
-                self._control.click(self._stage.point(aim))
+                if self._control.click(self._stage.point(aim)):
+                    purse.threw(cycle_started)
                 self._throw_index += 1
-                thrown += 1
                 tally["boss"] += 1
                 last_was_beans = False
                 spent = time.monotonic() - cycle_started
@@ -1068,12 +1203,12 @@ class DemonParadeWorker(TaskWorker):
 
             if helper is not None and cycle_started < stop_throwing:
                 kind, point = helper
-                self._control.click(self._geometry.found(point))
+                if self._control.click(self._geometry.found(point)):
+                    purse.threw(cycle_started)
                 helper_throws[kind] = helper_throws.get(kind, 0) + 1
                 helper_last[kind] = cycle_started
                 last_was_beans = kind == "beans"
                 self._throw_index += 1
-                thrown += 1
                 tally["helper"] += 1
                 logger.info("Round %d: a bean at the %s flier", self._completed + 1,
                             HELPER_NAMES.get(kind, kind))
@@ -1081,36 +1216,48 @@ class DemonParadeWorker(TaskWorker):
                 self._sleep(max(0.0, BOSS_THROW_SECONDS - spent))
                 continue
 
-            targets = [(*self._stage.on_screen((x, y)), area, figure)
-                       for x, y, area, figure in self._figures(
-                           self._stage.view(frame), background)]
             # Read from the top of this cycle, not now: looking at the screen
             # takes time, and a fresh reading here can already be past the end
             # of the window the loop condition just admitted us into — which
             # let one throw slip out after the holding was supposed to stop.
             spending_leftovers = last_figure_at is not None or cycle_started >= dump_from
+            if not spending_leftovers and (cycle_started < next_paced_throw
+                                           or not purse.is_ready(cycle_started)):
+                spent = time.monotonic() - cycle_started
+                wait = LOOK_SECONDS
+                if cycle_started < next_paced_throw:
+                    wait = min(wait, next_paced_throw - cycle_started)
+                self._sleep(max(0.0, wait - spent))
+                continue
+
+            targets = self._targets(frame, background)
+            pace = parade_pace.seconds_to_next(
+                purse.left, self._beans, cycle_started - round_started, awaiting_boss,
+                longest=PACED_THROW_SECONDS)
             if self._reroll_below > 0 and not spending_leftovers:
                 # Rerolling means the round is played for its boss alone, and
                 # the boss walks in at a random moment. Live, beans paced at
                 # the others were mostly gone by the time a late boss came.
                 point, kind = None, "held"
+            elif not spending_leftovers and (pace is None or chase.is_coming(cycle_started)):
+                point, kind = None, "held"
             else:
                 point, kind = self._choose(targets, spending_leftovers)
             tally[kind] += 1
-            interval = THROW_INTERVAL_SECONDS
+            interval = BOSS_THROW_SECONDS if spending_leftovers else LOOK_SECONDS
+            next_paced_throw = cycle_started
             if point is not None:
-                self._control.click(point)
+                if self._control.click(point):
+                    purse.threw(cycle_started)
                 self._throw_index += 1
-                thrown += 1
-                if not spending_leftovers:
-                    interval = PACED_THROW_SECONDS
+                next_paced_throw = cycle_started + (THROW_INTERVAL_SECONDS if pace is None else pace)
             # Whatever is left of the interval after the looking and the
             # clicking, and nothing if that already took longer.
             spent = time.monotonic() - cycle_started
             self._sleep(max(0.0, interval - spent))
         logger.info(
-            "Round %d: %d throws (%s), waiting it out",
-            self._completed + 1, thrown, _describe(tally),
+            "Round %d: %d beans left (clicks: %s), waiting it out",
+            self._completed + 1, purse.left, _describe(tally),
         )
 
         # Hands off from here. Every click now is a click the result scroll
@@ -1125,21 +1272,31 @@ class DemonParadeWorker(TaskWorker):
         marks = (TPL_IN_ROUND, TPL_IN_ROUND_FROZEN)
         if self._geometry.extra_height:
             marks = (TPL_IN_ROUND_TALL, TPL_IN_ROUND_FROZEN_TALL)
-        return any(self._find(mark) is not None for mark in marks)
+        plain, frosted = marks
+        if self._find(plain) is not None:
+            self._frosted = False
+            return True
+        self._frosted = self._find(frosted) is not None
+        return self._frosted
 
-    def _helper_target(self, frame, throws, last, now):
+    def _helper_target(self, frame, throws, last, now, is_for_boss=False):
         """(kind, point) of a labelled flier still owed a bean, or None.
 
         Assist Up and Got Beans fliers need one hit each, and the owner's rule
-        is to give them that before the boss comes.
+        is to give them that before the boss comes. While it is on stage, or
+        about to be, only Got Beans may share its throws.
+
+        Slow, Freeze and Fast Beans are left alone: throwing at them for the
+        boss's sake won no more over 94 rounds, turn and turn about.
         """
         try:
             found = parade_boss.helpers(frame, self._control.client)
         except Exception:
             logger.debug("Could not look for helper fliers", exc_info=True)
             return None
-        # Got Beans first: it is the one flier that may share throws with the boss.
         for kind, point in sorted(found, key=lambda item: item[0] != "beans"):
+            if is_for_boss and kind != "beans":
+                continue
             most, gap = ((GOT_BEANS_MAX_THROWS, GOT_BEANS_GAP_SECONDS) if kind == "beans"
                          else (HELPER_THROWS, HELPER_GAP_SECONDS))
             if throws.get(kind, 0) >= most:
@@ -1173,9 +1330,11 @@ class DemonParadeWorker(TaskWorker):
             badge = parade_boss.badge_at(parade_pick.at_reference(frame),
                                          self._control.client)
             if badge is not None:
-                badge = self._stage.seen_at(badge)
+                x, y = self._stage.seen_at((badge.x, badge.y))
+                badge = badge._replace(x=x, y=y)
             elif not following:
                 return None, []
+            self._slowed = parade_boss.is_slowed(frame)
             stage = parade_pick.at_reference(self._stage.view(frame))
             return badge, parade_boss.bodies(stage, background)
         except Exception:
@@ -1231,6 +1390,7 @@ class DemonParadeWorker(TaskWorker):
             logger.warning("Could not count the boss's cards", exc_info=True)
             boss = 0
         self._boss_hits += boss
+        self._learn_the_boss(frame)
 
         if not cards:
             logger.info("Round %d: no shards", self._completed + 1)
@@ -1255,6 +1415,21 @@ class DemonParadeWorker(TaskWorker):
         self._rare_hits += rare
         logger.info("Round %d shards: %s — boss cards: %d, SSR/SP: %d",
                     self._completed + 1, ", ".join(got), boss, rare)
+
+    def _learn_the_boss(self, scroll) -> None:
+        """Remember a boss its own card shows to be common, to pass it over later."""
+        if self._boss_picture is None:
+            return
+        picture, self._boss_picture = self._boss_picture, None
+        try:
+            rarity = parade_results.boss_rarity(scroll)
+            if parade_rare.best_match(*picture)[0] >= parade_rare.MATCH_ACCURACY:
+                return      # A known SSR/SP, whatever its ribbon was read as.
+            if rarity in parade_common.COMMON_RANKS and parade_common.learn(*picture):
+                logger.info("Round %d: the boss is a new common (%s); will pass it "
+                            "over from now on", self._completed + 1, rarity)
+        except Exception:
+            logger.warning("Could not remember the boss", exc_info=True)
 
     def _save_unknown(self, frame, scale) -> None:
         """Keep the crops that could not be read, so the library can grow.

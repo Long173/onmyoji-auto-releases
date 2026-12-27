@@ -18,7 +18,13 @@ import pytest
 
 import demon_parade
 import geometry
+import parade_boss
+import parade_purse
 from demon_parade import DemonParadeWorker
+from parade_boss import Badge
+
+# In front of the boss, so right where it stands.
+BADGE = Badge(600, 300, 0.98)
 
 
 def stub_scroll(monkeypatch, read):
@@ -112,6 +118,7 @@ class StubControl:
             self.picked = True
         elif self.picks_at is None and self.screen == PICK:
             self.picked = True
+        return True
 
     def drag(self, start, end, **kwargs):
         self.drags.append((tuple(start), tuple(end)))
@@ -364,9 +371,9 @@ def test_the_throw_points_cover_the_whole_parade_band(worker):
 
 def test_successive_throws_move_along_the_band(worker):
     """Standing still would waste the spray on whatever happens to be there."""
-    w = worker([ROUND] * 4 + [RESULT, ENTRY], throw_seconds=0.5)
+    w = worker([ROUND] * 4 + [RESULT, ENTRY], throw_seconds=2.0)
 
-    run(w, 0.75)
+    run(w, 2.25)
 
     throws = [c for c in w._control.clicks if c in w._throw_points]
     assert len(throws) > 2
@@ -377,7 +384,7 @@ def test_successive_throws_move_along_the_band(worker):
 def test_the_result_screen_is_counted_once_and_dismissed(worker):
     w = worker(PLAYED_A_ROUND)
 
-    run(w, 0.5)
+    run(w, 2.0)
 
     assert w.progress == 1
     assert w._dismiss in w._control.clicks
@@ -699,7 +706,7 @@ def test_rare_hits_add_up_across_rounds(worker, monkeypatch):
     stub_scroll(monkeypatch, lambda frame, *scale: next(scrolls, []))
     w = worker(PLAYED_A_ROUND * 3, rounds=3)
 
-    run(w, 1.0)
+    run(w, 10.0)
 
     assert w.rare_hits == 3
 
@@ -859,6 +866,7 @@ def test_throws_go_where_the_figures_are(worker, monkeypatch):
 
     run(w, 0.75)
 
+    spots = _led(*spots)
     thrown = [c for c in w._control.clicks if c in spots]
     assert thrown, "nothing was thrown at the figures"
     assert set(thrown) == set(spots), "only ever threw at one of them"
@@ -943,22 +951,130 @@ def test_the_last_figure_is_known_by_the_counter_reading_zero(capture, is_in):
     assert w._last_figure_is_in(frame) is is_in
 
 
-def test_beans_are_paced_across_the_parade(worker, monkeypatch):
+def test_beans_are_paced_while_the_stage_is_watched(worker, monkeypatch):
     """Ten a throw is 25 throws, and an empty purse ends the round — live, a
     dozen figures were still to come when it did. So until the last figure is
-    in, one throw waits PACED_THROW_SECONDS for the next."""
-    slept = []
-    monkeypatch.setattr(DemonParadeWorker, "_sleep", lambda self, s: slept.append(s))
+    in, one throw waits PACED_THROW_SECONDS for the next. The looking does not
+    wait with it: asleep between throws, the loop missed the boss walking by."""
+    looks = []
     monkeypatch.setattr(DemonParadeWorker, "_learn_background", lambda self: "bg")
     monkeypatch.setattr(DemonParadeWorker, "_figures", lambda self, f, b: [(300, 400, 900, None)])
     monkeypatch.setattr(DemonParadeWorker, "_choose", lambda self, t, s: ((300, 400), "unknown"))
+    monkeypatch.setattr(DemonParadeWorker, "_boss_sighting",
+                        lambda self, *a: looks.append(1) or (None, []))
     monkeypatch.setattr(demon_parade, "DUMP_LAST_SECONDS", 0)
-    w = worker([ROUND, ROUND, ROUND, RESULT, ENTRY], throw_seconds=0.25)
+    monkeypatch.setattr(demon_parade, "PACED_THROW_SECONDS", 0.2)
+    monkeypatch.setattr(demon_parade, "LOOK_SECONDS", 0.01)
+    w = worker([ROUND] * 400 + [RESULT, ENTRY], throw_seconds=0.5)
 
     run(w, 1)
 
-    assert any(demon_parade.THROW_INTERVAL_SECONDS < s <= demon_parade.PACED_THROW_SECONDS
-               for s in slept), slept[:8]
+    throws = w._control.clicks.count((300, 400))
+    assert throws >= 1
+    assert len(looks) > 2 * throws
+
+
+@pytest.mark.parametrize("boss_comes", [False, True])
+def test_beans_are_kept_for_a_boss_that_has_not_come_yet(worker, monkeypatch, boss_comes):
+    """The boss walks in at a random moment. Live, one came at 57 seconds, when
+    the beans had all but gone on whoever was there before it."""
+    looks = []
+
+    def sighting(self, *args):
+        looks.append(1)
+        here = boss_comes and len(looks) == 12
+        return (BADGE._replace(x=800), [(800, 330)]) if here else (None, [])
+
+    monkeypatch.setattr(DemonParadeWorker, "_learn_background", lambda self: "bg")
+    monkeypatch.setattr(DemonParadeWorker, "_figures", lambda self, f, b: [(300, 400, 900, None)])
+    monkeypatch.setattr(DemonParadeWorker, "_choose", lambda self, t, s: ((300, 400), "unknown"))
+    monkeypatch.setattr(DemonParadeWorker, "_boss_sighting", sighting)
+    monkeypatch.setattr(demon_parade, "DUMP_LAST_SECONDS", 0)
+    monkeypatch.setattr(demon_parade, "PACED_THROW_SECONDS", 0.0)
+    monkeypatch.setattr(demon_parade, "LOOK_SECONDS", 0.0)
+    monkeypatch.setattr(demon_parade.parade_pace, "GAME_THROW_SECONDS", 0.0)
+    monkeypatch.setattr(demon_parade.parade_pace, "BOSS_RESERVE_THROWS", 22)
+    monkeypatch.setattr(demon_parade.parade_boss, "CHASE_SECONDS", 0.01)
+    w = worker([ROUND] * 40 + [RESULT, ENTRY], throw_seconds=5)
+
+    run(w, 1)
+
+    ordinary = w._control.clicks.count((300, 400))
+    assert ordinary > 3 if boss_comes else ordinary == 3
+
+
+@pytest.mark.parametrize("frosted", [False, True])
+def test_the_frost_along_the_sides_is_not_a_figure(worker, monkeypatch, frosted):
+    offered = []
+    figures = [(120, 303, 9000, None), (600, 400, 900, None), (1030, 320, 9000, None)]
+
+    def in_round(self):
+        self._frosted = frosted
+        return True
+
+    monkeypatch.setattr(DemonParadeWorker, "_in_round", in_round)
+    monkeypatch.setattr(DemonParadeWorker, "_learn_background", lambda self: "bg")
+    monkeypatch.setattr(DemonParadeWorker, "_figures", lambda self, f, b: figures)
+    monkeypatch.setattr(DemonParadeWorker, "_boss_sighting", lambda self, *a: (None, []))
+    monkeypatch.setattr(DemonParadeWorker, "_choose",
+                        lambda self, targets, s: offered.append(len(targets)) or (None, "held"))
+    w = worker([ROUND] * 3 + [RESULT, ENTRY], throw_seconds=5)
+
+    run(w, 0.5)
+
+    assert offered and set(offered) == {1 if frosted else 3}
+
+
+def test_no_bean_goes_elsewhere_while_the_boss_walks_into_reach(worker, monkeypatch):
+    """The game takes a throw every 0.97 seconds: one spent on a bystander just
+    then is one the boss does not get."""
+    monkeypatch.setattr(DemonParadeWorker, "_learn_background", lambda self: "bg")
+    monkeypatch.setattr(DemonParadeWorker, "_figures", lambda self, f, b: [(300, 400, 900, None)])
+    monkeypatch.setattr(DemonParadeWorker, "_choose", lambda self, t, s: ((300, 400), "unknown"))
+    monkeypatch.setattr(DemonParadeWorker, "_boss_sighting",
+                        lambda self, *a: ((1050, 300), [(1050, 330)]))
+    monkeypatch.setattr(demon_parade, "DUMP_LAST_SECONDS", 0)
+    w = worker([ROUND] * 5 + [RESULT, ENTRY], throw_seconds=5)
+
+    run(w, 0.5)
+
+    assert (300, 400) not in w._control.clicks
+
+
+def test_nothing_is_clicked_once_the_beans_are_gone(worker, monkeypatch):
+    """The result scroll is on its way, and a click on it closes it unread."""
+    monkeypatch.setattr(demon_parade.parade_pace.parade_purse, "beans_left", lambda frame: 0)
+    monkeypatch.setattr(DemonParadeWorker, "_learn_background", lambda self: "bg")
+    monkeypatch.setattr(DemonParadeWorker, "_figures", lambda self, f, b: [(300, 400, 900, None)])
+    monkeypatch.setattr(DemonParadeWorker, "_choose", lambda self, t, s: ((300, 400), "unknown"))
+    monkeypatch.setattr(DemonParadeWorker, "_boss_sighting", lambda self, *a: (None, []))
+    monkeypatch.setattr(DemonParadeWorker, "_last_figure_is_in", lambda self, frame: True)
+    w = worker([ROUND] * 5 + [RESULT, ENTRY], throw_seconds=5)
+
+    run(w, 0.5)
+
+    assert (300, 400) not in w._control.clicks
+
+
+def test_a_click_that_was_held_back_costs_no_beans(worker, monkeypatch):
+    """Nothing is sent while the player's cursor is over the game; counted as
+    thrown, the beans would seem spent and the rest be kept to the end."""
+    monkeypatch.setattr(DemonParadeWorker, "_learn_background", lambda self: "bg")
+    monkeypatch.setattr(DemonParadeWorker, "_figures", lambda self, f, b: [(300, 400, 900, None)])
+    monkeypatch.setattr(DemonParadeWorker, "_choose", lambda self, t, s: ((300, 400), "unknown"))
+    monkeypatch.setattr(DemonParadeWorker, "_boss_sighting", lambda self, *a: (None, []))
+    monkeypatch.setattr(demon_parade, "DUMP_LAST_SECONDS", 0)
+    monkeypatch.setattr(demon_parade, "PACED_THROW_SECONDS", 0.0)
+    monkeypatch.setattr(demon_parade, "LOOK_SECONDS", 0.0)
+    monkeypatch.setattr(demon_parade.parade_pace, "GAME_THROW_SECONDS", 0.0)
+    monkeypatch.setattr(demon_parade.parade_pace, "BOSS_RESERVE_THROWS", 22)
+    w = worker([ROUND] * 40 + [RESULT, ENTRY], throw_seconds=5)
+    send = w._control.click
+    w._control.click = lambda point: send(point) and False
+
+    run(w, 1)
+
+    assert w._control.clicks.count((300, 400)) > 3
 
 
 def test_throwing_stops_soon_after_the_last_figure_comes_in(worker, monkeypatch, caplog):
@@ -989,6 +1105,12 @@ def test_the_figure_finder_still_works_for_when_it_is_wanted(worker):
 
 
 # ── choosing by rarity ──────────────────────────────────────────────────────
+
+
+def _led(*spots):
+    """Where a bean goes for figures walking at these places."""
+    step = demon_parade.PARADE_WALKING_SPEED * demon_parade.parade_boss.LEAD_SECONDS
+    return [(round(x + step), y) for x, y in spots]
 
 
 def _figure(x, y, tint):
@@ -1023,9 +1145,10 @@ def test_the_rare_figure_on_screen_is_the_one_thrown_at(worker, monkeypatch):
 
     run(w, 0.75)
 
-    thrown = [c for c in w._control.clicks if c in ((200, 400), (800, 420))]
+    at_common, at_rare = _led((200, 400), (800, 420))
+    thrown = [c for c in w._control.clicks if c in (at_common, at_rare)]
     assert thrown, "nothing was thrown"
-    assert all(c == (800, 420) for c in thrown), (
+    assert all(c == at_rare for c in thrown), (
         "threw at the common one while a rare one was on screen: %s" % thrown
     )
 
@@ -1058,6 +1181,7 @@ def test_beans_are_held_while_only_common_figures_are_about(worker, monkeypatch)
 
     run(w, 1)
 
+    spots = _led(*spots)
     thrown = [c for c in w._control.clicks if c in spots]
     assert not thrown, "spent beans on common figures with the round still young: %s" % thrown
 
@@ -1076,6 +1200,7 @@ def test_an_unrecognised_figure_does_get_a_bean(worker, monkeypatch):
 
     run(w, 1)
 
+    spots = _led(*spots)
     thrown = [c for c in w._control.clicks if c in spots]
     assert thrown, "passed over every figure the library could not name"
 
@@ -1093,6 +1218,7 @@ def test_leftover_beans_are_spent_before_the_round_ends(worker, monkeypatch):
 
     run(w, 1)
 
+    spots = _led(*spots)
     thrown = [c for c in w._control.clicks if c in spots]
     assert thrown, "let the round end with beans unspent"
     assert len(set(thrown)) > 1, "stood still and threw at one spot: %s" % thrown
@@ -1119,7 +1245,48 @@ def test_a_rarity_lookup_that_throws_does_not_stop_the_round(worker, monkeypatch
     run(w, 0.75)
 
     assert not errors
-    assert (300, 400) in w._control.clicks
+    assert _led((300, 400))[0] in w._control.clicks
+
+
+@pytest.mark.parametrize("frosted, slowed, step", [
+    (False, False, -94), (False, True, -49), (True, False, 0),
+])
+def test_a_bean_is_aimed_where_the_figure_will_be_when_it_bursts(
+        worker, monkeypatch, frosted, slowed, step):
+    """Thrown at where they stood, beans burst a whole figure's width behind."""
+    figures = [(600, 400, 900, None), (90, 400, 900, None)]
+    monkeypatch.setattr(DemonParadeWorker, "_figures", lambda self, f, b: figures)
+    monkeypatch.setattr(demon_parade.parade_boss, "is_slowed", lambda frame: slowed)
+    w = worker([ROUND])
+    w._frosted = frosted
+
+    targets = w._targets(np.zeros((633, 1122, 3), np.uint8), "bg")
+
+    # The second is out of sight by then, or behind the frost at the edge.
+    assert [t[:2] for t in targets if t[0] > 200] == [(600 + step, 400)]
+    assert len(targets) == (2 if slowed else 1)
+
+
+@pytest.mark.parametrize("boss_is_rare", [False, True])
+def test_a_known_rare_walking_by_comes_before_a_common_boss(
+        worker, monkeypatch, boss_is_rare):
+    """Two SSR shards in one evening came from passers-by, in rounds whose boss
+    was common and got ten beans to their one."""
+    _all_one_rarity(monkeypatch, "RARE", [(800, 420)])
+    monkeypatch.setattr(DemonParadeWorker, "_boss_sighting",
+                        lambda self, *a: (BADGE, [(600, 330)]))
+    monkeypatch.setattr(demon_parade.parade_boss, "helpers", lambda frame, client: [])
+    monkeypatch.setattr(demon_parade, "DUMP_LAST_SECONDS", 0)
+    w = worker([ROUND] * 6 + [RESULT, ENTRY], throw_seconds=0.5)
+    w._boss_is_rare = boss_is_rare
+
+    run(w, 0.75)
+
+    at_rare = _led((800, 420))[0]
+    thrown = [c for c in w._control.clicks if c == at_rare or c[1] == 300]
+    assert thrown, "nothing was thrown"
+    assert (at_rare in thrown) is not boss_is_rare
+    assert any(c[1] == 300 for c in thrown) is boss_is_rare
 
 
 # ── following the boss ──────────────────────────────────────────────────────
@@ -1134,7 +1301,7 @@ def test_beans_go_at_the_boss_and_nowhere_else_while_it_is_followed(worker, monk
     monkeypatch.setattr(DemonParadeWorker, "_figures", lambda self, f, b: [(300, 400, 900, None)])
     monkeypatch.setattr(DemonParadeWorker, "_choose", lambda self, t, s: ((300, 400), "unknown"))
     monkeypatch.setattr(DemonParadeWorker, "_boss_sighting",
-                        lambda self, frame, background, following: ((600, 300), [(600, 330)]))
+                        lambda self, frame, background, following: (BADGE, [(600, 330)]))
     # No fliers here; looking for them would also eat into the paced sleep.
     monkeypatch.setattr(demon_parade.parade_boss, "helpers", lambda frame, client: [])
     w = worker([ROUND] * 6 + [RESULT, ENTRY], throw_seconds=0.25)
@@ -1145,8 +1312,28 @@ def test_beans_go_at_the_boss_and_nowhere_else_while_it_is_followed(worker, monk
     assert thrown, "nothing was thrown"
     assert (300, 400) not in thrown, "threw at a figure that was not the boss"
     # Ahead of the figure, which walks left.
-    assert all(x < 600 and y == 330 for x, y in thrown), thrown
-    assert demon_parade.BOSS_THROW_SECONDS in slept
+    assert all(x < 600 and y == 300 for x, y in thrown), thrown
+
+
+def test_a_throw_at_the_parade_waits_until_the_game_takes_it(worker, monkeypatch):
+    """Right after a bean at a flier the game drops the click, and the beat it
+    was meant for was gone with it."""
+    fliers = [("assist", (700, 200))]
+    monkeypatch.setattr(DemonParadeWorker, "_learn_background", lambda self: "bg")
+    monkeypatch.setattr(DemonParadeWorker, "_figures", lambda self, f, b: [(300, 400, 900, None)])
+    monkeypatch.setattr(DemonParadeWorker, "_choose", lambda self, t, s: ((300, 400), "unknown"))
+    monkeypatch.setattr(DemonParadeWorker, "_boss_sighting", lambda self, *a: (None, []))
+    monkeypatch.setattr(DemonParadeWorker, "_helper_target",
+                        lambda self, *a, **k: fliers.pop() if fliers else None)
+    monkeypatch.setattr(demon_parade, "DUMP_LAST_SECONDS", 0)
+    monkeypatch.setattr(demon_parade, "BOSS_THROW_SECONDS", 0.01)
+    monkeypatch.setattr(demon_parade, "LOOK_SECONDS", 0.01)
+    w = worker([ROUND] * 400 + [RESULT, ENTRY], throw_seconds=5)
+
+    run(w, 0.6)         # the game takes the next throw after 0.97
+
+    assert not fliers, "nothing was thrown at the flier"
+    assert (300, 400) not in w._control.clicks
 
 
 def test_throwing_goes_back_to_the_parade_when_no_boss_is_seen(worker, monkeypatch):
@@ -1434,6 +1621,7 @@ def _survey(monkeypatch, lineup, rare_column=None, saved=None):
                         lambda lit, c: (0.9, "known") if c.column == rare_column else (0.5, "other"))
     monkeypatch.setattr(demon_parade.parade_rare, "save",
                         lambda lit, c: (saved if saved is not None else []).append(c.column))
+    monkeypatch.setattr(demon_parade.parade_rare, "keeping", lambda: True)
 
 
 def test_a_known_ssr_of_ordinary_size_is_played_not_rerolled(worker, monkeypatch):
@@ -1471,16 +1659,132 @@ def test_every_lit_candidate_is_kept_for_labelling(worker, monkeypatch):
     assert saved == [0, 1, 2]
 
 
-def test_no_candidate_is_tapped_through_when_rerolling_is_off(worker, monkeypatch):
-    looked = []
+@pytest.mark.parametrize("stop_after", [1, 3])
+def test_stopping_while_the_candidates_are_looked_over_starts_no_round(
+        worker, monkeypatch, stop_after):
+    """The third tap is the pick itself, the ones before it the looking over."""
     _survey(monkeypatch, [_column(0, 1.0), _column(1, 1.3)])
-    monkeypatch.setattr(demon_parade.parade_rare, "best_match",
-                        lambda lit, c: looked.append(c) or (0.0, None))
+    w = worker([PICK, ROUND])
+    click = w._control.click
+
+    def click_then_stop(point):
+        click(point)
+        if len(w._control.clicks) == stop_after:
+            w._stop_event.set()
+
+    w._control.click = click_then_stop
+    w._handle_pick()
+
+    assert len(w._control.clicks) == stop_after
+
+
+# ── passing over candidates known to be common ─────────────────────────────
+
+
+def _chosen(w):
+    """What was tapped last before Start."""
+    clicks = w._control.clicks
+    return clicks[clicks.index(w._start) - 1]
+
+
+def _known_commons(monkeypatch, *columns):
+    monkeypatch.setattr(demon_parade.parade_common, "of_candidate", lambda lit, c: c.column)
+    monkeypatch.setattr(demon_parade.parade_common, "is_known", lambda column: column in columns)
+
+
+def test_the_biggest_is_passed_over_when_it_is_known_to_be_common(worker, monkeypatch):
+    """A common carrying a wardrobe or a giant frog outsizes many an SSR/SP."""
+    _survey(monkeypatch, [_column(0, 1.0), _column(1, 2.2), _column(2, 1.4)])
+    _known_commons(monkeypatch, 1)
     w = worker([PICK, ROUND])
 
     run(w, 0.25)
 
-    assert looked == []
+    assert _chosen(w) == w._geometry.point((750, 400))
+
+
+def test_the_biggest_is_picked_when_all_are_known_to_be_common(worker, monkeypatch):
+    _survey(monkeypatch, [_column(0, 1.0), _column(1, 2.2), _column(2, 1.4)])
+    _known_commons(monkeypatch, 0, 1, 2)
+    w = worker([PICK, ROUND])
+
+    run(w, 0.25)
+
+    assert _chosen(w) == w._geometry.point((450, 400))
+
+
+def test_a_tiny_stranger_is_not_picked_over_known_commons(worker, monkeypatch):
+    """Live, that chose a candle stub over two full-sized figures."""
+    _survey(monkeypatch, [_column(0, 0.5), _column(1, 0.19), _column(2, 1.35)])
+    _known_commons(monkeypatch, 0, 2)
+    w = worker([PICK, ROUND])
+
+    run(w, 0.25)
+
+    assert _chosen(w) == w._geometry.point((750, 400))
+
+
+def test_a_tiny_thing_that_does_not_light_up_is_not_picked(worker, monkeypatch):
+    _survey(monkeypatch, [_column(0, 0.5), _column(1, 0.19), _column(2, 1.35)])
+    monkeypatch.setattr(demon_parade.parade_pick, "is_lit", lambda frame, c: c.column != 1)
+    _known_commons(monkeypatch, 0, 2)
+    w = worker([PICK, ROUND])
+
+    run(w, 0.25)
+
+    assert _chosen(w) == w._geometry.point((750, 400))
+
+
+def test_a_known_ssr_is_picked_over_a_bigger_stranger(worker, monkeypatch):
+    _survey(monkeypatch, [_column(0, 1.0), _column(1, 2.2)], rare_column=0)
+    _known_commons(monkeypatch)
+    w = worker([PICK, ROUND])
+
+    run(w, 0.25)
+
+    assert _chosen(w) == w._geometry.point((150, 400))
+
+
+def test_lit_candidates_are_not_kept_unless_the_folder_is_there(worker, monkeypatch, tmp_path):
+    saved = []
+    _survey(monkeypatch, [_column(0, 1.0)], saved=saved)
+    monkeypatch.setattr(demon_parade.parade_rare, "keeping", lambda: False)
+    w = worker([PICK, ROUND])
+
+    run(w, 0.25)
+
+    assert saved == []
+
+
+@pytest.mark.parametrize("rarity, learned", [("R", True), ("SSR", False), (None, False)])
+def test_only_a_boss_shown_to_be_common_is_remembered(monkeypatch, rarity, learned):
+    """An SSR/SP filed as common would be passed over for good, so a rarity that
+    did not read teaches nothing."""
+    taught = []
+    monkeypatch.setattr(demon_parade.parade_results, "boss_rarity", lambda frame: rarity)
+    monkeypatch.setattr(demon_parade.parade_common, "learn",
+                        lambda *picture: taught.append(picture) or True)
+    monkeypatch.setattr(demon_parade.parade_rare, "best_match", lambda *picture: (0.3, "other"))
+    w = DemonParadeWorker(hwnd=1, control=StubControl([RESULT]))
+    w._boss_picture = ("frame", "candidate")
+
+    w._learn_the_boss("scroll")
+    w._learn_the_boss("the next round's scroll")
+
+    assert taught == ([("frame", "candidate")] if learned else [])
+
+
+def test_a_known_ssr_is_not_filed_as_common_over_a_misread_ribbon(monkeypatch):
+    taught = []
+    monkeypatch.setattr(demon_parade.parade_results, "boss_rarity", lambda frame: "N")
+    monkeypatch.setattr(demon_parade.parade_common, "learn", lambda *p: taught.append(p))
+    monkeypatch.setattr(demon_parade.parade_rare, "best_match", lambda *picture: (0.95, "an SSR"))
+    w = DemonParadeWorker(hwnd=1, control=StubControl([RESULT]))
+    w._boss_picture = ("frame", "candidate")
+
+    w._learn_the_boss("scroll")
+
+    assert taught == []
 
 
 # ── helper fliers: Assist Up, Got Beans ─────────────────────────────────────
@@ -1542,7 +1846,7 @@ def test_got_beans_throws_are_capped_if_the_label_never_goes(worker, monkeypatch
 
 
 def test_the_boss_comes_before_assist_up_and_chance_up(worker, monkeypatch):
-    _helper_round(monkeypatch, sighting=((600, 300), [(600, 330)]),
+    _helper_round(monkeypatch, sighting=(BADGE, [(600, 330)]),
                   helpers=lambda frame: [("assist", ASSIST_AT), ("chance", CHANCE_AT)])
     w = worker([ROUND] * 8 + [RESULT, ENTRY], throw_seconds=30)
 
@@ -1575,7 +1879,7 @@ def test_an_invite_that_opens_mid_round_is_answered_while_throwing(worker, monke
 
 def test_got_beans_shares_throws_with_the_boss(worker, monkeypatch):
     """Both are on screen for seconds only: every other throw each."""
-    _helper_round(monkeypatch, sighting=((600, 300), [(600, 330)]))
+    _helper_round(monkeypatch, sighting=(BADGE, [(600, 330)]))
     w = worker([ROUND] * 8 + [RESULT, ENTRY], throw_seconds=30)
 
     run(w, 1)

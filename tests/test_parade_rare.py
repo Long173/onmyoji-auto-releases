@@ -72,7 +72,7 @@ def test_a_saved_candidate_reads_back_as_a_matching_picture(tmp_path):
     lit, candidate = _lineup("rare")
 
     path = parade_rare.save(lit, candidate, tmp_path, "check")
-    sample = parade_rare._read(path)
+    sample = parade_rare.read_sample(path)
 
     assert sample.column == candidate.column
     assert parade_rare.score(lit, sample) > 0.99

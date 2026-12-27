@@ -107,7 +107,7 @@ def test_each_flier_label_names_only_itself(name, kind):
 
 
 def test_the_boss_is_found_by_its_japanese_badge():
-    x, y = parade_boss.badge_at(frame("picked-badge", gray=False), game_client.JAPAN)
+    x, y, _ = parade_boss.badge_at(frame("picked-badge", gray=False), game_client.JAPAN)
     assert abs(x - 405) < 6 and abs(y - 408) < 6
 
 

@@ -24,7 +24,7 @@ itself, so each picture belongs to one column.
 The library is a folder of PNGs whose alpha channel is the silhouette, named
 ``<anything>_c<column>_x<left>_y<top>.png`` at the reference size. It grows by
 hand: every candidate the loop lights up is saved, unlabelled, under
-``cache/parade-pick``; moving one that is SSR/SP into ``cache/parade-rare``
+``cache/parade-pick`` if that folder has been made; moving one that is SSR/SP into ``cache/parade-rare``
 (or into ``screenshots/DemonParade/rare`` for everyone) teaches it.
 """
 from __future__ import annotations
@@ -84,6 +84,13 @@ def unlabelled_dir() -> Path:
     return paths.CACHE_DIR / "parade-pick"
 
 
+def keeping() -> bool:
+    """Whether to keep every lit candidate for labelling: only where the folder
+    for them has been made. Three pictures a round, round after round, is not
+    something to fill a player's disk with unasked."""
+    return unlabelled_dir().is_dir()
+
+
 def save(lit_frame: np.ndarray, candidate, folder: Optional[Path] = None,
          prefix: Optional[str] = None) -> Path:
     """Keep a lit candidate as a library-ready PNG."""
@@ -96,12 +103,18 @@ def save(lit_frame: np.ndarray, candidate, folder: Optional[Path] = None,
     return target
 
 
-def _read(path: Path) -> Optional[Sample]:
+def read_sample(path: Path) -> Optional[Sample]:
     found = NAME.search(path.name)
     if not found:
         return None
-    data = np.fromfile(str(path), dtype=np.uint8)
-    image = cv2.imdecode(data, cv2.IMREAD_UNCHANGED)
+    try:
+        data = np.fromfile(str(path), dtype=np.uint8)
+        image = cv2.imdecode(data, cv2.IMREAD_UNCHANGED)
+    except (OSError, cv2.error):
+        # Cut short, say, by the app being closed while it was written. One bad
+        # file must not cost the whole library.
+        logger.warning("Skipping %s: unreadable", path.name)
+        return None
     if image is None or image.ndim != 3 or image.shape[2] != 4:
         logger.warning("Skipping %s: not a BGRA picture", path.name)
         return None
@@ -121,7 +134,7 @@ def library(folders: Iterable[Path] = LIBRARY_DIRS) -> Tuple[Sample, ...]:
         for folder in folders:
             if folder.is_dir():
                 for path in sorted(folder.glob("*.png")):
-                    sample = _read(path)
+                    sample = read_sample(path)
                     if sample is not None:
                         found.append(sample)
         _cache = tuple(found)

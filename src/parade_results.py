@@ -75,6 +75,9 @@ logger = logging.getLogger(__name__)
 # --- Layout, measured at a client of 1122x633 -------------------------------
 GRID_ORIGIN = (237, 145)      # top-left of the first card
 GRID_STEP = (168, 192)        # to the next card across, and down
+# A round of more than eight cards runs on to the right, half out of sight, and
+# those are not read: the rarest come first, so it is only commons that are
+# missed, and the scenery on the paper there reads as a card of its own.
 GRID_COLUMNS = 4
 GRID_ROWS = 2
 
@@ -93,7 +96,12 @@ TPL_NO_SHARDS = template("DemonParade", "noShards.png")
 NO_SHARDS_ACCURACY = 0.85
 # The "Pick" mark in the top right of a card holding the boss's shards.
 TPL_BOSS_CARD = template("DemonParade", "pickCard.png")
-BOSS_CARD_ACCURACY = 0.8
+# On the Steam client the mark scores 0.80 to 0.84 against this picture, and at
+# 0.8 a second boss card was missed; nothing else on a scroll passes 0.49.
+BOSS_CARD_ACCURACY = 0.65
+# From a card's corner to its mark's, and how far off that may be.
+BOSS_MARK_OFFSET = (85, 14)
+BOSS_MARK_SLACK = 12
 
 # --- Tuning ----------------------------------------------------------------
 # Names are rendered identically every time, so a true match scores 1.000. The
@@ -498,6 +506,32 @@ def says_no_shards(frame: np.ndarray) -> bool:
     return float(result.max()) >= NO_SHARDS_ACCURACY
 
 
+def _boss_marks(frame: np.ndarray) -> List[Tuple[int, int]]:
+    """Where the boss's "Pick" marks are, in reference units."""
+    try:
+        mark = read_image(TPL_BOSS_CARD)
+    except Exception:
+        logger.warning("No pickCard template", exc_info=True)
+        return []
+    result = cv2.matchTemplate(_at_reference(frame), mark, cv2.TM_CCOEFF_NORMED)
+    height, width = mark.shape[:2]
+    found: List[Tuple[int, int]] = []
+    while True:
+        _, score, _, (x, y) = cv2.minMaxLoc(result)
+        if score < BOSS_CARD_ACCURACY:
+            return found
+        found.append((x, y))
+        # The same mark scores high a pixel or two either side of itself.
+        result[max(0, y - height):y + height, max(0, x - width):x + width] = -1
+
+
+def _at_reference(frame: np.ndarray) -> np.ndarray:
+    reference = tuple(geometry.REFERENCE_CLIENT_SIZE)
+    if (frame.shape[1], frame.shape[0]) == reference:
+        return frame
+    return cv2.resize(frame, reference, interpolation=cv2.INTER_AREA)
+
+
 def boss_cards(frame: np.ndarray) -> int:
     """How many cards on the scroll carry the boss's "Pick" mark.
 
@@ -505,26 +539,23 @@ def boss_cards(frame: np.ndarray) -> int:
     and a round can hand out more than one — the boss walks by twice in some
     parades. This is the one measure of whether the beans found the boss: the
     names and counts say what was won, not which of it came from aiming.
-    Scored 0.96 to 0.98 on boss cards and at most 0.49 on anything else.
     """
-    try:
-        mark = read_image(TPL_BOSS_CARD)
-    except Exception:
-        logger.warning("No pickCard template", exc_info=True)
-        return 0
-    reference = tuple(geometry.REFERENCE_CLIENT_SIZE)
-    if (frame.shape[1], frame.shape[0]) != reference:
-        frame = cv2.resize(frame, reference, interpolation=cv2.INTER_AREA)
-    result = cv2.matchTemplate(frame, mark, cv2.TM_CCOEFF_NORMED)
-    height, width = mark.shape[:2]
-    found = 0
-    while True:
-        _, score, _, (x, y) = cv2.minMaxLoc(result)
-        if score < BOSS_CARD_ACCURACY:
-            return found
-        found += 1
-        # The same mark scores high a pixel or two either side of itself.
-        result[max(0, y - height):y + height, max(0, x - width):x + width] = -1
+    return len(_boss_marks(frame))
+
+
+def boss_rarity(frame: np.ndarray) -> Optional[str]:
+    """The boss's rarity, off its own cards — None if it won none or they differ."""
+    small = _at_reference(frame)
+    marks = _boss_marks(small)
+    seen = set()
+    for origin in _card_boxes():
+        at = (origin[0] + BOSS_MARK_OFFSET[0], origin[1] + BOSS_MARK_OFFSET[1])
+        if any(abs(x - at[0]) <= BOSS_MARK_SLACK and abs(y - at[1]) <= BOSS_MARK_SLACK
+               for x, y in marks):
+            ribbon = _crop(small, origin, NAME_BOX)
+            # No colour reads as N, and so would a ribbon that is not there.
+            seen.add(ribbon_rarity(ribbon) if _is_occupied(ribbon) else None)
+    return seen.pop() if len(seen) == 1 else None
 
 
 def unknown_crops(frame: np.ndarray, scale_x: float = 1.0, scale_y: float = 1.0):

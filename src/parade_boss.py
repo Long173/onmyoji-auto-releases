@@ -9,35 +9,44 @@ The game marks the boss itself. The word "Picked" orbits the chosen shikigami
 for as long as it is on screen, and nothing else wears it. Matched on the frame
 in greyscale over 3402 frames of five filmed rounds, it found the badge in as
 many frames as matching in colour did (154 against 149 at 0.6) at a quarter of
-the cost, about 9 ms a frame, and never scored above 0.55 where there was no
-badge — on the pick screen, the result scroll, or a parade without the boss.
+the cost, and never scored above 0.55 where there was no badge — on the pick
+screen, the result scroll, or a parade without the boss.
 
-The badge is not where to throw, though:
+The badge is not where the boss is, though. It circles it, 96 px to either side,
+once in 4.4 seconds. In front it moves right while the boss walks left, so on
+screen it all but stands still. Taken for the boss's own place it was up to 130 px
+out, and the figure nearest to it was often a neighbour, a lantern or the
+player's own.
 
-* it orbits, so half the time it is edge-on and unreadable, and where it is
-  read it may be beside the figure rather than on it;
-* beans are in the air for a moment and the figure keeps walking left, so a
-  bean aimed at the figure lands behind it.
+But a circle around something that walks at a steady pace has one solution: from
+where the badge was at each moment, and how large, follow the boss's place and
+speed. Reckoned 0.65 seconds ahead over 47 filmed passes, from no more than had
+been seen by then, that came within 40 px of the boss in 74% of the cases at the
+second reading and in 95% from the fifth on. It also carries over the second or
+so in which the badge is behind the boss.
 
-So the badge only says *which* figure. The figure's own body — found the same
-way the loop finds every figure, as what differs from the empty stage — is
-followed from frame to frame, its speed is measured from its own track, and
-each bean is aimed where it will be a moment from now. Through the moments the
-badge cannot be read, the body is followed on its own. Measured live on 16
-rounds, this hit the boss in 8, against 7 in 20 for beans paced across the
-whole parade.
+The figures themselves only tell whether anyone still stands there: a boss that is
+hit vanishes on the spot.
 
-Two rules keep the follow from wandering onto someone else:
+Freeze stops everyone where they stand, so no time passes for the walk or for the
+circle while it lasts. Slow halves both: with the clock at half speed the badge fits
+to 11 px, against 21 with it at full speed.
 
-* a body counts only if it is near where the boss is, or should be by now;
-* every figure walks left, so a body further right than the boss was is the
-  next figure in line coming up behind it, not the boss.
+A bean that bursts on the boss is a draw, not a hit: more often than not the game
+says "Miss". Of 300 throws well aimed 56 took it, so what counts is how many of
+them fit into the seven seconds it is on stage, one every 0.97. They start as soon
+as it is on stage, therefore. Waiting for it to come nearer won 7 rounds in 20;
+not waiting, turn and turn about with that, 12 in 21.
+
+Beans fly from the player's own figure, in the middle of the stage, and burst on
+the first shikigami in the way. So once the boss has walked past, one is thrown
+only with nobody between the two.
 
 Everything here works at the reference client size, 1122x633.
 """
 from __future__ import annotations
 
-from typing import List, Optional, Tuple
+from typing import List, NamedTuple, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -52,6 +61,16 @@ Point = Tuple[float, float]
 
 TPL_BADGE = template("DemonParade", "pickedBadge.png")
 BADGE_ACCURACY = 0.6
+# It shrinks towards the back of its circle: 0.98 of the template in front of the
+# boss, 0.79 behind. Matched at one size it was read in 5 to 29% of the frames out
+# at the sides, at these in 37 to 71%, and a third of the passes were not noticed
+# before the boss had reached the middle. Over 900 frames without a boss nothing
+# scored above 0.58.
+BADGE_SIZES = (1.0, 0.92, 0.85, 0.78)
+# Scouted at half size and confirmed around the spot: 6.5 ms for all four, less
+# than one of them took over the whole stage, for 183 of the 184 badges.
+BADGE_SCOUT_ACCURACY = 0.45
+BADGE_CONFIRM_SLACK = 6
 # The stage the parade walks on; the counter and the bean slider are outside.
 BADGE_ROWS = (100, 540)
 BODY_ROWS = (110, 530)
@@ -62,29 +81,64 @@ BODY_DIFFERENCE = 40
 BODY_MIN_AREA = 1500
 BODY_MIN_HEIGHT = 70
 
-# Figures walk at about 150 px/s at the reference size, slower under Slow. A
-# measured speed outside this range is the follow having slipped, not the
-# figure. The ceiling was 300 once: the body blob merged with the figure
-# walking ahead, the speed hit it, and every bean landed on that figure.
-DEFAULT_VELOCITY = -150.0
-VELOCITY_RANGE = (-200.0, -40.0)
-VELOCITY_WINDOW_SECONDS = 2.0
-VELOCITY_MIN_SPAN_SECONDS = 0.4
-
-# How far from the badge (or the prediction) a body may be and still be the
-# boss, and how far right of its last place it may step — jitter in the blob,
-# never actual walking.
-MATCH_RADIUS = 120
-MAX_STEP_BACK = 40
-# How long the boss is followed on prediction alone before it counts as lost.
-CHASE_SECONDS = 1.5
-# How far ahead of the figure the bean is aimed. 0.4, 0.8 and 1.2 s were tried
-# on the emulator and none was clearly better. On the Steam client 0.8 put the
-# aim on the figure in front of the boss whenever the speed read high; 0.4 at
-# the usual speed is 60 px, well inside the boss's own width either way.
-LEAD_SECONDS = 0.4
+# The boss's walk, px/s: figures filmed on the Steam client kept to 140-180.
+WALKING_SPEEDS = (-140.0, -155.0, -170.0)
+# Now and then it walks at half that: 70 to 85 in some passes. A few readings of
+# the usual walk look slow too, since the badge all but stands still in front, so a
+# slow walk has to explain them better by this many px.
+SLOW_WALKING_SPEED = -75.0
+SLOW_WALK_COST = 10.0
+# The badge's circle around the boss: half its width, how long once round takes,
+# and its size, halfway back and how much more than that in front. Fitted freely to
+# 47 passes: 95.6 px, 4.42 s, and 0.98 of the template in front to 0.79 behind.
+ORBIT_RADIUS = 96.0
+ORBIT_SECONDS = 4.42
+ORBIT_STEPS = 40
+BADGE_SIDE_SIZE = 0.885
+BADGE_SIZE_SWING = 0.095
+# What a size that does not fit costs, in px for a whole template's worth. It tells
+# the front of the circle from the back, which its place on screen alone does not.
+SIZE_COST = 200.0
+# One wild reading counts for no more than this many px.
+MAX_MISFIT = 60.0
+# A badge this far to the right of the boss followed is another pass of it: nobody
+# walks back. To the left it only says that the first reading was misjudged, which
+# a single one easily is.
+NEW_PASS_DISTANCE = 200
+# Readings older than this no longer count: the boss may change its pace on the way.
+MEMORY_SECONDS = 5.0
+# The badge can be out of sight for a second or two of each turn, more in a crowd;
+# longer without it and the boss is lost.
+CHASE_SECONDS = 3.2
+# Passing the near side unread for this long, the badge is gone, and the boss.
+BADGE_OVERDUE_SECONDS = 1.2
+BADGE_NEAR_SIDE = 0.3
+# One look counts for no more than this: turning an invite down takes over a second,
+# in which the badge was not unread but not looked for.
+LONGEST_LOOK_SECONDS = 0.5
+# Fewer sightings do not say yet where on its circle the badge is.
+MIN_SIGHTINGS_FOR_TURN = 2
+# How long beans go on being thrown where nobody stands any more. Hit, the boss
+# vanishes in a cloud of smoke; a quarter of its beans went at the spot.
+UNSEEN_THROW_SECONDS = 0.6
+# How far beside a figure's outline the boss may be reckoned and still be it.
+BODY_SLACK = 20
+# How far ahead of the figure the bean is aimed: a click bursts 0.65 seconds later
+# (150 throws filmed on the Steam client). At 0.4 the aim lay 41 px behind.
+LEAD_SECONDS = 0.65
 # Within the client, with a little room for the frame's edge.
 AIM_X_RANGE = (10, 1110)
+
+# Where the boss will be when the bean bursts. Right of the first it is not on
+# stage yet; left of the second a bean needs a clear way.
+REACH_FAR_X = 1080
+REACH_NEAR_X = 400
+# The way there: from beside the boss to the player's own figure.
+PATH_FROM_BOSS = 50
+PATH_END_X = 650
+# Shikigami standing on the bridge. Fliers above do not stop a bean, and lower
+# down is the player's own figure.
+PATH_ROWS = (330, 470)
 
 
 def _rows(frame: np.ndarray, rows: Tuple[int, int]) -> geometry.Region:
@@ -93,19 +147,43 @@ def _rows(frame: np.ndarray, rows: Tuple[int, int]) -> geometry.Region:
     return whole.region(((0, rows[0]), (0, rows[1])))
 
 
+class Badge(NamedTuple):
+    """The "Picked" badge: its centre in reference units, and how large it is."""
+
+    x: float
+    y: float
+    size: float
+
+
 def badge_at(frame: np.ndarray,
-             client: str = game_client.GLOBAL) -> Optional[Point]:
+             client: str = game_client.GLOBAL) -> Optional[Badge]:
     """Where the "Picked" badge is, in reference units — or None."""
     small = parade_pick.at_reference(frame)
     badge = cv2.cvtColor(read_image(game_client.localised(TPL_BADGE, client)),
                          cv2.COLOR_BGR2GRAY)
     (_, top), (_, bottom) = _rows(small, BADGE_ROWS)
     stage = cv2.cvtColor(small[top:bottom], cv2.COLOR_BGR2GRAY)
-    result = cv2.matchTemplate(stage, badge, cv2.TM_CCOEFF_NORMED)
-    _, score, _, (x, y) = cv2.minMaxLoc(result)
-    if score < BADGE_ACCURACY:
-        return None
-    return (x + badge.shape[1] / 2.0, y + top + badge.shape[0] / 2.0)
+    scout = _scaled(stage)
+    best_score, best = BADGE_ACCURACY, None
+    for size in BADGE_SIZES:
+        mark = _shrunk(badge, size)
+        _, score, _, (x, y) = cv2.minMaxLoc(cv2.matchTemplate(
+            scout, _shrunk(badge, size * HELPER_SCOUT_SCALE), cv2.TM_CCOEFF_NORMED))
+        if score < BADGE_SCOUT_ACCURACY:
+            continue
+        x0 = max(0, int(x / HELPER_SCOUT_SCALE) - BADGE_CONFIRM_SLACK)
+        y0 = max(0, int(y / HELPER_SCOUT_SCALE) - BADGE_CONFIRM_SLACK)
+        height, width = mark.shape
+        window = stage[y0:y0 + height + 2 * BADGE_CONFIRM_SLACK,
+                       x0:x0 + width + 2 * BADGE_CONFIRM_SLACK]
+        if window.shape[0] < height or window.shape[1] < width:
+            continue
+        _, score, _, (x, y) = cv2.minMaxLoc(
+            cv2.matchTemplate(window, mark, cv2.TM_CCOEFF_NORMED))
+        if score >= best_score:
+            best_score = score
+            best = Badge(x0 + x + width / 2.0, y0 + y + top + height / 2.0, size)
+    return best
 
 
 # Fliers that carry a label below them — "Assist Up" and "Got Beans" — are worth
@@ -117,6 +195,13 @@ HELPER_LABELS = (
     ("beans", template("DemonParade", "gotBeans.png"), 0.88),
     ("chance", template("DemonParade", "chanceUp.png"), 0.8),
 )
+# Slow halves the walk, and the badge's circle with it.
+SLOW_RATE = 0.5
+# The name of a buff stands at the top while it lasts. 0.9 and up when it is Slow's,
+# never over 0.7 otherwise.
+TPL_SLOW_LIT = template("DemonParade", "slowLit.png")
+SLOW_LIT_ACCURACY = 0.8
+SLOW_LIT_ROWS = (0, 52)
 HELPER_ROWS = (100, 420)
 # The flier's body hangs about 90 px above its label; a little to the left of
 # it, because fliers drift left too.
@@ -133,9 +218,12 @@ HELPER_SCOUT_ACCURACY = 0.75
 HELPER_CONFIRM_SLACK = 6
 
 
+def _shrunk(image: np.ndarray, size: float) -> np.ndarray:
+    return cv2.resize(image, None, fx=size, fy=size, interpolation=cv2.INTER_AREA)
+
+
 def _scaled(image: np.ndarray) -> np.ndarray:
-    return cv2.resize(image, None, fx=HELPER_SCOUT_SCALE, fy=HELPER_SCOUT_SCALE,
-                      interpolation=cv2.INTER_AREA)
+    return _shrunk(image, HELPER_SCOUT_SCALE)
 
 
 def helpers(frame: np.ndarray,
@@ -171,8 +259,27 @@ def helpers(frame: np.ndarray,
     return found
 
 
-def bodies(frame: np.ndarray, background: np.ndarray) -> List[Point]:
-    """The centres of the figures on the stage. Both frames at reference size."""
+def is_slowed(frame: np.ndarray) -> bool:
+    """Whether Slow is lit at the top of the screen."""
+    small = parade_pick.at_reference(frame)
+    top, bottom = SLOW_LIT_ROWS
+    strip = cv2.cvtColor(small[top:bottom], cv2.COLOR_BGR2GRAY)
+    lit = cv2.cvtColor(read_image(TPL_SLOW_LIT), cv2.COLOR_BGR2GRAY)
+    return bool(cv2.matchTemplate(strip, lit, cv2.TM_CCOEFF_NORMED).max()
+                >= SLOW_LIT_ACCURACY)
+
+
+class Body(NamedTuple):
+    """A figure on the stage: its centre and how far it reaches to either side."""
+
+    x: float
+    y: float
+    left: float
+    right: float
+
+
+def bodies(frame: np.ndarray, background: np.ndarray) -> List[Body]:
+    """The figures on the stage. Both frames at reference size."""
     if frame is None or background is None or frame.shape != background.shape:
         return []
     moved = (cv2.absdiff(frame, background).max(axis=2) > BODY_DIFFERENCE).astype(np.uint8)
@@ -182,78 +289,146 @@ def bodies(frame: np.ndarray, background: np.ndarray) -> List[Point]:
     moved = cv2.morphologyEx(moved, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     moved = cv2.morphologyEx(moved, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
     total, _, stats, centres = cv2.connectedComponentsWithStats(moved, 8)
-    return [
-        (float(centres[i][0]), float(centres[i][1]))
-        for i in range(1, total)
-        if stats[i][cv2.CC_STAT_AREA] > BODY_MIN_AREA
-        and stats[i][cv2.CC_STAT_HEIGHT] > BODY_MIN_HEIGHT
-    ]
+    found = []
+    for i in range(1, total):
+        x, _, w, h, area = (int(v) for v in stats[i])
+        if area > BODY_MIN_AREA and h > BODY_MIN_HEIGHT:
+            found.append(Body(float(centres[i][0]), float(centres[i][1]), x, x + w))
+    return found
+
+
+class Walk(NamedTuple):
+    """A steady walk with a badge circling it."""
+
+    start: float        # when, on the walk's own clock
+    x: float            # where the boss was then
+    velocity: float
+    near_at: float      # when the badge passed right in front of it
+
+    def at(self, clock: float) -> float:
+        return self.x + self.velocity * (clock - self.start)
+
+    def turn(self, clock: float) -> float:
+        """How far round the badge is: 0 right in front, +-0.5 right behind."""
+        return ((clock - self.near_at) / ORBIT_SECONDS + 0.5) % 1.0 - 0.5
+
+
+def fit_walk(sightings: List[Tuple[float, float, float]]) -> Walk:
+    """The walk that best explains the badge, given (clock, x, size) readings."""
+    start = sightings[0][0]
+    times, places, sizes = np.array(sightings, dtype=float).T
+    times = times - start
+    offsets = np.arange(ORBIT_STEPS) * ORBIT_SECONDS / ORBIT_STEPS
+    angles = 2 * np.pi * (times[None] - offsets[:, None]) / ORBIT_SECONDS
+    swing = ORBIT_RADIUS * np.sin(angles)
+    expected = BADGE_SIDE_SIZE + BADGE_SIZE_SWING * np.cos(angles)
+    wrong_size = SIZE_COST * np.abs(sizes - expected).mean(axis=1)
+    best_cost, best = float("inf"), None
+    for velocity in WALKING_SPEEDS + (SLOW_WALKING_SPEED,):
+        left_over = places - velocity * times - swing
+        x = np.median(left_over, axis=1)
+        misfit = np.minimum(np.abs(left_over - x[:, None]), MAX_MISFIT).mean(axis=1)
+        cost = misfit + wrong_size + (SLOW_WALK_COST if velocity == SLOW_WALKING_SPEED else 0.0)
+        i = int(np.argmin(cost))
+        if cost[i] < best_cost:
+            best_cost = float(cost[i])
+            best = Walk(start, float(x[i]), velocity, start + float(offsets[i]))
+    return best
 
 
 class BossChase:
-    """The boss's track through one round: where it was, and when."""
+    """The boss's walk across the stage, worked out from its circling badge."""
 
     def __init__(self, lead_seconds: float = LEAD_SECONDS) -> None:
         self._lead = lead_seconds
-        self._track: List[Tuple[float, float, float]] = []   # (t, x, y)
+        self._now: Optional[float] = None
+        self._clock = 0.0           # seconds the parade has walked, Freeze left out
+        self._frozen = False
+        self._rate = 1.0            # how fast that clock runs just now
+        self._badges: List[Tuple[float, Badge]] = []            # (clock, badge)
+        self._walk: Optional[Walk] = None
+        self._standing_at = 0.0     # when somebody last stood where the boss should
+        self._overdue = 0.0
+        self._crowd: Tuple[float, List[Body]] = (0.0, [])       # (clock, who was there)
+
+    def _clock_at(self, now: float) -> float:
+        if self._now is None:
+            return self._clock
+        return self._clock + self._rate * (now - self._now)
+
+    def _place(self, now: float) -> Point:
+        rows = [badge.y for _, badge in self._badges]
+        return (self._walk.at(self._clock_at(now)), float(np.median(rows)))
 
     def is_following(self, now: float) -> bool:
-        """Whether the boss was seen recently enough to still be followed."""
-        return bool(self._track) and now - self._track[-1][0] <= CHASE_SECONDS
+        """Whether the boss is still on stage as far as anyone can tell."""
+        return (self._walk is not None
+                and self._clock_at(now) - self._badges[-1][0] <= CHASE_SECONDS
+                and self._overdue < BADGE_OVERDUE_SECONDS
+                and self._place(now)[0] > 0)
 
-    def velocity(self) -> float:
-        """Pixels a second along x, from the last couple of seconds of track."""
-        if not self._track:
-            return DEFAULT_VELOCITY
-        latest = self._track[-1][0]
-        recent = [p for p in self._track if latest - p[0] <= VELOCITY_WINDOW_SECONDS]
-        span = recent[-1][0] - recent[0][0]
-        if len(recent) < 2 or span < VELOCITY_MIN_SPAN_SECONDS:
-            return DEFAULT_VELOCITY
-        # A straight line through every recent point, not the first and last
-        # alone: one point taken off a neighbour then moves the line a little
-        # instead of deciding it.
-        times = np.array([p[0] for p in recent])
-        xs = np.array([p[1] for p in recent])
-        slope = float(np.polyfit(times - times[0], xs, 1)[0])
-        low, high = VELOCITY_RANGE
-        return max(low, min(high, slope))
-
-    def _expected(self, now: float) -> Point:
-        t, x, y = self._track[-1]
-        return (x + self.velocity() * (now - t), y)
-
-    def see(self, now: float, badge: Optional[Point], seen: List[Point]) -> bool:
+    def see(self, now: float, badge: Optional[Badge], seen: List[Body],
+            frozen: bool = False, slowed: bool = False) -> bool:
         """Take in one frame. True when this frame (re)found a lost boss."""
+        clock = self._clock_at(now)
+        passed = clock - self._clock
+        self._now, self._clock, self._frozen = now, clock, frozen
+        self._rate = 0.0 if frozen else SLOW_RATE if slowed else 1.0
+        self._crowd = (clock, list(seen))
         following = self.is_following(now)
         if badge is not None:
-            anchor = badge
-        elif following:
-            anchor = self._expected(now)
-        else:
-            return False
-        last_x = self._track[-1][1] if following else None
-        near = [
-            b for b in seen
-            if abs(b[0] - anchor[0]) < MATCH_RADIUS
-            and (last_x is None or b[0] <= last_x + MAX_STEP_BACK)
-        ]
-        if not near:
-            return False
-        body = min(near, key=lambda b: abs(b[0] - anchor[0]) + 0.5 * abs(b[1] - anchor[1]))
-        if not following:
-            # A boss found again is a new pass — it can walk by twice, and a
-            # speed measured across both passes would point the wrong way.
-            self._track = []
-        self._track.append((now, body[0], body[1]))
-        return not following
+            if not following or badge.x - self._place(now)[0] > NEW_PASS_DISTANCE:
+                self._badges, following = [], False
+            self._badges = [(t, seen_as) for t, seen_as in self._badges
+                            if clock - t <= MEMORY_SECONDS] + [(clock, badge)]
+            self._walk = fit_walk([(t, seen_as.x, seen_as.size) for t, seen_as in self._badges])
+            self._overdue = 0.0
+            self._standing_at = now
+            return not following
+        if following:
+            if (len(self._badges) >= MIN_SIGHTINGS_FOR_TURN
+                    and abs(self._walk.turn(clock)) < BADGE_NEAR_SIDE):
+                self._overdue += min(passed, LONGEST_LOOK_SECONDS)
+            x = self._place(now)[0]
+            if any(self._covers(body, x) for body in seen):
+                self._standing_at = now
+        return False
+
+    @staticmethod
+    def _covers(body: Body, x: float) -> bool:
+        return body.left - BODY_SLACK <= x <= body.right + BODY_SLACK
 
     def aim(self, now: float) -> Optional[Tuple[int, int]]:
-        """Where a bean thrown now should go, in reference units — or None."""
-        if not self.is_following(now):
+        """Where a bean thrown now should go, in reference units — or None.
+
+        None too while the boss is followed but out of a bean's reach.
+        """
+        if not self.is_following(now) or now - self._standing_at > UNSEEN_THROW_SECONDS:
             return None
-        x, y = self._expected(now + self._lead)
+        x, y = self._place(now + self._lead)        # where it stands, if frozen
         low, high = AIM_X_RANGE
-        if not low < x < high:
+        if not low < x < high or x >= REACH_FAR_X:
+            return None
+        if x < REACH_NEAR_X and self._is_blocked(x, now + self._lead):
             return None
         return (int(round(x)), int(round(y)))
+
+    def held_up(self, now: float) -> float:
+        """Seconds the parade has lost to Freeze or Slow since the last look."""
+        if self._now is None or not self.is_following(now):
+            return 0.0
+        return (1.0 - self._rate) * min(now - self._now, LONGEST_LOOK_SECONDS)
+
+    def is_coming(self, now: float) -> bool:
+        """Whether the boss walks on stage in a moment, so a throw is best saved."""
+        return (self.is_following(now) and not self._frozen
+                and self._place(now + self._lead)[0] >= REACH_FAR_X)
+
+    def _is_blocked(self, boss_x: float, then: float) -> bool:
+        """Whether someone stands between the player and the boss by then."""
+        seen_at, crowd = self._crowd
+        walked = self._walk.velocity * (self._clock_at(then) - seen_at)
+        top, bottom = PATH_ROWS
+        return any(boss_x + PATH_FROM_BOSS < body.x + walked < PATH_END_X
+                   and not self._covers(body, boss_x - walked)
+                   and top <= body.y < bottom for body in crowd)

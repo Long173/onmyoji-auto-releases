@@ -113,40 +113,41 @@ def test_every_labelled_sprite_reads_back_as_its_own_rarity():
 
 
 @raw_library
-def test_no_rare_figure_looks_like_a_common_one():
+def test_no_rare_figure_is_nearest_to_a_common_one():
     """The failure that would empty the round quietly.
 
-    A rare figure scoring above the threshold against something in the common
-    library reads as common, and the loop passes it over — the one figure the
-    whole run exists to hit. Nothing else about a mix-up costs anything: SR
-    against R against COMMON are all commons, and confusing them changes no
-    decision, which is why only the rare-versus-common pairs are checked here.
+    The nearest mark names a figure. A rare one whose next sighting would be
+    nearer to something in the common library than to its other pictures reads
+    as common, and the loop passes it over — the one figure the whole run
+    exists to hit. Found live-shot figures filed under both: three times the
+    same picture. Nothing else about a mix-up costs anything: SR against R
+    against COMMON are all commons, and confusing them changes no decision.
+
+    Being *like* a common one is allowed, as long as another picture of the
+    rare one is more so: smoke, lanterns and "Miss" are filed as common, and
+    their colours are like some figures'.
     """
-    rare, common = [], []
+    names, marks, ranks = [], [], []
     for rank, path in labelled():
         mark = parade_figures.signature(read(path))
-        if mark is None:
-            continue
-        name = "%s/%s" % (rank, os.path.basename(path))
-        if rank in parade_figures.TARGET_RANKS:
-            rare.append((name, mark))
-        else:
-            common.append((name, mark))
+        if mark is not None:
+            names.append("%s/%s" % (rank, os.path.basename(path)))
+            marks.append(mark - mark.mean())
+            ranks.append(rank)
+    marks = np.stack(marks)
+    marks /= np.linalg.norm(marks, axis=1, keepdims=True)
+    is_rare = np.isin(ranks, parade_figures.TARGET_RANKS)
+    assert is_rare.any() and not is_rare.all(), "need both kinds on disk"
 
-    assert rare and common, "need both kinds on disk for this to mean anything"
+    # Correlation, as parade_figures.alike has it.
+    rare_rows = np.nonzero(is_rare)[0]
+    alike = marks[rare_rows] @ marks.T
+    alike[np.arange(len(rare_rows)), rare_rows] = -1.0
+    common = alike[:, ~is_rare].max(axis=1)
+    lost = (common >= parade_figures.MATCH_ACCURACY) & (common >= alike[:, is_rare].max(axis=1))
 
-    worst, pair = 0.0, None
-    for rare_name, rare_mark in rare:
-        for common_name, common_mark in common:
-            score = parade_figures.alike(rare_mark, common_mark)
-            if score > worst:
-                worst, pair = score, (rare_name, common_name)
-
-    assert worst < parade_figures.MATCH_ACCURACY, (
-        "a rare figure matches a common one at %.3f, at or above the %.2f "
-        "threshold — the loop will pass it over: %s"
-        % (worst, parade_figures.MATCH_ACCURACY, pair)
-    )
+    assert not lost.any(), "rare figures that would read as common: %s" % [
+        names[row] for row in rare_rows[lost]][:5]
 
 
 @raw_library

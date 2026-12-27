@@ -48,10 +48,20 @@ không đủ vé, hoặc 3 lần bấm thử không vào trận) bot bấm tab G
 bảng vẫn là bảng cá nhân (chưa vào hội) thì dừng như thường. Hết lượt hội thì
 dừng theo "Tự dừng khi hết vé".
 
-Nút **sáng** bấm mà không vào trận nghĩa là kết giới đã bị người khác phá: sau
-`START_REFUSAL_LIMIT = 2` lần bấm (mỗi lần chờ tới 6s cho trận vào) bot gạch thẻ
-đó khỏi danh sách và chuyển mục tiêu khác. Trước khi gạch, bot nhìn lại một lần:
-nút đã biến mất thì là trận chỉ tải chậm, không gạch.
+Thẻ đã đóng dấu **KO** không khớp mẫu thẻ địch nên bị bỏ qua ngay, không tốn lần
+bấm nào.
+
+Nút **sáng** bấm mà không vào trận nghĩa là kết giới vừa bị người khác phá, bảng
+chưa kịp đóng dấu KO: bấm **một** lần, chờ `ATTACK_HANDOVER_SECONDS = 3` giây mà
+bảng vẫn còn thì bot gạch thẻ đó và chuyển mục tiêu khác. Trận thật vào sau
+khoảng 1 giây (đo 5 trận trong bản quay), và trong log khoảng 4.300 trận nhiều
+nhất 2 trận phải bấm lại sau khi chờ hết giờ. Trước khi gạch, bot nhìn lại một
+lần: nút đã biến mất thì là trận chỉ tải chậm, không gạch. Có hộp thoại vừa đè
+lên bảng thì cú bấm đó không tính.
+
+Hàng thẻ cuối bảng hội không đủ chỗ mở bảng xuống dưới nên game mở **lên trên**
+(`ATTACK_BUTTON_OFFSET_ABOVE`); tính theo độ lệch thường thì nút đó bị nhận nhầm
+là của hàng 2.
 
 ## Đấu PvP: chỉ bấm công tắc đang **tắt**
 
@@ -393,6 +403,12 @@ Tầng 2 quan trọng hơn vẻ ngoài: **3 giây sau mỗi trận**, phòng đ�
 nhưng đồng đội chưa quay về, nút còn xám. Bot chỉ so hình dạng sẽ bấm ngay lúc
 đó, mỗi vòng.
 
+**Bảng "You have too many Souls".** Kho ngự hồn vượt giới hạn thì game hỏi ngay trên màn
+nhận thưởng; tác vụ bấm **Dismiss** rồi chạy tiếp, không bao giờ bấm Clear Now. Phải xử lý
+trước màn thưởng: "Tap to continue" vẫn khớp xuyên qua lớp tối nên bot từng bấm mãi phía sau
+bảng. Ảnh mẫu chỉ cắt **phần chữ**, vì bảng khác (Cancel / Confirm) dùng đúng cặp nút đỏ,
+vàng đó: so cả nút thì nhầm ở 0.94, so chữ thì còn 0.53 (đúng bảng: từ 0.91).
+
 **Không có vai chủ phòng / thành viên.** Trước đây mỗi cửa sổ phải chọn vai, và
 chọn sai là cách duy nhất làm hỏng một phòng: chủ phòng bị đặt nhầm thành
 "thành viên" thì ngồi mãi trong phòng đủ người. Giờ mọi cửa sổ chạy cùng một
@@ -621,29 +637,102 @@ bóng to nhất (so với cỡ thường gặp ở đúng cột đó, vì ba c�
 nhau) chọn trúng SSR/SP 9 trên 13 lần có SSR/SP. Bấm cố định một chỗ như trước
 chỉ trúng khoảng một phần ba. SSR/SP chỉ xuất hiện trong khoảng 6% số màn chọn.
 
-**Ném dàn đều.** 250 đậu, 10 đậu một lần là 25 lần ném, và hết đậu là vòng kết
-thúc ngay. Ném theo tốc độ của game thì khoảng 45 giây đã hết, còn cả chục con
-chưa ra, mà quỷ vương ra lúc nào là ngẫu nhiên. Nên trước khi bộ đếm trên cùng về
-0 (con thứ 36 đã vào sân), cứ 2 giây mới ném một lần; về 0 rồi thì xả hết trong 8
-giây.
+**Né con thường đã biết** (`parade_common.py`). Trước khi chọn, tool bấm sáng cả ba
+con (thêm khoảng 4 giây, không tốn vé) rồi so với thư viện. Khớp SSR/SP đã biết thì
+chọn con đó; nếu không thì bỏ những con đã biết là con thường và những con nhỏ dưới
+nửa cỡ thường (SSR/SP nhỏ nhất từng gặp là 0,6), và chọn con to nhất
+trong số còn lại. Đo trên 189 màn chọn trên Steam, 22 màn có SSR/SP, mỗi con chỉ so với
+các màn khác:
 
-**Bám quỷ vương** (`parade_boss.py`). Game tự đánh dấu quỷ vương: chữ "Picked"
-xoay vòng quanh nó. Tìm chữ này trên ảnh xám: qua 3.402 khung video, nó bắt
-được chữ ở 154 khung (bản màu bắt được 149), còn ở khung không có chữ thì điểm
-cao nhất là 0,55, dưới ngưỡng 0,6. Mỗi khung tốn khoảng 9 ms. Chữ chỉ cho biết
-*con nào*; chỗ ném lấy từ thân hình của nó (phần khác với sân trống), bám từ khung
-này sang khung khác, đo vận tốc từ chính đường đi của nó (khớp đường thẳng, giới
-hạn 40–200 px/s) và ném đón trước 0,4 giây, vì đậu bay mất một lúc mà con vật vẫn
-đi sang trái. Trước đây là 0,8 giây với mức trần 300 px/s: khi khối hình dính vào
-con đi trước, vận tốc bị phóng đại và cả loạt đậu rơi trúng con đi trước (chữ
-"Miss" hiện trên con đó). Trong lúc bám thì không ném
-con nào khác, và ném nhanh nhất game cho (0,3 giây một lần). Hai luật giữ cho
-việc bám khỏi trượt sang con khác: thân hình phải ở gần chữ (hoặc gần chỗ dự
-đoán), và không được lùi sang phải quá 40 px, vì ai cũng đi sang trái, nên hình
-bên phải là con đi sau. Mất dấu quá 1,5 giây thì quay lại ném dàn đều.
+| cách chọn | nhận ra con thường | chọn trúng SSR/SP |
+|---|---|---|
+| to nhất | – | 15/22 |
+| to nhất + né con thường, so từng điểm ảnh | 58% | 17/22 |
+| to nhất + né con thường, so màu | 97% | 21–22/22 |
 
-Đo trên giả lập: ném dàn đều trúng quỷ vương 7/20 vòng, thêm phần bám thì 8/16
-vòng (18 ô quỷ vương). Đón trước 0,4 / 0,8 / 1,2 giây chưa thấy khác nhau rõ.
+So **màu** (histogram HSV, nửa trên và nửa dưới riêng) chứ không so từng điểm ảnh: cùng
+một con đứng ba góc khác nhau ở ba cột nên không khớp chính ảnh của nó ở cột khác, nhưng
+màu thì vẫn vậy. SSR/SP giống con thường nhiều nhất là 0,84, ngưỡng là 0,88
+(`MATCH_ACCURACY`). Con thường hay gặp lại, SSR/SP thì hiếm khi (9%), nên biết con thường
+mới có ích.
+
+Thư viện phát hành kèm là `screenshots/DemonParade/common.npz` (337 bộ màu, tạo bằng
+`tools/pack_parade_commons.py`). Tool tự thêm vào `cache/parade-common/`:
+sau mỗi vòng trúng quỷ vương, ô có dấu "Pick" cho biết độ hiếm; N, R, SR thì con vừa
+chọn được nhớ là con thường. Độ hiếm không đọc được thì không học gì, vì một con SSR/SP
+bị ghi nhầm sẽ bị né mãi.
+
+**Chia đậu theo số đậu thật** (`parade_purse.py` đọc số, `parade_pace.py` chia nhịp). Có
+250 đậu, hết đậu là vòng kết thúc ngay, còn đậu thừa khi hết vòng thì mất. Trước đây tool
+đếm theo số lần bấm nên sai cả hai kiểu: có vòng quỷ vương ra ở giây 57 thì chỉ còn 30
+đậu; có vòng trúng thêm Got Beans mà vẫn giữ lại, hết vòng còn 150 đậu (5 trên 19 vòng quay
+lại còn thừa từ 60 trở lên). Giờ tool đọc con số ở góc dưới bên trái mỗi lần nhìn sân
+(1,2 ms): giữ lại 9 lần ném khi quỷ vương chưa ra, 8 lần cho đoạn cuối khi nó đã qua, phần
+còn lại rải đều đến giây 46, cách nhau 0,97 đến 3 giây. Bộ đếm trên cùng về 0 (con thứ 36 đã
+vào sân) thì xả hết trong 8 giây, bấm mỗi 0,3 giây: game bỏ những lần bấm sớm hơn 0,97 giây
+chứ không để dành, nên bấm mỗi 0,6 giây như trước lại chỉ được một lần ném mỗi 1,36 giây. Không đọc được số thì đếm lùi từ 250, và chỉ tính một lần
+ném mỗi 0,97 giây.
+
+**Bám quỷ vương** (`parade_boss.py`). Game tự đánh dấu quỷ vương bằng chữ "Picked" xoay vòng
+quanh nó. Tool tìm chữ này trên ảnh xám. Chữ nhỏ dần khi vòng ra phía sau: bằng 0,98 ảnh mẫu
+lúc ở trước mặt, 0,79 lúc ở sau lưng. Trước đây chỉ so một cỡ nên không thấy chữ ở hai bên, và
+1/3 số lượt đi qua chỉ được nhận ra khi quỷ vương đã tới giữa sân. Giờ so 4 cỡ (`BADGE_SIZES`),
+tìm ở nửa độ phân giải rồi xác nhận lại, hết 6,5 ms mỗi khung. Trên 900 khung không có quỷ vương,
+điểm cao nhất ở các cỡ này là 0,58, dưới ngưỡng 0,6.
+
+Chữ **không** nằm trên quỷ vương. Nó đi một vòng 4,4 giây, lệch tối đa 96 px mỗi bên. Ở phía
+trước, chữ chạy sang phải trong khi quỷ vương đi sang trái (140–170 px/giây), nên trên màn hình
+chữ gần như đứng yên. Lấy con gần chữ nhất làm quỷ vương thì hay nhầm con bên cạnh, cái đèn lồng
+hoặc nhân vật của mình.
+
+Tool tính ngược: vòng xoay quanh một con đi đều chỉ có một lời giải, nên từ các vị trí và cỡ chữ
+đã thấy suy ra quỷ vương ở đâu và đi nhanh bao nhiêu (`fit_walk`). Cỡ chữ cho biết nó đang ở phía
+trước hay phía sau, điều mà vị trí trên màn hình không nói được. Thử trên 47 lượt đã quay, chỉ
+dùng những gì thấy tới lúc đó: đoán trước 0,65 giây, lệch không quá 40 px ở 74% số lần khi mới
+thấy chữ hai lần, và 95% từ lần thứ năm. Thỉnh thoảng quỷ vương đi chậm còn một nửa, nên có thêm
+một tốc độ chậm, chỉ chọn khi nó khớp hơn hẳn (`SLOW_WALK_COST`). Chữ hiện xa về bên **phải** chỗ
+đang bám mới là lượt mới, vì không con nào đi lùi; lệch xa về bên trái chỉ có nghĩa là lần thấy
+đầu bị đoán sai. Cách này cũng nối được khoảng 1–2 giây chữ bị che.
+
+Thân hình chỉ còn dùng để biết chỗ đó còn ai đứng không: quỷ vương trúng đậu thì biến mất ngay, nên 0,6 giây không thấy ai ở đó
+là ngừng ném. Freeze thì cả con vật lẫn vòng xoay coi như dừng lại, Slow thì chậm còn một nửa
+(đọc chữ Slow sáng ở mép trên, `is_slowed`).
+
+Lúc ném dàn, tool vẫn nhìn sân mỗi 0,2 giây (`LOOK_SECONDS`). Lúc bám thì không ném con nào khác
+và bấm mỗi 0,3 giây; game chỉ nhận một lần ném mỗi 0,97 giây, nên số lần bấm trong log lớn hơn
+số lần ném thật từ 2 đến 4 lần.
+
+**Ngắm con đi ngang** (`_targets`). Mọi con trong đoàn đi khoảng 145 px/giây (đo 9.960 cặp ảnh
+trong 179 ván quay lại), nên trong 0,65 giây đậu bay nó đã đi hết bề ngang của mình, khoảng 95 px.
+Trước đây tool ném vào chỗ nó đang đứng, tức là rơi sau lưng. Giờ mọi con đều được đón trước, tính
+cả Slow và Freeze.
+
+**SSR/SP đi ngang được ném trước quỷ vương thường** (`_rare_passer_by`). Trúng ai thì quay ra mảnh
+của người đó, mà 84% số ván có cả ba ứng viên là con thường. Trong 179 ván đó, con SSR/SP đã biết
+có mặt trung bình 3,2 giây mỗi ván nhưng chỉ khoảng 0,8 giây là được ném. Quỷ vương là SSR/SP đã
+biết thì vẫn được ưu tiên. Hai thay đổi này mới chạy thật vài ván, chưa đủ để so sánh.
+
+**Đã thử, không hơn:** ném con bay Slow, Freeze, Fast Beans để giữ quỷ vương lâu hơn và bấm mỗi 0,1
+giây vào quỷ vương. Xen kẽ với cách trên trong 94 ván: 17,7 mảnh mỗi ván so với 19,1, nên đã bỏ.
+
+Quỷ vương có thể đi qua **hai lần** trong một ván (khoảng 1/4 số ván), lần sau cách lần đầu 20
+đến 60 giây; đậu để dành cho lúc cuối cũng dùng cho lần này.
+
+**Ném ngay khi quỷ vương vào sân.** Đậu nổ trúng người quỷ vương vẫn thường ra "Miss": mỗi lần
+ném là một lần quay số. Trong 300 lần ném ngắm đúng có 56 lần trúng (19%), nên điều quan trọng
+là ném được nhiều lần trong khoảng 7 giây nó ở trên sân, mỗi lần cách nhau 0,97 giây. Trước đây
+tool chờ nó đi tới x 900 mới ném; chơi xen kẽ để so thì chờ trúng 7/20 ván, ném ngay trúng 12/21.
+
+Đậu bay từ chỗ nhân vật mình đứng (giữa sân, x khoảng 590) và nổ vào con đầu tiên chắn đường,
+nên khi quỷ vương đã đi quá x 400 thì chỉ ném lúc đường trống. Ngừng ném sau 0,6 giây không thấy
+nó nữa. Từ lúc bấm đến lúc đậu nổ mất 0,65 giây (150 lần ném), nên đón trước 0,65 giây.
+
+**Giữ đậu cho quỷ vương.** Quỷ vương đi qua sân mất khoảng 7 giây, đủ cho chừng 8 lần
+ném thật. Trước khi nó ra, tool luôn chừa lại 9 lần ném (`BOSS_RESERVE_THROWS`); con
+cuối đã vào sân mà quỷ vương chưa ra thì xả hết.
+
+Đo trên Steam ngày 27/12/2026, các cách chơi xen kẽ trên hai cửa sổ: bản 3.49 trúng quỷ vương
+3/14 ván, 14,8 mảnh mỗi ván; bản này trúng 12/21 ván, 21,1 mảnh mỗi ván.
 
 **Con bay mang nhãn "Assist Up" / "Chance Up" / "Got Beans".** Nhãn treo bên dưới
 con bay; tool so ảnh màu (`assistUp.png`, `chanceUp.png`, `gotBeans.png`): nhãn đạt
@@ -713,7 +802,7 @@ Trên Steam, kích thước đáng tin kém hơn. Hai đợt test có tổng c�
 SSR/SP. Gộp cả hai đợt, đổi lượt ở 1,8x chỉ tốt hơn không đổi chừng 1,6 lần (khoảng
 5,2 so với 3,3 quỷ vương SSR/SP mỗi giờ).
 
-**Nhận mặt SSR/SP đã biết** (`parade_rare.py`). Chỉ chạy khi đổi lượt, nên hiện không dùng. Khi bật đổi lượt, tool bấm thử cả ba
+**Nhận mặt SSR/SP đã biết** (`parade_rare.py`). Tool bấm thử cả ba
 con cho sáng màu (mất thêm khoảng 4 giây), rồi so từng con với thư viện ảnh SSR/SP
 đã sáng màu, theo từng cột. Cách so là đối chiếu từng điểm ảnh trong phạm vi bóng,
 cho lệch 20 px. Kết quả đo:
@@ -721,15 +810,16 @@ cho lệch 20 px. Kết quả đo:
 - Cùng một con ở cùng cột: 0,72–0,99 (89 cặp trên Steam), và 0,85 giữa giả lập với Steam.
 - 848 con thường so với mọi ảnh SSR/SP: tối đa 0,69.
 
-Ngưỡng nhận là 0,78. Khớp thì chọn con đó và chơi, dù nó nhỏ; không khớp thì xét theo
-kích thước như trên. Thư viện nằm ở `screenshots/DemonParade/rare/` (19 ảnh ban đầu),
+Ngưỡng nhận là 0,78. Khớp thì chọn con đó và chơi, dù nó nhỏ; không khớp thì bỏ
+qua con thường đã biết rồi mới xét theo kích thước. Thư viện nằm ở `screenshots/DemonParade/rare/` (19 ảnh ban đầu),
 cộng thêm `cache/parade-rare/`. Mọi con đã bấm sáng đều được lưu vào
-`cache/parade-pick/`; con nào là SSR/SP thì chuyển file sang `cache/parade-rare/`. Tên
+`cache/parade-pick/` nếu thư mục đó đã được tạo sẵn; con nào là SSR/SP thì chuyển file sang `cache/parade-rare/`. Tên
 file (`…_c<cột>_x<trái>_y<trên>.png`) giữ vị trí, còn kênh alpha là bóng của con đó.
 
 **Đếm** (`parade_results.boss_cards`). Ô mảnh của quỷ vương có dấu "Pick" ở góc
 trên bên phải; một vòng có thể có hai ô nếu quỷ vương đi qua hai lần. Dấu này đạt
-0,96–0,98 trên ô quỷ vương, chỗ khác tối đa 0,49. Log mỗi vòng ghi
+0,96–0,98 trên ô quỷ vương ở giả lập, 0,80–0,84 trên Steam, chỗ khác tối đa 0,49; ngưỡng
+là 0,65 (trước là 0,8 nên Steam đếm sót). Log mỗi vòng ghi
 `… — boss cards: n, SSR/SP: k`, thông báo cuối có `quỷ vương: n`.
 
 ## Ném vào con hiếm: nhận dạng bằng màu
@@ -745,8 +835,13 @@ Ném trúng ai mới đáng, nên vòng lặp phải phân biệt được thứ
 Thức thần vừa đi vừa xoay, nên dáng đổi nhiều hơn danh tính. Bảng màu thì
 không — và mỗi con ở đây được vẽ theo một bảng màu riêng.
 
-Không cần biết tên, chỉ cần bậc hiếm. Thư viện là một thư mục mỗi bậc trong
-`screenshots/DemonParade/rarity/`.
+Không cần biết tên, chỉ cần bậc hiếm. Thư viện là một thư mục mỗi bậc, nơi ghi trong
+`screenshots/DemonParade/rarity.where`; app đọc bản gói `rarity.npz` (`tools/pack_library.py`).
+
+Dấu **gần nhất** quyết định bậc. Vì thế khói nổ, đèn lồng, chữ "Miss" và con chim quà cũng được dạy
+là COMMON: không có chúng thì con chim cam và cái đèn vàng bị đọc thành SSR. Ngược lại, chỉ một ảnh
+SSR xếp nhầm sang COMMON là con đó bị bỏ qua mãi; `test_no_rare_figure_is_nearest_to_a_common_one`
+canh việc này. Ảnh SSR bị dính con bay hay đèn lồng thì bỏ đi, vì màu của nó không còn là của con đó.
 
 **Đậu mới là thứ hết trước, không phải thời gian.** 250 hạt, mỗi phát 10 hạt là
 **25 phát**, tiêu sạch trong khoảng 15 giây của vòng 60 giây. Nên vòng lặp
