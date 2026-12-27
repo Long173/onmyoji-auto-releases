@@ -736,3 +736,108 @@ def test_the_option_is_off_unless_ticked_and_reaches_the_worker(monkeypatch):
         config = tasks.merge_layers(tasks.app_defaults(), spec.coerce(values))
         spec.build(hwnd=1, control=None, config=config, on_finished=None, on_error=None)
         assert seen[-1]["full_party"] is expected
+
+
+# ── "You have too many Souls" ───────────────────────────────────────────────
+#
+# Asked for on 2026-12-27: past the souls limit the game lays this question over
+# the reward screen. "Tap to continue" still matches through the dimming, so the
+# loop tapped behind the question for ever.
+
+SOULS_FULL = {souls_dungeon.TPL_SOULS_FULL_CLEAR: (470, 418),
+              souls_dungeon.TPL_SOULS_FULL_DISMISS: (648, 418)}
+
+
+def test_the_souls_limit_question_is_dismissed(worker):
+    made = worker(matches={**RESULT, **SOULS_FULL})
+
+    made._step()
+
+    assert made._control.clicks == [(648, 418)]
+
+
+def test_a_battle_under_the_souls_limit_question_counts_once(worker):
+    made = worker(matches={**RESULT, **SOULS_FULL}, rounds=5)
+    made._step()                                     # question over the rewards
+    for name in SOULS_FULL:
+        del made._control.matches[name]
+    made._step()                                     # the rewards are back
+
+    assert made.progress == 1
+
+
+def test_a_long_souls_limit_question_does_not_end_the_result(worker):
+    """It may hide the result entirely; that is not the result ending."""
+    made = worker(matches=dict(RESULT))
+    made._step()
+    made._control.matches = dict(SOULS_FULL)
+    for _ in range(souls_dungeon.RESULT_CLEAR_PASSES + 2):
+        made._step()
+    made._control.matches = dict(RESULT)
+    made._step()
+
+    assert made.progress == 1
+
+
+def test_a_question_already_up_is_answered_as_the_run_ends(worker):
+    """The question is answered in the same pass that ends the run."""
+    made = worker(matches={**RESULT, **SOULS_FULL}, rounds=1)
+
+    assert made._step() is True
+    assert made._control.clicks == [(648, 418)]
+
+
+def test_the_souls_limit_question_waits_for_the_players_cursor(worker):
+    made = worker(matches={**RESULT, **SOULS_FULL})
+    made._control.clicking = False
+
+    made._step()
+
+    assert made._control.clicks == []
+
+
+@pytest.mark.parametrize("seen", [
+    {souls_dungeon.TPL_SOULS_FULL_DISMISS: (648, 418)},
+    {souls_dungeon.TPL_SOULS_FULL_CLEAR: (470, 418)},
+    {souls_dungeon.TPL_SOULS_FULL_CLEAR: (470, 418),
+     souls_dungeon.TPL_SOULS_FULL_DISMISS: (648, 300)},
+], ids=["dismiss alone", "clear alone", "not side by side"])
+def test_only_both_buttons_side_by_side_are_the_souls_limit(worker, seen):
+    made = worker(matches=seen)
+
+    made._step()
+
+    assert made._control.clicks == []
+
+
+class ColourFrameControl(StubControl):
+    """Matches the real templates against one saved frame, in colour."""
+
+    def __init__(self, name):
+        super().__init__(1)
+        self.frame = read_image(
+            str(Path(__file__).parent / "fixtures" / "souls" / name))
+
+    def find(self, template_path, threshold=0.9, region=None, gray=True, delay=0.1):
+        template = read_image(template_path)
+        scores = cv2.matchTemplate(self.frame, template, cv2.TM_CCOEFF_NORMED)
+        _, best, _, (x, y) = cv2.minMaxLoc(scores)
+        height, width = template.shape[:2]
+        return (x + width // 2, y + height // 2) if best > threshold else None
+
+
+def test_the_souls_limit_question_is_read_from_a_real_screen():
+    made = SoulsDungeonWorker(hwnd=1, control=ColourFrameControl("souls_full.jpg"))
+
+    x, y = made._souls_full_target()
+
+    # On the yellow button, not the red one that opens the souls storage.
+    blue, green, red = made._control.frame[y - 16, x]
+    assert green > 150 and red > 200 and blue < 130
+
+
+def test_another_question_with_the_same_buttons_is_left_alone():
+    """Same scroll, same red and yellow pair, other words: not ours to answer."""
+    made = SoulsDungeonWorker(hwnd=1, control=ColourFrameControl("other_question.jpg"))
+
+    assert made._souls_full_target() is None

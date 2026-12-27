@@ -444,11 +444,25 @@ RAID_LEAVE_CANCEL: Point = centre((470, 376))
 # really refusing was never skipped. See realm_raid._card_owning.
 ATTACK_BUTTON_OFFSET: Point = (-54, 199)
 
+# The bottom row is the exception: below it there is no room, so the game opens
+# the popup over the card instead. On the guild board, in the logs:
+#
+#     card (633, 484) -> button (579, 388)
+#     card (930, 484) -> button (875, 388)
+#
+# Read with the offset above, that button names a card in the second row.
+ATTACK_BUTTON_OFFSET_ABOVE: Point = (-54, -96)
+
 # How far a button may sit from where the opened card puts it before it is
 # taken to belong to a different card. Columns are 296px apart and rows 119px,
 # so this separates neighbours with room to spare while absorbing the few px
 # the popup animation leaves behind.
 ATTACK_BUTTON_TOLERANCE: int = 60
+
+# The same question for a card the loop has just opened, where both placements
+# are tried. A bottom-row button sits 55px from a first-row one, so telling
+# those two apart needs less than that.
+OPENED_BUTTON_TOLERANCE: int = 30
 
 # Half the inside of the Attack button, around its centre: what is measured to
 # tell a lit button from a grey one. Kept inside the frame, which is brown on

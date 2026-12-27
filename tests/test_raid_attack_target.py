@@ -189,3 +189,148 @@ def test_a_button_belonging_to_no_visible_card_is_not_blamed_on_one(monkeypatch)
         assert not worker._has_refused(REAL_CARD), "struck off an innocent card"
     finally:
         worker.stop()
+
+
+# ── a broken barrier costs one press, and the bottom row is its own ─────────
+#
+# "20 giây là quá lâu" — the owner, on what a barrier somebody else had just
+# broken used to cost: three presses, six seconds of waiting after each.
+
+BOTTOM_CARD = (633, 484)
+BOTTOM_BUTTON = (579, 388)      # opened over the card, not under it
+SECOND_ROW_CARD = (633, 247)
+
+
+@pytest.fixture
+def live_raid(monkeypatch):
+    """Builds a worker whose handover wait is the real one, only shorter."""
+    import task_worker
+    from test_realm_raid import StubControl
+
+    built = []
+
+    def build(button, cards):
+        control = StubControl(1, match_score=0.969,
+                              matches={realm_raid.TPL_START: button,
+                                       realm_raid.TPL_SECTION: cards[0]},
+                              many={realm_raid.TPL_SECTION: cards})
+        control.match_point = button
+        monkeypatch.setattr(task_worker, "GameControl", lambda hwnd: control)
+        monkeypatch.setattr(realm_raid.ticket_counter, "is_zero",
+                            lambda *_a: False)
+        monkeypatch.setattr(realm_raid, "ATTACK_HANDOVER_SECONDS", 0.03)
+        monkeypatch.setattr(realm_raid, "ATTACK_HANDOVER_POLL", 0.01)
+        monkeypatch.setattr(realm_raid, "POPUP_SETTLE_SECONDS", 0.01)
+        worker = realm_raid.RealmRaidWorker(hwnd=1)
+        built.append(worker)
+        return worker
+
+    yield build
+    for worker in built:
+        worker.stop()
+
+
+def test_one_press_that_starts_nothing_is_enough(live_raid):
+    worker = live_raid(ITS_BUTTON, [OPENED_CARD, OTHER_CARD])
+
+    worker._handle_enemy_section(OPENED_CARD)
+    worker._handle_start_button()
+
+    assert worker._control.clicks.count(ITS_BUTTON) == 1, "pressed it again"
+    assert worker._has_refused(OPENED_CARD)
+    assert worker._pick_enemy() == OTHER_CARD
+
+
+def test_giving_up_on_a_barrier_takes_seconds_not_twenty():
+    assert realm_raid.POPUP_SETTLE_SECONDS + realm_raid.ATTACK_HANDOVER_SECONDS <= 5
+
+
+def test_a_board_that_went_away_is_not_a_refusal(live_raid):
+    """The board dims while a fight loads and stops matching for a moment."""
+    worker = live_raid(ITS_BUTTON, [OPENED_CARD, OTHER_CARD])
+    del worker._control.matches[realm_raid.TPL_SECTION]
+
+    worker._handle_enemy_section(OPENED_CARD)
+    worker._handle_start_button()
+
+    assert not worker._has_refused(OPENED_CARD), "struck off a fight loading"
+
+
+def test_a_dialog_over_the_board_takes_the_blame_off_the_barrier(live_raid):
+    worker = live_raid(ITS_BUTTON, [OPENED_CARD, OTHER_CARD])
+    worker._handle_enemy_section(OPENED_CARD)
+    assert worker._press_refused
+    worker._control.matches[realm_raid.TPL_OK] = (561, 356)
+
+    worker._step()
+
+    assert not worker._press_refused
+    assert not worker._has_refused(OPENED_CARD)
+
+
+def test_the_bottom_row_is_pressed_on_its_own_button(live_raid):
+    worker = live_raid(BOTTOM_BUTTON, [SECOND_ROW_CARD, BOTTOM_CARD])
+
+    worker._handle_enemy_section(BOTTOM_CARD)
+
+    assert BOTTOM_BUTTON in worker._control.clicks
+
+
+def test_a_broken_bottom_barrier_is_the_one_struck_off(live_raid):
+    """It was filed under the second row, 58px from where its button points."""
+    worker = live_raid(BOTTOM_BUTTON, [SECOND_ROW_CARD, BOTTOM_CARD])
+
+    worker._handle_enemy_section(BOTTOM_CARD)
+    worker._handle_start_button()
+
+    assert worker._has_refused(BOTTOM_CARD)
+    assert not worker._has_refused(SECOND_ROW_CARD), "struck off the wrong row"
+
+
+def test_a_first_row_popup_is_not_taken_for_the_bottom_rows(live_raid):
+    first_row_button = (579, 333)
+    worker = live_raid(first_row_button, [(633, 129), BOTTOM_CARD])
+
+    worker._handle_enemy_section(BOTTOM_CARD)
+
+    assert first_row_button not in worker._control.clicks
+
+
+def test_a_leftover_bottom_popup_is_blamed_on_the_bottom_card(live_raid):
+    """Nothing opened by this loop: the popup was up when the task started."""
+    worker = live_raid(BOTTOM_BUTTON, [(633, 129), SECOND_ROW_CARD, BOTTOM_CARD])
+    worker._press_refused = True
+
+    worker._handle_start_button()
+
+    assert worker._refused == [BOTTOM_CARD]
+
+
+def test_a_second_row_card_does_not_claim_the_bottom_rows_button(live_raid):
+    worker = live_raid(BOTTOM_BUTTON, [SECOND_ROW_CARD, BOTTOM_CARD])
+
+    worker._handle_enemy_section(SECOND_ROW_CARD)
+
+    assert BOTTOM_BUTTON not in worker._control.clicks
+
+
+def test_opening_another_card_forgets_the_last_refusal(live_raid):
+    worker = live_raid(ITS_BUTTON, [OPENED_CARD, OTHER_CARD])
+    worker._press_refused = True
+
+    worker._handle_enemy_section(OTHER_CARD)     # its popup never opened
+
+    assert not worker._press_refused
+
+
+def test_one_refusal_does_not_end_the_run_on_a_misread_counter(live_raid,
+                                                             monkeypatch):
+    worker = live_raid(ITS_BUTTON, [OPENED_CARD, OTHER_CARD])
+    monkeypatch.setattr(worker, "_tickets_exhausted", lambda: True)
+
+    for refusal in range(1, realm_raid.TICKET_PROBE_ATTEMPTS + 1):
+        assert not worker._finish_now, "ended after %d" % (refusal - 1)
+        worker._press_refused = True
+        worker._handle_start_button()
+
+    assert worker._finish_now, "never ended on an empty account"

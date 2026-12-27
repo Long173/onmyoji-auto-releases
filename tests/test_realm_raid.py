@@ -1114,6 +1114,7 @@ def test_a_refused_attack_at_zero_moves_on_instead_of_finishing(stub_control):
     worker = out_of_tickets(stub_control, INDIVIDUAL, then_guild=True)
     worker._passes_refused = False
     worker._control.matches[realm_raid.TPL_START] = (579, 388)
+    worker._refusals = realm_raid.TICKET_PROBE_ATTEMPTS - 1
 
     worker._give_up_on_attacking()
 

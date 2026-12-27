@@ -31,6 +31,7 @@ import cv2
 
 import geometry
 import wanted_invite
+from geometry import Point
 from game_control import CaptureError, GameControl
 from paths import template
 from task_worker import Callback, TaskWorker
@@ -53,6 +54,12 @@ TPL_VICTORY = template("SoulsDungeon", "victory.png")
 # every recorded room it scored 0.985-1.000 on an empty seat and at most 0.51
 # on a taken one; nothing outside a room reaches 0.71.
 TPL_EMPTY_SLOT = template("SoulsDungeon", "emptySlot.png")
+# "You have too many Souls and have exceeded the max storage amount": the words on
+# its two buttons, without the buttons. Other questions come on the same scroll
+# with the same red and yellow pair, and whole buttons matched one of them
+# ("Cancel" / "Confirm") at 0.91 and 0.94.
+TPL_SOULS_FULL_CLEAR = template("SoulsDungeon", "soulsFullClear.png")
+TPL_SOULS_FULL_DISMISS = template("SoulsDungeon", "soulsFullDismiss.png")
 
 # --- Tuning ----------------------------------------------------------------
 DEFAULT_ACCURACY = 0.9
@@ -62,6 +69,11 @@ DEFAULT_ACCURACY = 0.9
 # until the game moved on. Inside alone, the worst result screen scores 0.96.
 VICTORY_ACCURACY = 0.75
 EMPTY_SLOT_ACCURACY = 0.8
+# The words score 0.92 or more with the size off by 1.5%; the best of 1,267 other
+# frames, that other question among them, is 0.53.
+SOULS_FULL_ACCURACY = 0.75
+# How far apart in height the two words may sit and still be one row of buttons.
+SOULS_FULL_ROW_TOLERANCE = 12
 # How long the room must read full before Fight is pressed, with the "three
 # players" option on. A seat's "+" can be hidden without the seat being taken:
 # the game lays "Invitation sent." across it, and that scored 0.55 — a taken
@@ -222,7 +234,11 @@ class SoulsDungeonWorker(TaskWorker):
         # about whether the result has gone, so they are not counted as quiet —
         # otherwise a long invite would let the same result count twice.
         on_result = invite is None and self._result_on_screen()
-        if invite is None:
+        souls_full = self._souls_full_target() if invite is None else None
+        # The souls limit is asked over the reward screen, dimmed but mostly
+        # still readable: seen through it the result counts, unseen it says
+        # nothing, as with an invite.
+        if invite is None and (on_result or souls_full is None):
             self._track_result(on_result)
         done = self._rounds > 0 and self._completed >= self._rounds
         if holding:
@@ -233,6 +249,12 @@ class SoulsDungeonWorker(TaskWorker):
         if invite is not None:
             self._answer_invite(invite)
             return False
+
+        # Ahead of the result, which still matches behind the question: tapping
+        # there does nothing, and the loop used to do only that.
+        if souls_full is not None:
+            self._dismiss_souls_full(souls_full)
+            return done
 
         if on_result:
             self._tap_result()
@@ -270,6 +292,27 @@ class SoulsDungeonWorker(TaskWorker):
             target,
             self._invites_handled,
         )
+        self._control.click(target)
+        self._sleep(POPUP_SETTLE_SECONDS)
+
+    def _souls_full_target(self) -> Optional[Point]:
+        """"Dismiss" on the souls limit question, or None. Only looks.
+
+        Both buttons, side by side: "Dismiss" alone could belong to anything.
+        """
+        dismiss = self._find(TPL_SOULS_FULL_DISMISS, SOULS_FULL_ACCURACY, gray=False)
+        if dismiss is None:
+            return None
+        clear = self._find(TPL_SOULS_FULL_CLEAR, SOULS_FULL_ACCURACY, gray=False)
+        if clear is None or clear[0] >= dismiss[0]:
+            return None
+        if abs(clear[1] - dismiss[1]) > SOULS_FULL_ROW_TOLERANCE:
+            return None
+        return dismiss
+
+    def _dismiss_souls_full(self, target: Point) -> None:
+        """Close the question. Which souls to part with is the player's choice."""
+        logger.info("Too many souls: Dismiss at %s", target)
         self._control.click(target)
         self._sleep(POPUP_SETTLE_SECONDS)
 

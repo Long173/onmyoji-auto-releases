@@ -115,6 +115,12 @@ STUCK_LIMIT = 10
 # (see ATTACK_GREY_SATURATION). That leaves one meaning for a lit button that
 # twice starts nothing, and the owner confirmed it: somebody has already broken
 # that barrier, so the loop should move on to another one.
+#
+# That was still three presses and 20 s a barrier. A press whose whole handover
+# wait ran out with the board still up is now enough by itself: of some 4,300
+# fights in the owner's logs, two at most needed another press after that. This
+# limit is left for presses whose wait ended early — the board dims while the
+# fight loads and can stop matching for a moment — and yet started nothing.
 START_REFUSAL_LIMIT = 2
 # Below this mean saturation the Attack button is drawn grey: the guild board's
 # cooldown is still running, and pressing only brings up "Cooldown time is not
@@ -198,7 +204,12 @@ POPUP_SETTLE_SECONDS = 1.0
 #
 # Tickets then sat unspent while the loop looked busy. Waiting for the board to
 # actually go is the only way to know the attack took.
-ATTACK_HANDOVER_SECONDS = 6.0
+#
+# It was 6 s. In a recording of the live game the board was gone about a second
+# after the press in all five fights, so this leaves three times that. A fight
+# slower than this to load is not lost: it was started, and the loop meets it on
+# a later pass.
+ATTACK_HANDOVER_SECONDS = 3.0
 ATTACK_HANDOVER_POLL = 0.4
 
 # Resizing to an exact client size takes more than one go: the game adjusts its
@@ -338,6 +349,12 @@ class RealmRaidWorker(TaskWorker):
         # Opponents this board has refused, and the one being attacked now.
         # Cleared when the list is re-rolled, because the cards change with it.
         self._refused: list = []
+        # The card last opened, and whether the press on it ran out its wait
+        # with nothing happening. See START_REFUSAL_LIMIT.
+        self._opened: Optional[Point] = None
+        self._press_refused = False
+        # Barriers given up on in a row, no battle between them.
+        self._refusals = 0
         self._last_enemy: Optional[Point] = None
         self._out_of_tickets_logged = False
         # Whether a zero reading is currently being tested by attacking,
@@ -503,6 +520,10 @@ class RealmRaidWorker(TaskWorker):
         blocking.append(self._handle_raid_entry)
         for handler in blocking:
             if handler():
+                if handler != self._handle_start_button:
+                    # Something was lying over the board, and may be what
+                    # swallowed the press: that says nothing about the barrier.
+                    self._press_refused = False
                 self._recognised()
                 return False
 
@@ -865,6 +886,7 @@ class RealmRaidWorker(TaskWorker):
         )
         self._reset_ticket_doubt()
         self._refused.clear()
+        self._refusals = 0
         self._last_enemy = None
         self._refresh_pending = False
         self._close_open_card()
@@ -987,6 +1009,8 @@ class RealmRaidWorker(TaskWorker):
         what counting them did to a guild board.
         """
         self._start_clicks = 0
+        self._press_refused = False
+        self._refusals = 0
         # Waiting is what the game asked for; it is not being stuck on a card.
         self._stuck_count = 0
         self._stall.restart()
@@ -1113,18 +1137,20 @@ class RealmRaidWorker(TaskWorker):
         # struck off (929, 490) after eight presses that had all landed on
         # (633, 252)'s button, so the card that was really refusing stayed
         # eligible and was attacked for as long as the task ran.
-        self._last_enemy = self._card_on_the_board(self._card_owning(position))
+        self._last_enemy = self._owner_of(position)
         if self._attack_is_grey(position):
             self._wait_out_grey_button(position)
             return True
+        # Asked before the stuck count, which would only close the card and leave
+        # it to be opened and pressed all over again.
+        if self._press_refused or self._start_clicks >= START_REFUSAL_LIMIT:
+            return self._give_up_on_attacking()
         if self._bump_stuck("START"):
             return True
         # Counted separately from _stuck_count, which other handlers reset for
         # their own reasons — on the live run that found this, it oscillated
         # between 1 and 4 and never reached its limit while the button was
         # pressed 107 times. This one only resets when a battle really happens.
-        if self._start_clicks >= START_REFUSAL_LIMIT:
-            return self._give_up_on_attacking()
         # Logged only once it has gone out, and counted on the same terms.
         # The control refuses to click while the player's own cursor is over
         # the game, and a press that never reached it says nothing about
@@ -1137,7 +1163,7 @@ class RealmRaidWorker(TaskWorker):
                         position, self._last_enemy, self._stuck_count)
             # Judged only once the fight has had its chance to take over, so a
             # press is never counted as refused while its battle is loading.
-            self._wait_for_battle_to_take_over()
+            self._press_refused = self._wait_for_battle_to_take_over() is False
         return True
 
     def _give_up_on_attacking(self) -> bool:
@@ -1150,6 +1176,7 @@ class RealmRaidWorker(TaskWorker):
         never enough: the same card is the board's best match, so the next pass
         opened it again.
         """
+        self._press_refused = False
         self._control.invalidate_frame()
         if self._find(TPL_START) is None:
             # The button has gone after all: the last press took, its fight was
@@ -1160,15 +1187,19 @@ class RealmRaidWorker(TaskWorker):
             self._start_clicks = 0
             return True
         logger.warning(
-            "Pressed attack %d times with no battle — the game is refusing it; "
-            "leaving %s alone",
-            self._start_clicks, self._last_enemy,
+            "Pressed attack with no battle — the game is refusing it; "
+            "leaving %s alone", self._last_enemy,
         )
         self._start_clicks = 0
+        self._refusals += 1
         if self._last_enemy is not None and not self._has_refused(self._last_enemy):
             self._refused.append(self._last_enemy)
         self._dismiss_popup()
-        if not self._tickets_exhausted():
+        # One refusal is as likely a broken barrier as an empty account, and the
+        # counter can misread: as many as the probe asks for before both are
+        # believed. A readable board gets there first, through _ticket_verdict.
+        if (self._refusals < TICKET_PROBE_ATTEMPTS
+                or not self._tickets_exhausted()):
             return True
         if self._can_go_to_guild():
             self._go_to_guild_board("counter reads zero and the attack is refused")
@@ -1247,8 +1278,57 @@ class RealmRaidWorker(TaskWorker):
         dx, dy = self._geometry.size(geometry.ATTACK_BUTTON_OFFSET)
         return (button[0] - dx, button[1] - dy)
 
+    def _owner_of(self, button: Point) -> Point:
+        """The card this button attacks, as the board would name it.
+
+        The card just opened, when the button is where that card puts it: its
+        position came off the board, so the skip list will recognise it again.
+        Otherwise a popup left over from another card, worked out from the
+        button alone.
+        """
+        if self._opened is not None and any(
+                self._sits_at(button, self._opened, offset,
+                              geometry.OPENED_BUTTON_TOLERANCE)
+                for offset in (geometry.ATTACK_BUTTON_OFFSET,
+                               geometry.ATTACK_BUTTON_OFFSET_ABOVE)):
+            return self._opened
+        return (self._card_exactly_at(button)
+                or self._card_on_the_board(self._card_owning(button)))
+
+    def _card_exactly_at(self, button: Point) -> Optional[Point]:
+        """The card on screen whose popup would put its button right here.
+
+        None when the popup covers that card, which leaves only the estimate.
+        """
+        try:
+            cards = self._control.find_all(TPL_SECTION, threshold=self._accuracy)
+        except CaptureError:
+            return None
+        for offset in (geometry.ATTACK_BUTTON_OFFSET,
+                       geometry.ATTACK_BUTTON_OFFSET_ABOVE):
+            for card in cards:
+                if self._sits_at(button, card, offset,
+                                 geometry.OPENED_BUTTON_TOLERANCE):
+                    return card
+        return None
+
+    def _sits_at(self, button: Point, card: Point, offset: Point,
+                 tolerance: int) -> bool:
+        """Whether ``button`` is ``offset`` away from ``card``, give or take."""
+        dx, dy = self._geometry.size(offset)
+        reach = max(1, self._geometry.size((tolerance, 0))[0])
+        return (abs(button[0] - dx - card[0]) <= reach
+                and abs(button[1] - dy - card[1]) <= reach)
+
     def _button_belongs_to(self, button: Point, card: Point) -> bool:
         """Whether this button is the one the given card opens."""
+        if self._sits_at(button, card, geometry.ATTACK_BUTTON_OFFSET_ABOVE,
+                         geometry.OPENED_BUTTON_TOLERANCE):
+            return True
+        exact = self._card_exactly_at(button)
+        if exact is not None:
+            return (abs(exact[0] - card[0]) < SAME_ENEMY_WITHIN
+                    and abs(exact[1] - card[1]) < SAME_ENEMY_WITHIN)
         owner = self._card_owning(button)
         tolerance = max(1, self._geometry.size(
             (geometry.ATTACK_BUTTON_TOLERANCE, 0))[0])
@@ -1271,6 +1351,9 @@ class RealmRaidWorker(TaskWorker):
             return True
         self._last_enemy = position
         logger.info("Enemy found (section) at %s", position)
+        self._opened = position
+        # Whatever the last press came to, it was not on this card.
+        self._press_refused = False
         self._control.click(position)
         self._sleep(POPUP_SETTLE_SECONDS)
         self._click_attack(opened=position)
@@ -1308,6 +1391,8 @@ class RealmRaidWorker(TaskWorker):
         self._stall.moved_on("battle")
         # An attack that produced a battle is an attack that worked.
         self._start_clicks = 0
+        self._press_refused = False
+        self._refusals = 0
         # And a board that can be fought is a board that is not stuck.
         self._refresh_presses = 0
 
@@ -1465,10 +1550,13 @@ class RealmRaidWorker(TaskWorker):
             # so there is no battle to wait for and nothing to report.
             return
         logger.info("Attack button score=%.3f at %s — clicked", score, position)
-        self._wait_for_battle_to_take_over()
+        self._press_refused = self._wait_for_battle_to_take_over() is False
 
-    def _wait_for_battle_to_take_over(self) -> None:
+    def _wait_for_battle_to_take_over(self) -> bool:
         """Wait until the raid board is off screen, or give up and move on.
+
+        False only when the wait ran out with the board still there: the press
+        started nothing.
 
         The board going away is the signal that the attack registered. Coming
         back before it does means clicking into a screen that is already on its
@@ -1477,19 +1565,20 @@ class RealmRaidWorker(TaskWorker):
         deadline = time.monotonic() + ATTACK_HANDOVER_SECONDS
         while time.monotonic() < deadline:
             if self._stop_event.is_set():
-                return
+                return True
             self._control.invalidate_frame()
             if self._find(TPL_NO_PASSES) is not None:
                 logger.info("Game refused the attack: not enough passes")
                 self._passes_refused = True
-                return
+                return True
             if self._find(TPL_SECTION) is None:
-                return
+                return True
             self._sleep(ATTACK_HANDOVER_POLL)
         logger.info(
             "Board still up %.0fs after the attack — carrying on anyway",
             ATTACK_HANDOVER_SECONDS,
         )
+        return False
 
 
 def is_grey(patch: np.ndarray) -> bool:
