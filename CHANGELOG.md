@@ -4,6 +4,18 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.50
+
+- **Ném đậu** ngắm trúng boss thường xuyên hơn, nhận ra nhiều SSR/SP hơn và ném
+  cả những con SSR/SP đi ngang.
+- **Phá kết giới hội** gặp kết giới đã bị đánh thì đổi sang kết giới khác sau
+  khoảng 3 giây.
+- **Phụ bản ngự hồn** tự bấm Dismiss khi hiện bảng đầy ngự hồn.
+- **Màn hình chào** khi mở bản mới: chọn ngôn ngữ, cỡ chữ, cách trả lời lời mời
+  truy nã, và tool có ngừng bấm khi chuột nằm trên game không.
+
+---
+
 ## 3.49
 
 - **Phụ bản ngự hồn** bấm qua màn thắng gần như ngay. Trước đây tuỳ cảnh nền
