@@ -593,6 +593,30 @@ def test_the_home_page_answers_every_question(site):
         assert "<summary>%s</summary>" % build_site.e(entry["q"]) in text
 
 
+@pytest.mark.parametrize("language", list(build_site.i18n.OPTIONS))
+def test_a_task_page_answers_its_own_questions(site, language):
+    out, _ = site
+    with build_site.speaking(language):
+        content = build_site.load_content()
+        asked = {t: entry["faq"] for t, entry in content.items() if entry.get("faq")}
+        assert set(asked) >= {"duel", "secret_zone", "demon_duel"}
+        for task_id, entry in content.items():
+            text = (out / build_site.task_path(entry["slug"])).read_text(encoding="utf-8")
+            questions = asked.get(task_id, [])
+            assert text.count('<details class="qa"') == len(questions), task_id
+            for question in questions:
+                assert "<summary>%s</summary>" % build_site.e(question["q"]) in text
+
+
+def test_both_languages_ask_the_same_number_of_task_questions():
+    counts = []
+    for language in build_site.i18n.OPTIONS:
+        with build_site.speaking(language):
+            counts.append({t: len(entry.get("faq", []))
+                           for t, entry in build_site.load_content().items()})
+    assert counts[0] == counts[1]
+
+
 def test_the_install_note_links_to_the_question_that_answers_it(site):
     # An id nobody has would leave the reader where they were, with no error.
     out, _ = site

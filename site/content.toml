@@ -159,6 +159,26 @@ limits = [
 [tasks.duel.options]
 target = "Trước mỗi trận tác vụ đọc điểm dưới bậc ở sảnh; đủ mục tiêu thì dừng."
 
+[[tasks.duel.faq]]
+q = "Auto PvP dừng ở mốc nào?"
+a = "Bạn chọn 2400, 2700 hoặc Danh sĩ (3000 điểm). Trước mỗi trận tool đọc điểm dưới bậc ở sảnh, ví dụ 1958/2000, đủ mốc thì dừng. Để “Không” thì tool đánh tới khi bạn bấm Dừng hoặc hết giờ mở PvP."
+
+[[tasks.duel.faq]]
+q = "Vì sao tool dừng khi chưa đủ điểm?"
+a = "Có ba lý do thường gặp. Hết giờ đấu thì nút Battle đổi thành Prac., tool không đánh luyện tập nên dừng. Tool thấy sảnh đếm sao, ví dụ 5/30, thì hiểu là bạn đã lên Danh sĩ. Và nếu có bảng nào che mất dòng điểm nhiều lần liền, tool dừng để không đánh quá mốc bạn đặt."
+
+[[tasks.duel.faq]]
+q = "Tool có chọn thức thần giúp không?"
+a = "Không tự chọn đội hình. Ở màn chọn cùng lúc, tool bấm Ready với đội bạn đã lưu trong game. Ở màn chọn theo lượt, tool bật Auto Deploy để game tự chọn."
+
+[[tasks.duel.faq]]
+q = "Phần thưởng 1, 3, 5 trận thắng đầu tuần có nhận không?"
+a = "Có. Game trả quà qua bảng Achievement Complete, tool chạm qua bảng đó rồi đánh tiếp."
+
+[[tasks.duel.faq]]
+q = "Tụt hạng thì tool có dừng không?"
+a = "Không. Thắng, thua hay tụt hạng tool đều vào trận tiếp, chỉ dừng khi đủ mốc điểm hoặc hết giờ."
+
 [tasks.area_boss]
 slug = "dia-vuc"
 shot = "Màn Area Boss trong Onmyoji với bảng Filter: tác vụ đánh lần lượt các boss trong mục Add."
@@ -234,6 +254,30 @@ limits = [
     "Mỗi lượt challenge tốn 3 sushi, thua cũng tốn. Hết sushi thì tự dừng, không mua gì.",
 ]
 
+[[tasks.secret_zone.faq]]
+q = "Đang đánh dở vài tầng thì bật auto được không?"
+a = "Được. Tool tìm tầng ghi Not cleared rồi đánh tiếp từ đó, tầng đã qua thì bỏ qua. Bạn đang chọn nhầm tầng đã qua thì tool tự chọn lại."
+
+[[tasks.secret_zone.faq]]
+q = "Đánh xong 10 tầng rồi mà bật lại thì sao?"
+a = "Tool xem danh sách, thấy cả 10 tầng đã qua thì báo và dừng, không tốn sushi."
+
+[[tasks.secret_zone.faq]]
+q = "Tốn bao nhiêu sushi?"
+a = "Mỗi lần bấm challenge tốn 3 sushi, thua cũng tốn. Mười tầng thắng hết là 30 sushi. Khi hết, game mở bảng mua thêm thì tool dừng, không mua gì."
+
+[[tasks.secret_zone.faq]]
+q = "Thua hoài một tầng thì sao?"
+a = "Tool đánh lại tầng đó không giới hạn số lần, nên nếu đội hình chưa đủ mạnh thì sushi sẽ cạn dần. Thấy thua nhiều, bạn bấm Dừng, đổi đội hình trong game rồi bấm Bắt đầu lại."
+
+[[tasks.secret_zone.faq]]
+q = "Có cần khoá đội hình không?"
+a = "Không bắt buộc. Khoá rồi thì bấm challenge là vào trận luôn. Chưa khoá thì tool bấm Ready giúp. Nếu bấm Ready mấy lần mà trận không bắt đầu, tool dừng để bạn xem lại đội hình."
+
+[[tasks.secret_zone.faq]]
+q = "Phó bản không có bảng xếp hạng tốc độ có chạy không?"
+a = "Có. Tool không dựa vào thời gian đánh, chỉ nhìn tầng nào còn ghi Not cleared, nên loại phó bản bí mật nào trong tuần cũng dùng chung một cách."
+
 [tasks.demon_duel]
 slug = "demon-duel"
 video_date = "2026-12-22T20:57:50-08:00"
@@ -258,6 +302,30 @@ limits = [
 
 [tasks.demon_duel.options]
 stop_at_weekly_itachi = "Đọc số Itachi tuần ở sảnh sau mỗi trận, đủ thì dừng. Bỏ tick thì đánh hoài."
+
+[[tasks.demon_duel.faq]]
+q = "Chọn đội hình cho tool ở đâu?"
+a = "Trong game mở Lineup, vào My Presets và đưa đội hình muốn đánh lên dòng đầu tiên. Vào trận tool bấm Use đúng dòng đó. Muốn đổi đội thì đổi dòng đầu, không cần chỉnh gì trong tool."
+
+[[tasks.demon_duel.faq]]
+q = "Tool biết mua con nào?"
+a = "Bấm Use xong, game tự gắn nhãn Suggested lên thức thần thuộc đội hình, tool mua theo nhãn đó. Thẻ mua vào là lên sao ngay thì được mua trước hết."
+
+[[tasks.demon_duel.faq]]
+q = "Vì sao tool để dành xu mà không tiêu?"
+a = "Giữ 50 xu thì mỗi vòng có thêm tiền lãi. Tool chỉ tiêu phần dư, và khi máu xuống dưới 40 thì tiêu hết để giữ mạng."
+
+[[tasks.demon_duel.faq]]
+q = "Đánh được hạng mấy?"
+a = "Ba trận thử ngày 23/12/2026 được hạng 2, 2 và 1. Đó chỉ là ba trận với một đội hình, trận của bạn có thể khác."
+
+[[tasks.demon_duel.faq]]
+q = "Đủ Itachi tuần thì tool làm gì?"
+a = "Sau mỗi trận tool đọc số Itachi tuần ở sảnh, đủ thì dừng. Muốn đánh tiếp thì bỏ tick “Dừng khi đủ Itachi tuần”."
+
+[[tasks.demon_duel.faq]]
+q = "Bấm Bắt đầu giữa trận được không?"
+a = "Được, nhưng quân đang đứng sẵn trên bàn sẽ bị coi là quân tạm và có thể bị thay. Tốt nhất là bắt đầu từ màn có nút Battle."
 
 # ── Bản Android ─────────────────────────────────────────────────────────────
 # Phát hành riêng (tag android-<version>), nên có số phiên bản riêng. Ra APK

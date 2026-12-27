@@ -367,6 +367,15 @@ def faq_block(faq: Sequence[Dict[str, str]], version: str) -> str:
         for entry in faq)
 
 
+def task_questions(entry: Dict[str, Any], version: str) -> str:
+    """A task's own questions, or nothing: only some tasks have any."""
+    if not entry.get("faq"):
+        return ""
+    return ('<section class="block" aria-labelledby="h-faq">\n<h2 id="h-faq">%s</h2>\n'
+            "%s\n</section>\n\n"
+            % (say("Hỏi đáp", "Questions"), faq_block(entry["faq"], version)))
+
+
 def contact_link() -> str:
     """Where to report a problem: the first contact that can be clicked."""
     for name, value in contact.rows():
@@ -691,6 +700,7 @@ def task_page(specs: Sequence[tasks.TaskSpec], content: Dict[str, Any],
                         for n, text in enumerate(entry["steps"], 1)),
         options=options_block(spec, entry.get("options", {})),
         limits="\n".join("<li>%s</li>" % e(text) for text in entry["limits"]),
+        questions=task_questions(entry, version),
         prev_href="%s.html" % content[before.id]["slug"], prev_name=e(tr(before.name)),
         next_href="%s.html" % content[after.id]["slug"], next_name=e(tr(after.name)),
         invite_answers=e(invite_answers()),

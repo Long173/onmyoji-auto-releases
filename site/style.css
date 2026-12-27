@@ -211,6 +211,7 @@ main { overflow-x: clip; }
 .qa summary:hover, .qa[open] summary { color: var(--accent); }
 .qa p { margin: 0; padding: 0 44px 14px 0; font-size: 16px; color: var(--text-secondary); }
 .qa p:last-child { padding-bottom: 24px; }
+.block h2 + .qa { margin-top: 20px; }
 .qa code { display: block; padding: 12px 16px; overflow-x: auto; white-space: pre; font-size: 14px; color: var(--text-body); background: var(--inset); border: 1px solid var(--border); border-radius: 6px; }
 @media (max-width: 860px) { .faq { grid-template-columns: minmax(0, 1fr); } .faq-head { position: static; } }
 

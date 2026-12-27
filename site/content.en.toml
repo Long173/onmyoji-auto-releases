@@ -137,6 +137,26 @@ limits = [
 [tasks.duel.options]
 target = "Before each battle the task reads the score under the rank in the lobby, and stops at the target."
 
+[[tasks.duel.faq]]
+q = "At what score does the Duel auto stop?"
+a = "You choose 2400, 2700 or Celebrity (3000 points). Before each battle the tool reads the score under the rank in the lobby, 1958/2000 for example, and stops at the target. With no target it plays until you press Stop or Duel hours end."
+
+[[tasks.duel.faq]]
+q = "Why did it stop before reaching the target?"
+a = "There are three usual reasons. When Duel hours end, the Battle button turns into Prac., and the tool does not fight practice matches. When the lobby counts stars, 5/30 for example, the tool takes it that you have reached Celebrity. And if a panel hides the score several times in a row, it stops rather than play past your target."
+
+[[tasks.duel.faq]]
+q = "Does it pick shikigami for me?"
+a = "It does not choose a line-up. When both sides pick at once, it presses Ready with the team saved in the game. When picks go turn by turn, it turns on Auto Deploy and the game picks."
+
+[[tasks.duel.faq]]
+q = "Does it collect the rewards for 1, 3 and 5 wins a week?"
+a = "Yes. The game hands them out on the Achievement Complete panel, and the tool taps through it and fights on."
+
+[[tasks.duel.faq]]
+q = "Does it stop when the rank drops?"
+a = "No. Win, lose or drop a rank, it goes into the next match. It stops only at the target score or when Duel hours end."
+
 [tasks.area_boss]
 slug = "area-boss"
 shot = "The Area Boss screen in Onmyoji with the Filter panel: the task fights the bosses in the Add list in turn."
@@ -206,6 +226,30 @@ limits = [
     "Each challenge costs 3 sushi, lost ones too. Out of sushi, it stops and buys nothing.",
 ]
 
+[[tasks.secret_zone.faq]]
+q = "Can I start it with some floors already cleared?"
+a = "Yes. The tool finds the floor marked Not cleared and goes on from there, skipping the cleared ones. If you had a cleared floor selected, it picks the right one."
+
+[[tasks.secret_zone.faq]]
+q = "What if all 10 floors are already cleared?"
+a = "It looks through the list, sees that all 10 are cleared, tells you and stops. No sushi is spent."
+
+[[tasks.secret_zone.faq]]
+q = "How much sushi does it use?"
+a = "Each challenge costs 3 sushi, lost ones too. Ten floors without a loss is 30 sushi. When you run out and the game offers to sell more, the tool stops and buys nothing."
+
+[[tasks.secret_zone.faq]]
+q = "What if it keeps losing on one floor?"
+a = "It retries that floor with no limit, so a line-up that is too weak will use up your sushi. If you see many losses, press Stop, change the line-up in the game and press Start again."
+
+[[tasks.secret_zone.faq]]
+q = "Do I have to lock the line-up?"
+a = "No. With it locked, pressing challenge starts the battle at once. Otherwise the tool presses Ready for you. If Ready is pressed several times and no battle starts, it stops so you can check the line-up."
+
+[[tasks.secret_zone.faq]]
+q = "Does it work in a zone with no speed ranking?"
+a = "Yes. The tool does not rely on battle times. It only looks for the floor still marked Not cleared, so every weekly Secret Zone is handled the same way."
+
 [tasks.demon_duel]
 slug = "demon-duel"
 shot = "A Demon Duel match in Onmyoji: the board with its Front and Rear rows, the shikigami shop above and the hand below."
@@ -228,6 +272,30 @@ limits = [
 
 [tasks.demon_duel.options]
 stop_at_weekly_itachi = "Reads the weekly Itachi count in the lobby after each match and stops once it is full. Unticked, it plays on."
+
+[[tasks.demon_duel.faq]]
+q = "Where do I choose the line-up?"
+a = "In the game, open Lineup, go to My Presets and move the line-up you want to the first row. In a match the tool presses Use on that row. To change teams, change the first row; there is nothing to set in the tool."
+
+[[tasks.demon_duel.faq]]
+q = "How does it know what to buy?"
+a = "After Use is pressed, the game marks the shikigami of that line-up Suggested, and the tool buys by that mark. A card that upgrades a shikigami as soon as it is bought comes first."
+
+[[tasks.demon_duel.faq]]
+q = "Why does it save coins instead of spending them?"
+a = "Holding 50 coins earns interest every round. The tool spends only what is above that, and once your HP is below 40 it spends everything to stay alive."
+
+[[tasks.demon_duel.faq]]
+q = "What rank does it reach?"
+a = "Three test matches on 23 December 2026 finished 2nd, 2nd and 1st. That is only three matches with one line-up, so yours may differ."
+
+[[tasks.demon_duel.faq]]
+q = "What happens at the weekly Itachi limit?"
+a = "After each match the tool reads the weekly Itachi count in the lobby and stops once it is full. To play on, untick \"Stop at the weekly Itachi limit\"."
+
+[[tasks.demon_duel.faq]]
+q = "Can I press Start in the middle of a match?"
+a = "Yes, but shikigami already on the board are treated as fillers and may be replaced. It is best to start from the screen with the Battle button."
 
 # ── FAQ on the home page ───────────────────────────────────────────────────
 # The same placeholders as content.toml's.
