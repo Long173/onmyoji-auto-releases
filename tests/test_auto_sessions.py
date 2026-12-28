@@ -626,20 +626,32 @@ def test_start_refuses_a_window_that_will_not_come_back(monkeypatch):
     assert session.status == ERROR
 
 
+@pytest.mark.parametrize("client, known", [
+    ("", {s.id for s in tasks.TASKS}),
+    ("jp", {"realm_raid", "beans", "event", "exploration", "souls", "duel"}),
+    ("cn", {"realm_raid", "beans", "event", "exploration", "demon_duel"}),
+])
+def test_which_tasks_know_each_servers_client(client, known):
+    """Spelled out: a task without that client's pictures must not slip in."""
+    assert {spec.id for spec in tasks.TASKS if spec.runs_on(client)} == known
+
+
+@pytest.mark.parametrize("client, server", [("jp", "Nhật"), ("cn", "Trung")])
 @pytest.mark.parametrize("task_id", [s.id for s in tasks.TASKS if s.is_available])
-def test_the_japanese_game_starts_only_the_tasks_that_know_it(task_id, monkeypatch):
-    monkeypatch.setattr(FakeControl, "client", "jp")
+def test_another_servers_game_starts_only_the_tasks_that_know_it(
+        task_id, client, server, monkeypatch):
+    monkeypatch.setattr(FakeControl, "client", client)
     spec = tasks.BY_ID[task_id]
     monkeypatch.setitem(tasks.BY_ID, task_id,
                         dataclasses.replace(spec, build=lambda **kw: FakeWorker(**kw)))
     session = GameSession(window(), task_id=task_id)
     config = tasks.merge_layers(tasks.coerce_app(None), spec.coerce({}))
 
-    if spec.on_japanese:
+    if spec.runs_on(client):
         session.start(config)
         assert session.status == RUNNING
         return
-    with pytest.raises(RuntimeError, match="bản game Nhật"):
+    with pytest.raises(RuntimeError, match="bản game " + server):
         session.start(config)
     assert not FakeWorker.instances
     assert session.status == ERROR

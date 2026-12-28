@@ -247,6 +247,41 @@ Còn thiếu ảnh Nhật: nút tự chọn đội hình, bảng thành tựu v�
 PvP; cooldown kết giới hội; lời mời Wanted Quest. Thẻ kết quả Ném đậu ghi tên theo
 chiều dọc nên không đếm mảnh.
 
+## Game bản Trung
+
+Bản đại lục, gói `com.netease.onmyoji`, ảnh mẫu trong `screenshots/cn/`, cờ
+`on_chinese`. Cách nhận bản game và dùng ảnh giống bản Nhật ở trên; mới có trên giả lập.
+
+- **Đã chạy trong game thật (27/12/2026, MuMu 1600x900):** Thám hiểm chương, Phá Kết
+  Giới (cả bảng hội), Ném đậu. Event dùng ảnh do người dùng tự cắt nên không cần gì thêm.
+- **Số vé kết giới** to như bản Nhật nên chữ số hàng chục dính vào hình vé, đọc bằng
+  cùng một cách.
+- **Số lượt kết giới hội** in nét mảnh: số 0 chỉ được 0,65 với mẫu chung, số 6 tới 0,57,
+  nên có mẫu riêng `guildZero.png` (1,00, các số khác cao nhất 0,44).
+- **Bảng hỏi rời trận và bảng hỏi làm mới dùng chung một nút 确定.** Thiếu ảnh câu hỏi
+  `leaveBattle.png` thì tool bấm 确定 và bỏ trận, nên đừng xoá ảnh đó.
+- **Danh sách chương** ghi số Hán. Mẫu chương 1–10 cắt từ game; 11–28 ghép từ từng chữ
+  vì acc chưa mở tới, chưa đối chiếu với màn hình thật.
+- **Ném đậu:** thẻ kết quả ghi tên theo chiều dọc như bản Nhật nên không đếm mảnh. Nhãn
+  "thêm đậu" chưa gặp nên chưa có ảnh; con mang nhãn đó bị bỏ qua. Đóng bảng kết quả
+  thì game đứng ngoài phố chứ không về màn hình vào cửa, nên tool tự bấm lại lồng đèn.
+  Lúc bị làm chậm, tool không biết (chữ báo dùng ảnh Global, bản Nhật cũng vậy) nên ném
+  đón đầu hơi xa.
+- **Demon Duel (28/12/2026):** đánh trọn trận trong game thật. Dấu "Suggested" là ô cam
+  chữ **荐**: 1,00 trên thẻ có dấu, thẻ khác cao nhất 0,48. Cấp viết bằng chữ (一阶, 二阶…) nên
+  mỗi cấp một ảnh trong `cn/DemonDuel/level/`; mới có tới cấp 8, cấp chưa có ảnh thì tool
+  không mua EXP. Số Itachi tuần nằm lệch trái hơn bản Global nên có khung riêng. Giá thẻ
+  trên giả lập dính vào hình đồng xu, phải thử vài ngưỡng sáng mới đọc được. Chưa gặp
+  màn hộp huy hiệu, chọn huy hiệu và báo đầy tay nên thiếu `emblemUse`, `emblemFound`,
+  `handFull`.
+- **Phụ bản ngự hồn, Đấu PvP** có vài ảnh nhưng chưa bật. Ngự hồn thiếu nút bắt đầu lúc
+  sáng (cần người chơi cùng). Đấu PvP thiếu trống 战, nút 手动, nút tự chọn đội hình,
+  bảng thành tựu và màn chạm-bỏ-qua; điểm số chỉ có một khung bị làm tối, đọc được ở
+  ngưỡng sáng 90–95, nên phải đo lại trên sảnh lúc sáng.
+- **Chưa thấy màn hình nào:** lời mời Wanted Quest, câu báo cooldown kết giới hội
+  (nút Attack màu xám thì đã nhận được), Bondling,
+  Địa vực quỷ vương, Secret Zone loại 10 tầng.
+
 ## Giới hạn
 
 - Năm tác vụ đang chạy được: Phá Kết Giới, Ném đậu, Thám hiểm chương, Phụ bản

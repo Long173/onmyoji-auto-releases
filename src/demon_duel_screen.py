@@ -30,6 +30,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import cv2
 import numpy as np
 
+import game_client
 from game_control import read_image
 from geometry import Point, Region
 from paths import template
@@ -69,7 +70,12 @@ COINS_BOX: Region = ((1051, 566), (1084, 592))
 # The third touches the bag's ornament: the box stops short of it.
 COINS_WIDE_BOX: Region = ((1045, 566), (1087, 592))
 LEVEL_BOX: Region = ((126, 601), (148, 619))
+# The Chinese client writes the level out, as one character of its own.
+LEVEL_BOX_CHINA: Region = ((112, 597), (139, 625))
+LEVEL_ACCURACY, LEVEL_MARGIN = 0.90, 0.05
+LEVEL_SIGN_BOX: Region = ((129, 597), (160, 625))      # the character after it
 ITACHI_BOX: Region = ((380, 584), (456, 601))
+ITACHI_BOX_CHINA: Region = ((340, 584), (456, 601))     # the count starts further left
 WAITING_BOX: Region = ((420, 40), (700, 70))
 POT_BOX: Region = ((405, 222), (495, 280))
 
@@ -137,6 +143,7 @@ PORTRAIT_ROWS = (38, 68)
 MAX_LINEUP = 10
 
 SECONDS_OFFSET = (23, 52)           # from the middle of the word "Prep"
+SECONDS_OFFSET_CHINA = (13, 42)     # its one character is half as wide
 SECONDS_ROWS = (3, 27)
 
 # The strip of bridge above the priests' hats, empty when nobody walks past.
@@ -146,7 +153,9 @@ PARADE_BEAM = (470, 655)
 
 # --- Thresholds -------------------------------------------------------------
 DARK_TEXT_LIT = 140                 # coins: dark on cream, so read inverted
-PRICE_LIT, LEVEL_LIT, ITACHI_LIT, HP_LIT = 150, 120, 105, 185
+LEVEL_LIT, ITACHI_LIT, HP_LIT = 120, 105, 185
+PRICE_LITS = (150, 130, 170, 190, 210)
+PRICES = ("1", "2", "3", "4", "5")
 MIN_GLYPH_WIDTH, MIN_GLYPH_HEIGHT = 2, 8
 MIN_TRIMMED_WIDTH = 6               # narrower, a column is a stroke
 GLYPH_SIZE = (14, 22)
@@ -396,7 +405,8 @@ def _as_number(text: Sequence[Optional[str]]) -> Optional[int]:
 class TableReader:
     """Built once per run, so its pictures load once."""
 
-    def __init__(self) -> None:
+    def __init__(self, client: str = game_client.GLOBAL) -> None:
+        self._client = client
         self._text = GlyphReader("text")
         self._level = GlyphReader("level")
         self._hp = GlyphReader("hp")
@@ -412,10 +422,22 @@ class TableReader:
                                    HALF_LANTERN_ACCURACY))
         self._bridge = read_image(template("DemonDuel", "paradeBand.png"))
         self._waiting = self._raised(self._picture("waiting.png"))
+        self._level_words = self._pictures_of_levels()
+        self._level_sign = (self._picture("levelSign.png") if self._level_words
+                            else None)
 
-    @staticmethod
-    def _picture(name: str) -> np.ndarray:
-        return read_image(template("DemonDuel", name), cv2.IMREAD_GRAYSCALE)
+    def _picture(self, name: str) -> np.ndarray:
+        return read_image(game_client.localised(template("DemonDuel", name),
+                                                self._client), cv2.IMREAD_GRAYSCALE)
+
+    def _pictures_of_levels(self) -> Dict[int, np.ndarray]:
+        """The levels as the Chinese client writes them; none for the others."""
+        if self._client != game_client.CHINA:
+            return {}
+        folder = game_client.localised(template("DemonDuel", "level"), self._client)
+        return {int(os.path.basename(path)[:-len(".png")]):
+                read_image(path, cv2.IMREAD_GRAYSCALE)
+                for path in sorted(glob.glob(os.path.join(folder, "*.png")))}
 
     # ---------- numbers ----------
 
@@ -435,7 +457,22 @@ class TableReader:
         return int("%s%s%s" % (digits[0], digits[1], digits[2] or 0))
 
     def level(self, frame: np.ndarray) -> Optional[int]:
-        return self._level.number(_gray(_box(frame, LEVEL_BOX)), LEVEL_LIT)
+        if self._client != game_client.CHINA:
+            return self._level.number(_gray(_box(frame, LEVEL_BOX)), LEVEL_LIT)
+        band = _gray(_box(frame, LEVEL_BOX_CHINA))
+        ranked = sorted(((_score(band, word), level)
+                         for level, word in self._level_words.items()), reverse=True)
+        if not ranked:
+            return None
+        if ranked[0][0] < LEVEL_ACCURACY:
+            # Plain to see and none of the known: past the last picture. Taken
+            # for unread, the last level known would stand and buy EXP for ever.
+            sign = _gray(_box(frame, LEVEL_SIGN_BOX))
+            written = _score(sign, self._level_sign) >= LEVEL_ACCURACY
+            return max(self._level_words) + 1 if written else None
+        if len(ranked) > 1 and ranked[0][0] - ranked[1][0] < LEVEL_MARGIN:
+            return None
+        return ranked[0][1]
 
     def itachi(self, frame: np.ndarray) -> Optional[Tuple[int, int]]:
         """The lobby's "150/600": this week's Itachi, and the week's limit.
@@ -444,8 +481,8 @@ class TableReader:
         the box. They never read as digits, so the count has to stand between
         two of them.
         """
-        text = self._text.phone_characters(
-            _gray(_box(frame, ITACHI_BOX)), ITACHI_LIT)
+        box = ITACHI_BOX_CHINA if self._client == game_client.CHINA else ITACHI_BOX
+        text = self._text.phone_characters(_gray(_box(frame, box)), ITACHI_LIT)
         found = _ITACHI_COUNT.search("".join(c or UNSURE for c in text))
         if found is None:
             return None
@@ -483,8 +520,9 @@ class TableReader:
     def seconds_left(self, frame: np.ndarray, prep_x: int) -> Optional[int]:
         """The clock beside "Prep", which sits at ``prep_x``. ``None`` in the
         last three seconds, when it turns red."""
-        band = frame[SECONDS_ROWS[0]:SECONDS_ROWS[1],
-                     prep_x + SECONDS_OFFSET[0]:prep_x + SECONDS_OFFSET[1]]
+        start, end = (SECONDS_OFFSET_CHINA if self._client == game_client.CHINA
+                      else SECONDS_OFFSET)
+        band = frame[SECONDS_ROWS[0]:SECONDS_ROWS[1], prep_x + start:prep_x + end]
         return self._text.number(_gray(band), SECONDS_LIT)
 
     # ---------- the shop ----------
@@ -494,19 +532,30 @@ class TableReader:
         cards = []
         for slot in range(SHOP_SLOTS):
             left = SHOP_LEFT + SHOP_PITCH * slot
-            price = self._text.phone_characters(
-                _gray(_box(frame, PRICE_BOX, dx=left)), PRICE_LIT)
-            # The coin's edge is cut by the box, so it comes first and unread.
-            if not price or price[-1] not in ("1", "2", "3", "4", "5"):
+            price = self._price(_gray(_box(frame, PRICE_BOX, dx=left)))
+            if price is None:
                 continue
             cards.append(ShopCard(
-                slot, int(price[-1]),
+                slot, price,
                 _score(_gray(_box(frame, TAG_BOX, dx=left)),
                        self._shop_tag) > TAG_ACCURACY,
                 self._is_owned(frame, left),
                 _score(_gray(_box(frame, UPGRADE_BOX, dx=left)),
                        self._upgrade) > UPGRADE_ACCURACY))
         return tuple(cards)
+
+    def _price(self, band: np.ndarray) -> Optional[int]:
+        """The digit beside a card's coin.
+
+        On an emulator's screen it runs into the coin at one level of light, or
+        is too thin at another; which one is a matter of the slot.
+        """
+        for lit in PRICE_LITS:
+            # The coin's edge is cut by the box, so it comes first and unread.
+            digits = self._text.phone_characters(band, lit)
+            if digits and digits[-1] in PRICES:
+                return int(digits[-1])
+        return None
 
     @staticmethod
     def _is_owned(frame: np.ndarray, left: int) -> bool:

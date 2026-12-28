@@ -240,7 +240,8 @@ class DemonDuelWorker(TaskWorker):
         self._stop_at_weekly_itachi = stop_at_weekly_itachi
         self._accept_wanted_quest = accept_wanted_quest
         self._accuracy = accuracy
-        self._reader = reader if reader is not None else screen.TableReader()
+        self._reader = (reader if reader is not None
+                        else screen.TableReader(self._control.client))
 
         self._matches = 0
         self._result_counted = False

@@ -25,6 +25,7 @@ def pictures(tmp_path, monkeypatch):
 
 def test_packages_name_the_client():
     assert game_client.of_package("com.netease.onmyoji.na") == game_client.JAPAN
+    assert game_client.of_package("com.netease.onmyoji") == game_client.CHINA
     assert game_client.of_package("com.netease.onmyoji.gb") == game_client.GLOBAL
     assert game_client.of_package("") == game_client.GLOBAL
 
@@ -75,6 +76,7 @@ class FakeAdb:
 @pytest.mark.parametrize("front, client", [
     ("com.netease.onmyoji.na", game_client.JAPAN),
     ("com.netease.onmyoji.gb", game_client.GLOBAL),
+    ("com.netease.onmyoji", game_client.CHINA),
 ])
 def test_the_client_in_front_decides_when_both_are_installed(front, client):
     control = adb_control.AdbControl("127.0.0.1:16384", -1, FakeAdb(front))

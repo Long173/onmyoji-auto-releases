@@ -45,6 +45,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+import game_client
 import geometry
 import i18n
 import realm_raid
@@ -221,6 +222,13 @@ class TaskSpec:
     # or reads no pictures at all. Without them it would sit in front of
     # screens it cannot recognise, so Start says so instead.
     on_japanese: bool = False
+    # The same for the mainland Chinese client (screenshots/cn).
+    on_chinese: bool = False
+
+    def runs_on(self, client: str) -> bool:
+        """Whether this task can read the screens of that server's client."""
+        return {game_client.JAPAN: self.on_japanese,
+                game_client.CHINA: self.on_chinese}.get(client, True)
 
     @property
     def is_available(self) -> bool:
@@ -850,6 +858,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         fields=REALM_RAID_FIELDS,
         build=build_realm_raid,
         on_japanese=True,
+        on_chinese=True,
         video="https://youtu.be/x82jNG8wTIk",
     ),
     TaskSpec(
@@ -862,6 +871,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         fields=PARADE_FIELDS,
         build=build_demon_parade,
         on_japanese=True,
+        on_chinese=True,
         video="https://youtu.be/Te61UezEzU4",
     ),
     TaskSpec(
@@ -874,6 +884,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         fields=EVENT_FIELDS,
         build=build_event_clicker,
         on_japanese=True,
+        on_chinese=True,
         video="https://youtu.be/Zut8jUeUx-k",
     ),
     TaskSpec(
@@ -886,6 +897,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         fields=EXPLORATION_FIELDS,
         build=build_exploration,
         on_japanese=True,
+        on_chinese=True,
         video="https://youtu.be/2VhzkAez3JE",
     ),
     TaskSpec(
@@ -954,6 +966,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         summary="Tự đánh cờ Demon Duel theo đội hình đầu tiên trong My Presets, "
                 "hết trận thì vào trận mới.",
         progress_label="trận đã đánh",
+        on_chinese=True,
         fields=DEMON_DUEL_FIELDS,
         build=build_demon_duel,
         video="https://youtu.be/1zUCcXaCFjw",

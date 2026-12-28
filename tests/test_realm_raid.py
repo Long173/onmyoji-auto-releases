@@ -47,6 +47,8 @@ class StubControl:
     and closes exactly one cached frame per pass.
     """
 
+    client = ""
+
     def __init__(self, hwnd, matches=None, raises=None, match_score=0.42,
                  brightness=0, many=None):
         # The attack button is looked up with match() rather than find(), so its
@@ -1120,6 +1122,33 @@ def test_a_refused_attack_at_zero_moves_on_instead_of_finishing(stub_control):
 
     assert not worker._finish_now, "ended the run with the guild board untried"
     assert geometry.GUILD_TAB_POINT in worker._control.clicks
+
+
+def test_the_last_card_is_kept_when_the_game_says_no_passes_are_left(stub_control):
+    """Struck off, the board looked used up and was re-rolled, which threw away
+    eight barriers' progress and left its confirmation over the Guild tab."""
+    worker = out_of_tickets(stub_control, INDIVIDUAL, then_guild=True)
+    worker._control.matches[realm_raid.TPL_START] = (579, 388)
+    worker._last_enemy = ENEMY_AT
+
+    worker._give_up_on_attacking()
+
+    assert not worker._has_refused(ENEMY_AT)
+    assert worker._pick_enemy() == ENEMY_AT
+
+
+def test_a_card_is_still_struck_off_when_the_counter_shows_passes(stub_control):
+    """Refused for passes with the counter above zero: one of them is misread,
+    and pressing the same card for ever would settle nothing."""
+    worker = stub_control(matches={realm_raid.TPL_SECTION: ENEMY_AT,
+                                   realm_raid.TPL_START: (579, 388)},
+                          brightness=INDIVIDUAL, tickets_zero=False)
+    worker._passes_refused = True
+    worker._last_enemy = ENEMY_AT
+
+    worker._give_up_on_attacking()
+
+    assert worker._has_refused(ENEMY_AT)
 
 
 def test_the_guild_board_starts_with_a_clean_slate(stub_control):

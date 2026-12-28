@@ -260,10 +260,12 @@ class GameSession:
             # there is no window here to size.
             realm_raid.resize_game_window(self.hwnd)
         control.refresh_metrics()
-        if control.client == game_client.JAPAN and not spec.on_japanese:
+        if not spec.runs_on(control.client):
             self.status = ERROR
-            self.message = (tr("Tác vụ “%s” chưa hỗ trợ bản game Nhật")
-                            % tr(spec.name))
+            refusal = (tr("Tác vụ “%s” chưa hỗ trợ bản game Nhật")
+                       if control.client == game_client.JAPAN
+                       else tr("Tác vụ “%s” chưa hỗ trợ bản game Trung"))
+            self.message = refusal % tr(spec.name)
             raise RuntimeError(self.message)
         # Still the fallback, for a window that would not come back. Starting
         # anyway is worse: nothing can be captured and every point scales to

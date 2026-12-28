@@ -18,6 +18,7 @@ import cv2
 import numpy as np
 
 import dpi
+import game_client
 import geometry
 import ticket_counter
 from game_control import CaptureError, GameControl, read_image
@@ -62,6 +63,10 @@ TPL_LEAVE_BATTLE = template("RealmRaid", "leaveBattle.png")
 # screenshots/RealmRaid beside the other six nothing references.
 # The numerator glyph of the ticket counter, cut from a live "0/30".
 TPL_TICKET_ZERO = template("RealmRaid", "ticketZero.png")
+# The same for the guild board's "0/6", inked bright on dark like the crop it is
+# compared with. The shared one is a copy of the above; the Chinese client sets
+# this counter in a thinner face and has its own.
+TPL_GUILD_ZERO = template("RealmRaid", "guildZero.png")
 # The game's own words when an attack is refused for want of passes: "Not
 # enough Realm Challenge Passes". Cut tight to the lettering, because the card
 # behind it changes with whichever enemy is open.
@@ -335,6 +340,10 @@ class RealmRaidWorker(TaskWorker):
         self._guild_attempts = self._geometry.region(geometry.GUILD_ATTEMPTS_REGION)
         self._zero_template = read_image(
             TPL_TICKET_ZERO, cv2.IMREAD_GRAYSCALE
+        )
+        self._guild_zero_template = read_image(
+            game_client.localised(TPL_GUILD_ZERO, self._control.client),
+            cv2.IMREAD_GRAYSCALE,
         )
         self._wanted_gap = self._geometry.size((0, geometry.WANTED_BUTTON_GAP))[1]
 
@@ -739,7 +748,7 @@ class RealmRaidWorker(TaskWorker):
         except CaptureError:
             return False
         if guild:
-            counter = 255 - counter
+            return ticket_counter.is_zero(255 - counter, self._guild_zero_template)
         return ticket_counter.is_zero(counter, self._zero_template)
 
     def _ticket_verdict(self) -> str:
@@ -1192,9 +1201,14 @@ class RealmRaidWorker(TaskWorker):
         )
         self._start_clicks = 0
         self._refusals += 1
-        if self._last_enemy is not None and not self._has_refused(self._last_enemy):
-            self._refused.append(self._last_enemy)
         self._dismiss_popup()
+        # Refused because the passes are gone, the card is as good as before, and
+        # it has to stay on the list: with the last one struck off, the board
+        # looks used up and gets re-rolled before the ticket verdict is reached.
+        passes_are_gone = self._passes_refused and self._tickets_exhausted()
+        if (not passes_are_gone and self._last_enemy is not None
+                and not self._has_refused(self._last_enemy)):
+            self._refused.append(self._last_enemy)
         # One refusal is as likely a broken barrier as an empty account, and the
         # counter can misread: as many as the probe asks for before both are
         # believed. A readable board gets there first, through _ticket_verdict.

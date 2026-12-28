@@ -404,10 +404,10 @@ class DemonParadeWorker(TaskWorker):
         # Whether this pick screen already has our boss selected. Start does
         # not always take, and the loop then meets the pick screen again.
         self._boss_chosen = False
-        # Line-ups quit unplayed this run, and whether one was just quit — the
-        # town only gets a click while we are on our way back from a reroll.
+        # Line-ups quit unplayed this run, and whether the loop itself just left
+        # for the town — it only gets a click while we are on our way back.
         self._rerolls = 0
-        self._rerolling = False
+        self._heading_back = False
         # Cards marked "Pick" — the boss's own shards — won this run: the
         # measure of whether following the boss is landing beans on it.
         self._boss_hits = 0
@@ -560,7 +560,7 @@ class DemonParadeWorker(TaskWorker):
         enter = self._find(TPL_ENTER)
         if enter is not None:
             return self._handle_entry(enter)
-        if self._rerolling and self._handle_town():
+        if self._heading_back and self._handle_town():
             return False
 
         logger.debug("Unrecognised screen; waiting")
@@ -599,7 +599,7 @@ class DemonParadeWorker(TaskWorker):
         the entry screen was never seen at that shape, so where it keeps is not
         known. Elsewhere the measured place, as always.
         """
-        self._rerolling = False
+        self._heading_back = False
         if self._rounds > 0 and self._completed >= self._rounds:
             return True
         # The ring empties after every round, so this comes before each Enter.
@@ -802,7 +802,7 @@ class DemonParadeWorker(TaskWorker):
     def _reroll(self, choice) -> None:
         """Quit this pick screen unplayed; the town's sign leads back in."""
         self._rerolls += 1
-        self._rerolling = True
+        self._heading_back = True
         logger.info(
             "Line-up too small (biggest %.1fx, want %.1fx) — quitting it "
             "(reroll %d)", choice.relative, self._reroll_below, self._rerolls,
@@ -1400,10 +1400,11 @@ class DemonParadeWorker(TaskWorker):
         loop's job is to keep playing. A round whose scroll cannot be read is
         still a round played.
         """
-        if self._control.client == game_client.JAPAN:
-            # That scroll writes the names downwards beside smaller cards, so
-            # every box here falls on empty paper and it read as "no shards".
-            logger.info("Round %d: shards are not counted on the Japanese server",
+        if self._control.client != game_client.GLOBAL:
+            # The Japanese and Chinese scrolls write the names downwards beside
+            # smaller cards, so every box here falls on empty paper and it read
+            # as "no shards".
+            logger.info("Round %d: shards are not counted on this server's client",
                         self._completed + 1)
             return
         try:
@@ -1515,8 +1516,7 @@ class DemonParadeWorker(TaskWorker):
         """
         if not self._played_a_round:
             logger.info("Dismissing a result screen left over from before")
-            self._control.click(self._dismiss)
-            self._sleep(DISMISS_SETTLE_SECONDS)
+            self._close_result()
             return False
 
         self._played_a_round = False
@@ -1532,6 +1532,12 @@ class DemonParadeWorker(TaskWorker):
             self._completed,
             "%d/%d" % (self._completed, self._rounds) if self._rounds else "∞",
         )
+        self._close_result()
+        return self._rounds > 0 and self._completed >= self._rounds
+
+    def _close_result(self) -> None:
         self._control.click(self._dismiss)
         self._sleep(DISMISS_SETTLE_SECONDS)
-        return self._rounds > 0 and self._completed >= self._rounds
+        # The Chinese client then stays in the town, both times it was filmed;
+        # the others go on to the entry screen by themselves.
+        self._heading_back = self._control.client == game_client.CHINA

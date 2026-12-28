@@ -49,6 +49,8 @@ EN: Dict[str, str] = {
         "The task “%s” is not implemented yet",
     "Tác vụ “%s” chưa hỗ trợ bản game Nhật":
         "The task “%s” does not support the Japanese game yet",
+    "Tác vụ “%s” chưa hỗ trợ bản game Trung":
+        "The task “%s” does not support the Chinese game yet",
     " · thu nhỏ":
         " · minimised",
     "Đã bắt đủ %d con %s.":

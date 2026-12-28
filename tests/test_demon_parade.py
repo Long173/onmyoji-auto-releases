@@ -17,6 +17,7 @@ import numpy as np
 import pytest
 
 import demon_parade
+import game_client
 import geometry
 import parade_boss
 import parade_purse
@@ -1555,6 +1556,27 @@ def test_the_town_is_left_alone_when_no_reroll_sent_us_there(worker):
     run(w, 0.25)
 
     assert w._control.clicks == []
+
+
+@pytest.mark.parametrize("played", [True, False])
+def test_the_chinese_result_scroll_closes_onto_the_town(worker, played):
+    """Global goes back to the entry screen by itself; this client stays in the
+    town, and the second round was never played."""
+    w = worker([RESULT, TOWN, UNKNOWN])
+    w._control.client = game_client.CHINA
+    w._played_a_round = played
+
+    run(w, 0.25)
+
+    assert w._control.clicks == [w._dismiss, (10, 20)]
+
+
+def test_the_other_clients_leave_the_town_alone_after_a_result(worker):
+    w = worker([RESULT, TOWN, UNKNOWN])
+
+    run(w, 0.25)
+
+    assert w._control.clicks == [w._dismiss]
 
 
 def test_reaching_the_entry_screen_ends_the_reroll(worker, monkeypatch):
