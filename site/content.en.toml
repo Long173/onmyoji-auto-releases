@@ -334,11 +334,15 @@ Once connected, the card shows the emulator's name and a number, such as “LDPl
 
 [[faq]]
 id = "japanese-game"
-q = "Does it work with the Japanese game?"
+q = "Does it work with the Japanese or Chinese game?"
 a = """
-Yes, as an experiment since 3.48, and only for the Japanese game running on an Android emulator. The tool recognises it by itself. Six tasks work: Realm Raid, Demon Parade, Exploration, Duel, Souls and Event; the last two are not yet tried in the real game. The Japanese PC game and the APK are not supported yet.
+Yes, as an experiment, and only on an Android emulator. The tool recognises them by itself.
 
-My Japanese account is new and too low-level to see everything. If something breaks, tell me on ${contact} so I can fix it, with a screenshot if you can."""
+Japanese: Realm Raid, Demon Parade, Exploration, Duel, Souls, Event. The last two are not yet tried in the real game.
+
+Chinese: Realm Raid, Demon Parade, Exploration, Demon Duel, Event.
+
+If something breaks, tell me on ${contact}, with a screenshot if you can."""
 
 [[faq]]
 id = "install-apk"

@@ -4,6 +4,17 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.52
+
+- **Thử nghiệm: chạy được với game bản Trung trên giả lập.** Tool tự nhận ra. Có
+  5 tác vụ: Phá Kết Giới, Ném đậu, Thám hiểm chương, Demon Duel và Event.
+- **LDPlayer** đặt tên cửa sổ là "Onmyoji" không còn bị nhầm thành game PC. Chưa
+  bật ADB thì tool báo và chỉ cách bật.
+- **Ném đậu** nhận ra thêm 5 con SSR/SP.
+- **Phá Kết Giới** hết vé mà còn một kết giới thì dừng, không làm mới bảng nữa.
+
+---
+
 ## 3.51
 
 - **Ném đậu** tự mời bạn ném cùng trước mỗi vòng: lần lượt tab Friends rồi tới

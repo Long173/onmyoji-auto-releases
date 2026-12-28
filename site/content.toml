@@ -333,7 +333,7 @@ a = "Được, nhưng quân đang đứng sẵn trên bàn sẽ bị coi là qu�
 # mới thì sửa ở đây và trong README.
 
 [android]
-version = "3.49"
+version = "3.52"
 video = "https://youtu.be/MTDG7uz8thA"
 video_date = "2026-12-16T17:11:27-08:00"
 
@@ -377,11 +377,15 @@ Kết nối được thì thẻ ghi tên giả lập kèm một số, ví dụ �
 
 [[faq]]
 id = "ban-nhat"
-q = "Tool có chạy với game bản Nhật không?"
+q = "Tool có chạy với game bản Nhật, bản Trung không?"
 a = """
-Có, đang thử nghiệm từ bản 3.48, chỉ với bản Nhật chạy trên giả lập. Tool tự nhận ra, không cần chỉnh gì. Có 6 tác vụ: Phá Kết Giới, Ném đậu, Thám hiểm chương, Đấu PvP, Phụ bản ngự hồn và Event; hai tác vụ cuối chưa thử trong game thật. Bản Nhật trên PC và bản APK chưa hỗ trợ.
+Có, đang thử nghiệm và chỉ chạy trên giả lập. Tool tự nhận ra, không cần chỉnh gì.
 
-Mình mới tạo acc bản Nhật, chưa đủ cấp để xem hết các chức năng. Gặp lỗi gì thì báo mình qua ${contact} để mình sửa, kèm ảnh chụp màn hình càng tốt."""
+Bản Nhật: Phá Kết Giới, Ném đậu, Thám hiểm chương, Đấu PvP, Phụ bản ngự hồn, Event. Hai tác vụ cuối chưa thử trong game thật.
+
+Bản Trung: Phá Kết Giới, Ném đậu, Thám hiểm chương, Demon Duel, Event.
+
+Gặp lỗi gì thì báo mình qua ${contact}, kèm ảnh chụp màn hình càng tốt."""
 
 [[faq]]
 id = "cai-apk"
