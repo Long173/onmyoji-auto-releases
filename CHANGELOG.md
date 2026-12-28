@@ -4,6 +4,16 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.51
+
+- **Ném đậu** tự mời bạn ném cùng trước mỗi vòng: lần lượt tab Friends rồi tới
+  Guildmates, ai hết 3 lượt trong ngày thì bỏ qua. Tính năng này tắt sẵn, bật
+  trong tuỳ chọn của tác vụ.
+- **Ném đậu** nhận ra thêm nhiều SSR/SP đi ngang, và không còn ngừng ném sớm khi
+  vòng bị Freeze hay Slow kéo dài.
+
+---
+
 ## 3.50
 
 - **Ném đậu** ngắm trúng boss thường xuyên hơn, nhận ra nhiều SSR/SP hơn và ném
