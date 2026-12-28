@@ -68,6 +68,35 @@ class Purse:
         self.left = max(0, self.left - self._beans_per_throw)
 
 
+class HeldUp:
+    """The seconds the parade loses to Freeze, which stops it, and Slow, which halves it.
+
+    Everything timed against the parade has to wait as long. Filmed with a friend
+    helping, whose beans set such fliers off as well: a round of two Freezes and
+    several Slows took 97 seconds, and by the clock alone the throwing was over with
+    60 beans in hand and five figures still to come.
+    """
+
+    # One look counts for no more than this: turning an invite down takes over a
+    # second, and what the parade did meanwhile was not seen.
+    LONGEST_LOOK_SECONDS = 0.5
+    # More than any round has lost. A frost read off a screen that has none must
+    # not keep a round going for good.
+    MOST_SECONDS = 60.0
+
+    def __init__(self, now: float) -> None:
+        self._now = now
+        self.seconds = 0.0
+
+    def look(self, now: float, rate: float) -> float:
+        """The seconds lost since the last look, with the parade at ``rate``."""
+        lost = (1.0 - rate) * min(now - self._now, self.LONGEST_LOOK_SECONDS)
+        lost = min(lost, self.MOST_SECONDS - self.seconds)
+        self._now = now
+        self.seconds += lost
+        return lost
+
+
 def seconds_to_next(beans: int, beans_per_throw: int, elapsed: float, awaiting_boss: bool,
                     longest: float) -> Optional[float]:
     """The wait before another throw at the parade, or None to keep the beans."""

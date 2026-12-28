@@ -615,6 +615,10 @@ EN: Dict[str, str] = {
         "Run forever",
     "Mỗi lượt vào tốn một vé; hết vé thì tự dừng và báo. Bot chọn quỷ vương có bóng to nhất (SSR/SP thường to hơn hẳn), rồi dồn đậu vào nó khi nó ra sân.":
         "Each round costs a ticket; out of tickets, it stops and tells you. The bot picks the boss with the biggest figure (SSR/SP are usually much bigger), then pours beans on it when it walks on.",
+    "Mời bạn ném cùng":
+        "Invite a friend to help",
+    "Mời bạn: trước mỗi vòng, tool mời lần lượt từng người trong tab Friends rồi tới Guildmates. Bạn được thêm mảnh và dễ trúng hơn, họ nhận vài mảnh qua thư. Mỗi người chỉ được mời 3 lần một ngày; hết người thì tool ném một mình.":
+        "Inviting: before each round the tool invites one player, going down the Friends tab and then Guildmates. You get more shards and hit more often, they get a few shards by mail. Each player can be invited only 3 times a day; with nobody left, the tool plays alone.",
     "Tác vụ · Event":
         "Task · Event",
     "Tự nhấn một chỗ để đánh event lặp lại, không phụ thuộc chữ trên nút bắt đầu.":

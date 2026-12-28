@@ -112,3 +112,27 @@ def test_no_more_is_kept_than_the_last_seconds_can_throw():
     assert _wait(parade_pace.END_RESERVE_THROWS * 10, 20) is None
     assert _wait(parade_pace.END_RESERVE_THROWS * 5, 20, per_throw=5) is None
     assert _wait(parade_pace.END_RESERVE_THROWS * 10, 20, per_throw=5) is not None
+
+
+def test_the_time_the_parade_is_held_up_is_counted():
+    held = parade_pace.HeldUp(0.0)
+
+    assert held.look(0.4, rate=1.0) == 0.0
+    assert held.look(0.8, rate=0.0) == pytest.approx(0.4), "Freeze stops it"
+    assert held.look(1.2, rate=0.5) == pytest.approx(0.2), "Slow halves it"
+    assert held.seconds == pytest.approx(0.6)
+
+
+def test_a_long_gap_between_looks_is_not_all_taken_for_time_held_up():
+    held = parade_pace.HeldUp(0.0)
+
+    assert held.look(5.0, rate=0.0) == held.LONGEST_LOOK_SECONDS
+
+
+def test_a_frost_that_never_ends_does_not_keep_the_round_going():
+    held = parade_pace.HeldUp(0.0)
+
+    for second in range(1, 1000):
+        held.look(float(second), rate=0.0)
+
+    assert held.seconds == held.MOST_SECONDS

@@ -50,6 +50,7 @@ limits = [
 beans = "Beans per throw."
 rounds = "Rounds to play before stopping."
 unlimited = "Ignore the round count and run until the tickets are gone."
+invite_friends = "Invite a friend or guildmate before each round for more shards and a better hit rate. Each player can be invited only 3 times a day."
 
 [tasks.event]
 slug = "event"

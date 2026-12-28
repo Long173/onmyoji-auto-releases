@@ -418,14 +418,3 @@ def test_under_slow_the_boss_walks_half_as_fast():
 
     assert chase.aim(now + 2.0)[0] == pytest.approx(
         boss_x + SPEED * 0.5 * (2 + parade_boss.LEAD_SECONDS), abs=30)
-
-
-def test_the_time_a_boss_is_held_up_is_counted():
-    chase = parade_boss.BossChase()
-    assert chase.held_up(0.0) == 0.0
-    chase.see(0.0, _badge(800, 0.0), [])
-    assert chase.held_up(0.3) == 0.0
-    chase.see(0.3, None, [_body(760)], slowed=True)
-    assert chase.held_up(0.6) == pytest.approx(0.15)
-    chase.see(0.6, None, [_body(740)], frozen=True)
-    assert chase.held_up(0.9) == pytest.approx(0.3)

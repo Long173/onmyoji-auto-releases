@@ -1104,6 +1104,41 @@ def test_the_figure_finder_still_works_for_when_it_is_wanted(worker):
     assert len(w._figures(frame, background)) == 1
 
 
+@pytest.mark.parametrize("box, rarity, kept", [
+    ((300, 200, 706, 470), "RARE", True),     # the dragon rider beside a neighbour
+    ((300, 200, 706, 470), "COMMON", False),
+    ((300, 200, 706, 470), None, False),      # a blend of two commons names nobody
+    ((0, 110, 1122, 530), "RARE", False),     # the whole stage, at the round's end
+    ((300, 200, 454, 261), "RARE", False),    # a scrap of scenery
+])
+def test_a_wide_shape_counts_only_when_it_reads_as_an_ssr(worker, monkeypatch, box, rarity, kept):
+    """Live, an SSR riding a dragon crossed the bridge without one bean: with a
+    neighbour stuck to it, it was too wide to be looked at."""
+    import numpy as np
+
+    monkeypatch.setattr(DemonParadeWorker, "_rarity", lambda self, cut: rarity)
+    w = worker([ROUND])
+    background = np.zeros((633, 1122, 3), dtype=np.uint8)
+    frame = background.copy()
+    left, top, right, bottom = box
+    frame[top:bottom, left:right] = 255
+
+    assert bool(w._figures(frame, background)) is kept
+
+
+def test_the_invited_friend_is_not_a_figure(worker):
+    """Live, eight beans in a row went at a friend helping from the bridge."""
+    import numpy as np
+
+    w = worker([ROUND])
+    background = np.zeros((633, 1122, 3), dtype=np.uint8)
+    frame = background.copy()
+    frame[356:473, 360:470] = 255      # where the friend stands
+    frame[300:420, 700:800] = 255      # a shikigami
+
+    assert [round(x) for x, *_rest in w._figures(frame, background)] == [749]
+
+
 # ── choosing by rarity ──────────────────────────────────────────────────────
 
 
@@ -1889,3 +1924,27 @@ def test_got_beans_shares_throws_with_the_boss(worker, monkeypatch):
     assert beans >= 2
     assert len(clicks) - beans >= beans - 1, "the boss still gets every other throw"
     assert ASSIST_AT not in clicks
+
+
+@pytest.mark.parametrize("frosted", [False, True])
+def test_time_under_freeze_does_not_run_the_throwing_out(worker, monkeypatch, frosted):
+    """Freeze holds the parade back, so the clock of the round waits with it.
+    Live, a round of two Freezes ended with 60 beans unspent and five to come."""
+
+    def in_round(self):
+        self._frosted = frosted
+        return True
+
+    monkeypatch.setattr(DemonParadeWorker, "_in_round", in_round)
+    monkeypatch.setattr(DemonParadeWorker, "_learn_background", lambda self: "bg")
+    monkeypatch.setattr(DemonParadeWorker, "_figures", lambda self, f, b: [])
+    monkeypatch.setattr(DemonParadeWorker, "_boss_sighting", lambda self, *a: (None, []))
+    monkeypatch.setattr(DemonParadeWorker, "_round_is_over", lambda self: True)
+    monkeypatch.setattr(demon_parade.parade_pace.HeldUp, "MOST_SECONDS", 0.5)
+    w = worker([ROUND], throw_seconds=0.1)
+
+    started = time.monotonic()
+    w._throw_until_round_ends()
+    lasted = time.monotonic() - started
+
+    assert lasted >= 0.6 if frosted else lasted < 0.4

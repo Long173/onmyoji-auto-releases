@@ -289,6 +289,14 @@ PARADE_KNOB_RADIUS = 17
 # movement elsewhere on screen — the timer counting down, the bean counter.
 PARADE_FIGURE_BAND = (110, 530)
 
+# Where an invited friend stands for the whole round, throwing beans: the middle of
+# the figure, and the most it measures. They come on after the empty stage was
+# learnt, so they look like part of the parade. Filmed with two friends: 57 to
+# 117 px wide and 79 to 124 high, all within 6 px of here across and 10 down.
+PARADE_FRIEND: Point = (414, 414)
+PARADE_FRIEND_SLACK: Point = (18, 16)
+PARADE_FRIEND_SIZE: Point = (140, 132)
+
 # Fallback spray, for when nothing can be picked out of the frame. The parade
 # walks the bridge along these rows.
 PARADE_THROW_ROWS = (400, 445)
@@ -562,3 +570,14 @@ class Geometry:
     def _at(self, point: Point, share: float, across: float = 0.0) -> Point:
         return (round((point[0] + across * self.extra_width) * self._scale_x),
                 round((point[1] + share * self.extra_height) * self._scale_y))
+
+
+def is_parade_friend(x: float, y: float, width: float, height: float) -> bool:
+    """Whether a figure on the parade's stage, in reference px, is the invited friend.
+
+    Somebody in the parade as small as that is passed over too, for the quarter of
+    a second it takes them to walk through the spot.
+    """
+    return (abs(x - PARADE_FRIEND[0]) <= PARADE_FRIEND_SLACK[0]
+            and abs(y - PARADE_FRIEND[1]) <= PARADE_FRIEND_SLACK[1]
+            and width <= PARADE_FRIEND_SIZE[0] and height <= PARADE_FRIEND_SIZE[1])

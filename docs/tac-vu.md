@@ -555,6 +555,57 @@ khớp theo **màu** vì chuyển sang ảnh xám thì ✓ xanh và ✗ đỏ g�
 Đo trên khung hình thật: 1.00 khi có hộp thoại, cao nhất 0.58 ở màn hình khác —
 ngưỡng đặt 0.75.
 
+## Ném đậu: mời bạn ném cùng
+
+Tắt sẵn; bật thì trước mỗi vòng bot bấm dấu **+** ở góc trái màn hình vào ném
+đậu và mời một thẻ trong danh sách (`parade_invite.py`). Xem trên game thật:
+
+- Chạm một thẻ là xong, **không cần người kia đồng ý**. Ô mời trống lại sau mỗi
+  vòng nên vòng nào cũng phải mời.
+- Mỗi người chỉ được mời 3 lần một ngày. Đủ 3 lần thì họ **vẫn nằm trong danh
+  sách**: lúc đầu còn ở chỗ cũ, bấm vào chỉ hiện "This friend has been invited the
+  max number of times for today" và bảng không đóng; về sau bị dồn xuống cuối và
+  tô xám. Bản đầu gặp một người như vậy là bỏ cả danh sách.
+- Bot không đọc dòng chữ đó (nó hiện rất nhanh) mà xem kết quả: bảng còn mở, ô mời
+  còn trống thì sang thẻ kế. Thẻ xám thì bỏ qua không bấm, hai thẻ xám liền nhau là
+  phần còn lại hết lượt.
+- Một trang là 3 hàng 2 thẻ, kéo một lần đúng 3 hàng. Danh sách còn trượt thêm một
+  chút sau khi thả nên vị trí hàng được **đo lại từ mép thẻ** sau mỗi lần kéo. Kéo
+  mà danh sách không nhích là đã tới cuối; trang cuối có thể lộ thêm hàng thứ tư.
+- Lần kéo bị giữ lại vì chuột đang nằm trên game, hay vì bấm Dừng / Tạm dừng,
+  **không** phải là tới cuối: đóng bảng, mở lại và đi tiếp từ thẻ đang dở.
+- Người hết lượt bị dồn xuống thì những người sau dồn lên, dễ bị bỏ sót, nên đi hết
+  tab mà vừa mời được ai thì đi lại từ đầu. Không còn ai mới sang Guildmates; hết cả
+  hai thì ném một mình, một giờ sau thử lại.
+- Một vòng bị từ chối 16 lần thì vào ném luôn, vòng sau thử tiếp từ chỗ đó, để
+  không đứng lâu ở màn hình này. Mỗi tab đi tối đa 9 trang.
+- Mỗi lượt quét chỉ làm **một** thao tác, để lời mời truy nã, nút Dừng hay bảng tự
+  đóng giữa chừng đều được thấy trước thao tác kế.
+- Nút Enter vẫn khớp khi bảng mời đang mở, nên phải mời xong mới được bấm Enter.
+- Người được mời **đứng trên cầu**, quanh (414, 414), và bị đọc thành SSR: có
+  vòng tám hạt liền ném vào họ. `geometry.is_parade_friend` bỏ qua chỗ đó.
+- Freeze và Slow làm vòng dài ra. Trước đây hết 75 giây là ngừng ném dù còn 60
+  hạt và 5 con chưa ra; `parade_pace.HeldUp` cộng bù quãng bị giữ, tối đa 60 giây.
+
+## Ném đậu: vì sao SSR/SP đi ngang bị bỏ qua
+
+Sáu con người chơi chỉ ra trong năm vòng ghi hình, và lý do:
+
+| lý do | cách sửa |
+|---|---|
+| Màu giống đèn lồng, chữ "Miss", con bay, vốn nằm trong nhóm thường | thêm ảnh sạch của chính con đó: ảnh giống nhất thắng |
+| Dính con bên cạnh thành khối quá rộng, bị loại trước khi đọc | khối rộng tới 1,9 lần chiều cao vẫn nhận **nếu đọc ra SSR/SP** |
+
+**Chỉ dạy nhóm SSR/SP bằng ảnh có đúng một con.** Đèn lồng, bảng chữ hay con bay dính vào thì tô đen
+đi rồi mới dạy: 46 ảnh cũ được tách như vậy, cả 47 ảnh dính trước đó vẫn đọc ra
+SSR/SP. Ảnh dính chùm trong nhóm
+thường thì **giữ lại**: đã đo, bỏ 41 ảnh dễ nhầm nhất không nhận thêm con SSR
+nào, còn 24 trong 12.428 ảnh cũ từ "thường" thành "không rõ", tức là tốn đậu.
+Đèn lồng đứng riêng cũng phải ở lại, nếu không bot sẽ ném vào đèn.
+
+Ảnh thêm vào nhóm thường cũng phải rõ: hai ảnh chồn bị cắt nửa người và tối mờ
+đủ kéo một con SSR về "thường".
+
 ## Đọc bảng kết quả Ném đậu: tên và số mảnh
 
 Ba bài toán nhận dạng trên cùng một bảng, và **cả ba đều từng hỏng theo cùng

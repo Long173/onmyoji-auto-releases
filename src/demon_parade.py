@@ -68,6 +68,7 @@ import geometry
 import parade_boss
 import parade_common
 import parade_figures
+import parade_invite
 import parade_pace
 import parade_pick
 import parade_rare
@@ -186,6 +187,11 @@ FIGURE_MIN_FILL = 0.25
 # Two shikigami shoulder to shoulder merge into one wide blob whose colours are
 # a blend of both, matching neither. 94% of known single figures are below this.
 FIGURE_MAX_ASPECT = 1.4
+# Except an SSR/SP. One riding a dragon is 1.35 alone and 1.5-1.8 with anybody
+# beside it, and crossed a live round without one bean. Wider still is the whole
+# stage changing at the end of a round, which also reads as RARE.
+RARE_MAX_ASPECT = 1.9
+RARE_WIDE_MIN_HEIGHT = 150
 # Smaller than this and it is a spark or a floating label.
 FIGURE_MIN_AREA = 400
 # Frames averaged into the still background at the start of a round. The median
@@ -333,6 +339,7 @@ class DemonParadeWorker(TaskWorker):
         accept_wanted_quest: bool = False,
         accuracy: float = DEFAULT_ACCURACY,
         reroll_below: float = 0.0,
+        invite_friends: bool = False,
         on_finished: Callback = None,
         on_error: Callback = None,
         control: Optional[GameControl] = None,
@@ -354,6 +361,10 @@ class DemonParadeWorker(TaskWorker):
         self._reroll_below = reroll_below
 
         self._stage = parade_stage.Stage(self._geometry)
+        self._inviter = parade_invite.FriendInviter(
+            self._control, self._geometry, self._sleep,
+            is_held=lambda: self._stop_event.is_set() or self.is_paused,
+        ) if invite_friends else None
         self._enter = self._geometry.point(geometry.PARADE_ENTER)
         self._pick_points = tuple(
             self._stage.point(p) for p in geometry.PARADE_PICK_POINTS
@@ -591,6 +602,9 @@ class DemonParadeWorker(TaskWorker):
         self._rerolling = False
         if self._rounds > 0 and self._completed >= self._rounds:
             return True
+        # The ring empties after every round, so this comes before each Enter.
+        if self._inviter is not None and not self._inviter.is_done():
+            return False
 
         self._enter_attempts += 1
         if self._enter_attempts > ENTER_ATTEMPTS:
@@ -976,13 +990,19 @@ class DemonParadeWorker(TaskWorker):
                 continue
             if area < FIGURE_MIN_FILL * w * h:
                 continue
-            if w > FIGURE_MAX_ASPECT * h:
+            is_wide = w > FIGURE_MAX_ASPECT * h
+            if is_wide and (w > RARE_MAX_ASPECT * h or h < RARE_WIDE_MIN_HEIGHT):
+                continue
+            # Live, eight beans in a row went at an invited friend, read as an SSR.
+            if geometry.is_parade_friend(*(value / scale_y for value in (*centres[i], w, h))):
                 continue
             # The figure with the scenery behind it blacked out, which is what
             # its colours have to be read from — the bridge and the temple
             # change as it walks and would drown the palette.
             cut = frame[y:y + h, x:x + w].copy()
             cut[labels[y:y + h, x:x + w] != i] = 0
+            if is_wide and self._rarity(cut) not in parade_figures.TARGET_RANKS:
+                continue
             found.append((int(centres[i][0]), int(centres[i][1]), int(area), cut))
         # Left to right, not biggest first. Cycling a list ordered by size
         # walks back and forth across the bridge and keeps returning to the
@@ -1013,15 +1033,20 @@ class DemonParadeWorker(TaskWorker):
 
     def _walked_by_the_burst(self, frame) -> float:
         """How far, in reference px, the parade walks while a bean is in the air."""
+        rate = self._parade_rate(frame)
+        if rate == parade_boss.SLOW_RATE:
+            return parade_boss.SLOW_WALKING_SPEED * parade_boss.LEAD_SECONDS
+        return PARADE_WALKING_SPEED * rate * parade_boss.LEAD_SECONDS
+
+    def _parade_rate(self, frame) -> float:
+        """How fast the parade goes just now: 1, less under Slow, 0 under Freeze."""
         if self._frosted:
             return 0.0
         try:
-            is_slowed = parade_boss.is_slowed(frame)
+            return parade_boss.SLOW_RATE if parade_boss.is_slowed(frame) else 1.0
         except Exception:
             logger.debug("Could not read whether Slow is on", exc_info=True)
-            is_slowed = False
-        speed = parade_boss.SLOW_WALKING_SPEED if is_slowed else PARADE_WALKING_SPEED
-        return speed * parade_boss.LEAD_SECONDS
+            return 1.0
 
     def _rare_passer_by(self, frame, background):
         """Where to throw at a known SSR/SP on stage, or None."""
@@ -1094,6 +1119,7 @@ class DemonParadeWorker(TaskWorker):
         deadline = time.monotonic() + ROUND_LIMIT_SECONDS
         purse = parade_pace.Purse(self._beans)
         round_started = time.monotonic()
+        held_up = parade_pace.HeldUp(round_started)
         stop_throwing = time.monotonic() + ROUND_THROW_SECONDS
         dump_from = stop_throwing - DUMP_LAST_SECONDS
         last_figure_at: Optional[float] = None
@@ -1153,9 +1179,10 @@ class DemonParadeWorker(TaskWorker):
                 logger.info("Round %d: the last figure is in — spending the "
                             "%d beans left", self._completed + 1, purse.left)
 
-            # The boss held up on stage is thrown at for as long as it is: live, a
-            # round stopped throwing at a frozen one with beans in hand.
-            stop_throwing += chase.held_up(cycle_started)
+            lost = held_up.look(cycle_started, self._parade_rate(frame))
+            stop_throwing += lost
+            dump_from += lost
+            deadline += lost
             badge, bodies = self._boss_sighting(
                 frame, boss_background, chase.is_following(cycle_started))
             if chase.see(cycle_started, badge, bodies, self._frosted, self._slowed):
@@ -1232,7 +1259,8 @@ class DemonParadeWorker(TaskWorker):
 
             targets = self._targets(frame, background)
             pace = parade_pace.seconds_to_next(
-                purse.left, self._beans, cycle_started - round_started, awaiting_boss,
+                purse.left, self._beans,
+                cycle_started - round_started - held_up.seconds, awaiting_boss,
                 longest=PACED_THROW_SECONDS)
             if self._reroll_below > 0 and not spending_leftovers:
                 # Rerolling means the round is played for its boss alone, and

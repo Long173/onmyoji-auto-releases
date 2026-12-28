@@ -64,6 +64,7 @@ limits = [
 beans = "Số đậu mỗi lần ném."
 rounds = "Số vòng chơi rồi dừng."
 unlimited = "Bỏ qua số vòng, chạy tới khi hết vé."
+invite_friends = "Mời một người bạn hoặc người cùng guild trước mỗi vòng để được thêm mảnh và dễ trúng hơn. Mỗi người chỉ được mời 3 lần một ngày."
 
 [tasks.event]
 slug = "event"

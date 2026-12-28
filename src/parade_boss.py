@@ -292,7 +292,8 @@ def bodies(frame: np.ndarray, background: np.ndarray) -> List[Body]:
     found = []
     for i in range(1, total):
         x, _, w, h, area = (int(v) for v in stats[i])
-        if area > BODY_MIN_AREA and h > BODY_MIN_HEIGHT:
+        if (area > BODY_MIN_AREA and h > BODY_MIN_HEIGHT
+                and not geometry.is_parade_friend(*centres[i], w, h)):
             found.append(Body(float(centres[i][0]), float(centres[i][1]), x, x + w))
     return found
 
@@ -412,12 +413,6 @@ class BossChase:
         if x < REACH_NEAR_X and self._is_blocked(x, now + self._lead):
             return None
         return (int(round(x)), int(round(y)))
-
-    def held_up(self, now: float) -> float:
-        """Seconds the parade has lost to Freeze or Slow since the last look."""
-        if self._now is None or not self.is_following(now):
-            return 0.0
-        return (1.0 - self._rate) * min(now - self._now, LONGEST_LOOK_SECONDS)
 
     def is_coming(self, now: float) -> bool:
         """Whether the boss walks on stage in a moment, so a throw is best saved."""
