@@ -363,8 +363,16 @@ q = "Vì sao auto không hoạt động?"
 a = "Thường là do chuột đang nằm trên cửa sổ game, đưa chuột ra ngoài là tool bấm tiếp. Muốn tool bấm cả lúc đó thì tắt “${hover_setting}” trong Cài đặt. Vẫn không được thì có thể là lỗi, nhắn mình qua ${contact}."
 
 [[faq]]
-q = "Sao quét cửa sổ không thấy giả lập?"
-a = "Vào cài đặt của giả lập, bật ADB rồi quét lại. Trên BlueStacks: Cài đặt → Nâng cao → Android Debug Bridge."
+id = "gia-lap"
+q = "Sao không quét thấy giả lập?"
+a = """
+Thường là do giả lập chưa bật ADB, tool cần nó để kết nối. Bật xong thì khởi động lại giả lập, mở game rồi bấm “Quét cửa sổ”.
+
+LDPlayer: Cài đặt → Cài đặt khác (Other settings) → ADB debugging → chọn “Open local connection” rồi lưu. Mở nhiều máy ảo thì bật ở từng máy.
+
+BlueStacks: Cài đặt → Nâng cao → Android Debug Bridge.
+
+Kết nối được thì thẻ ghi tên giả lập kèm một số, ví dụ “LDPlayer · 5555”. Vẫn không thấy thì nhắn mình qua ${contact}."""
 
 [[faq]]
 id = "ban-nhat"

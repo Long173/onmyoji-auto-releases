@@ -320,8 +320,16 @@ q = "Why is the auto not doing anything?"
 a = "Usually the mouse is over the game window; move it away and the tool presses again. To let it press even then, turn off “${hover_setting}” in Settings. Still stuck? It may be a bug, message me on ${contact}."
 
 [[faq]]
-q = "Why does the window scan not find my emulator?"
-a = "Turn ADB on in the emulator's settings and scan again. On BlueStacks: Settings → Advanced → Android Debug Bridge."
+id = "emulator"
+q = "Why does the scan not find my emulator?"
+a = """
+Most often ADB is off in the emulator, and the tool needs it to connect. Turn it on, restart the emulator, open the game and press “Scan windows”.
+
+LDPlayer: Settings → Other settings → ADB debugging → choose “Open local connection” and save. With several instances, do it in each one.
+
+BlueStacks: Settings → Advanced → Android Debug Bridge.
+
+Once connected, the card shows the emulator's name and a number, such as “LDPlayer · 5555”. Still nothing? Message me through ${contact}."""
 
 [[faq]]
 id = "japanese-game"
