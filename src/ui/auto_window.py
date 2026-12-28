@@ -28,7 +28,7 @@ from auto.session import GameSession
 import hotkeys
 from ui import app_icon, notifications, preview, primitives, snapshot_dialog
 from ui.chrome import FramelessWindow
-from ui.home_view import HomeView
+from ui.home_view import EMULATOR_OUT_OF_REACH, HomeView
 from ui import welcome
 from ui.page_header import PageHeader
 from ui.primitives import Divider, hbox, vbox
@@ -390,7 +390,7 @@ class AutoWindow(FramelessWindow):
         split = hbox(0)
         self._sidebar = TaskSidebar()
         self._sidebar.pageSelected.connect(self._show_page)
-        self._sidebar.scanRequested.connect(self._on_scan)
+        self._sidebar.scanRequested.connect(self._on_scan_pressed)
         self._sidebar.logsRequested.connect(self._open_logs)
         split.addWidget(self._sidebar)
         split.addWidget(Divider(horizontal=False))
@@ -619,6 +619,14 @@ class AutoWindow(FramelessWindow):
                 self._settings.setValue(
                     self._options_key(session.title, task_id, key), value
                 )
+
+    def _on_scan_pressed(self) -> None:
+        self._on_scan()
+        if window_scanner.emulator_out_of_reach():
+            # Said out loud: on a task's page the home page's line is not seen.
+            QtWidgets.QMessageBox.information(
+                self, tr("Chưa kết nối được giả lập"),
+                EMULATOR_OUT_OF_REACH)
 
     def _on_scan(self) -> None:
         known = {session.hwnd for session in self._manager.sessions}
@@ -1354,7 +1362,7 @@ class AutoWindow(FramelessWindow):
     def _rebuild(self) -> None:
         """Reconcile which rows and cards exist, then repaint them."""
         sessions = self._manager.sessions
-        self._home.set_sessions(sessions)
+        self._home.set_sessions(sessions, window_scanner.emulator_out_of_reach())
         for task_id, view in self._views.items():
             chosen = [s for s in sessions if s.task_id == task_id]
             others = [s for s in sessions if s.task_id != task_id]

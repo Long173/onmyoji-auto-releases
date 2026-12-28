@@ -273,6 +273,10 @@ EN: Dict[str, str] = {
         "Open the folder of recorded videos",
     "Đang quay — bấm để dừng và lưu":
         "Recording — press to stop and save",
+    "Chưa kết nối được giả lập":
+        "Emulator not connected",
+    "Đang mở LDPlayer nhưng tool chưa kết nối được. Trong LDPlayer, vào Cài đặt → Cài đặt khác (Other settings) → ADB debugging, chọn “Open local connection”, lưu rồi khởi động lại LDPlayer. Xong bấm “Quét cửa sổ”.":
+        "LDPlayer is open, but the tool cannot reach it. In LDPlayer, go to Settings → Other settings → ADB debugging, choose “Open local connection”, save and restart LDPlayer. Then press “Scan windows”.",
     "Chưa thấy cửa sổ game nào. Mở Onmyoji rồi bấm “Quét cửa sổ”.":
         "No game window found yet. Open Onmyoji, then press “Scan windows”.",
     "Cửa sổ":

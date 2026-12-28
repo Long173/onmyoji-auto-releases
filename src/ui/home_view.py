@@ -16,6 +16,11 @@ from i18n import tr
 
 # 1.5fr 1.4fr 1fr 0.8fr 190px, as integers because Qt stretch is integral.
 COLUMN_STRETCH = (15, 14, 10, 8)
+NO_WINDOWS = tr("Chưa thấy cửa sổ game nào. Mở Onmyoji rồi bấm “Quét cửa sổ”.")
+EMULATOR_OUT_OF_REACH = tr(
+    "Đang mở LDPlayer nhưng tool chưa kết nối được. Trong LDPlayer, vào Cài đặt → "
+    "Cài đặt khác (Other settings) → ADB debugging, chọn “Open local connection”, "
+    "lưu rồi khởi động lại LDPlayer. Xong bấm “Quét cửa sổ”.")
 ACTION_COLUMN_WIDTH = 388   # Bắt đầu/Kết thúc + Chụp + Quay + thư mục
 
 
@@ -250,10 +255,8 @@ class HomeView(QtWidgets.QWidget):
         self._table_host.setLayout(self._table)
         inner.addWidget(self._table_host)
 
-        self._empty = body_text(
-            tr("Chưa thấy cửa sổ game nào. Mở Onmyoji rồi bấm “Quét cửa sổ”."),
-            14, theme.TEXT_MUTED,
-        )
+        self._empty = body_text(NO_WINDOWS, 14, theme.TEXT_MUTED)
+        self._empty.setWordWrap(True)
         self._empty.setAlignment(QtCore.Qt.AlignCenter)
         self._empty.setContentsMargins(0, 40, 0, 0)
         inner.addWidget(self._empty)
@@ -299,7 +302,8 @@ class HomeView(QtWidgets.QWidget):
 
     # ── refresh ─────────────────────────────────────────────────────────────
 
-    def set_sessions(self, sessions: Sequence[GameSession]) -> None:
+    def set_sessions(self, sessions: Sequence[GameSession],
+                     emulator_out_of_reach: bool = False) -> None:
         """Reconcile the visible rows with the sessions that exist."""
         wanted = {session.hwnd for session in sessions}
         for hwnd in list(self._rows):
@@ -321,7 +325,9 @@ class HomeView(QtWidgets.QWidget):
             self._table.insertWidget(index, row)
 
         has_windows = bool(sessions)
-        self._empty.setVisible(not has_windows)
+        self._empty.setText(EMULATOR_OUT_OF_REACH if emulator_out_of_reach
+                            else NO_WINDOWS)
+        self._empty.setVisible(emulator_out_of_reach or not has_windows)
         self._table_host.setVisible(has_windows)
         self._header.setVisible(has_windows)
 

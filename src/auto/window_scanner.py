@@ -46,6 +46,10 @@ EXCLUDED_CLASSES = frozenset({
     "CASCADIA_HOSTING_WINDOW_CLASS",  # Windows Terminal
     "ConsoleWindowClass",             # classic console
 })
+# The frame of an emulator. Named by its player, it can match the title patterns,
+# but the game is out of reach there: a posted click never gets to the Android
+# inside. It is driven over ADB or not at all. The other emulators' frames are Qt.
+EMULATOR_CLASSES = frozenset({"LDPlayerMainFrame"})
 EXCLUDED_CLASS_PREFIXES = (
     "Qt",                   # this app, and any other Qt tool
     "Chrome_WidgetWin",     # Chrome, Edge, Electron
@@ -117,6 +121,19 @@ _emulators_seen: set = set()
 _emulators_lost: set = set()
 
 
+# Whether the last scan saw an emulator's window and no emulator over ADB.
+_out_of_reach = False
+
+
+def emulator_out_of_reach() -> bool:
+    """An emulator is open that ADB does not answer for, as the last scan saw it.
+
+    LDPlayer comes with ADB switched off, so this is how it is on most machines
+    until the player turns it on.
+    """
+    return _out_of_reach
+
+
 def mark_emulator_lost(serial: str, lost: bool) -> None:
     """Called by the emulator's control as frames stop or start arriving."""
     if lost:
@@ -176,9 +193,8 @@ def scan_emulators() -> List[GameWindow]:
 
 def is_excluded_class(class_name: str) -> bool:
     """True for window classes that can never be the game."""
-    return class_name in EXCLUDED_CLASSES or class_name.startswith(
-        EXCLUDED_CLASS_PREFIXES
-    )
+    return (class_name in EXCLUDED_CLASSES or class_name in EMULATOR_CLASSES
+            or class_name.startswith(EXCLUDED_CLASS_PREFIXES))
 
 
 def is_excluded_title(title: str) -> bool:
@@ -202,12 +218,20 @@ def scan(patterns: Sequence[str] = DEFAULT_PATTERNS) -> List[GameWindow]:
     needles = [p.casefold() for p in patterns if p.strip()]
     own_pid = os.getpid()
     found: List[GameWindow] = []
+    emulator_titles: List[str] = []
 
     def visit(hwnd: int, _extra: object) -> bool:
         if not win32gui.IsWindowVisible(hwnd):
             return True
         title = win32gui.GetWindowText(hwnd)
         if not title:
+            return True
+        try:
+            class_name = win32gui.GetClassName(hwnd)
+        except Exception:      # noqa: BLE001 - it closed while being looked at
+            return True
+        if class_name in EMULATOR_CLASSES:
+            emulator_titles.append(title)
             return True
         folded = title.casefold()
         if not any(needle in folded for needle in needles):
@@ -222,7 +246,7 @@ def scan(patterns: Sequence[str] = DEFAULT_PATTERNS) -> List[GameWindow]:
                 return True
         except Exception:
             logger.debug("Could not read owner pid of 0x%08x", hwnd, exc_info=True)
-        if is_excluded_class(win32gui.GetClassName(hwnd)):
+        if is_excluded_class(class_name):
             return True
         try:
             # In the game's own units, like every other client size in the app.
@@ -256,7 +280,25 @@ def scan(patterns: Sequence[str] = DEFAULT_PATTERNS) -> List[GameWindow]:
     win32gui.EnumWindows(visit, None)
     found.sort(key=lambda w: (w.title, w.hwnd))
     logger.info("Window scan matched %d window(s)", len(found))
-    return found + scan_emulators()
+    emulators = scan_emulators()
+    _note_out_of_reach(emulator_titles, needles, bool(found), bool(emulators))
+    return found + emulators
+
+
+def _note_out_of_reach(titles: Sequence[str], needles: Sequence[str],
+                       has_games: bool, has_emulators: bool) -> None:
+    """Remember whether the player's game is in an emulator ADB cannot reach.
+
+    With a PC game found, an emulator counts only when it is named after the
+    game: it may well be open for another one.
+    """
+    global _out_of_reach
+    named = any(needle in title.casefold() for title in titles for needle in needles)
+    _out_of_reach = not has_emulators and (named or (bool(titles) and not has_games))
+    if _out_of_reach:
+        logger.warning("%d emulator window(s) open, none answering over ADB: "
+                       "it is most likely switched off in the emulator's settings",
+                       len(titles))
 
 
 def is_gone(hwnd: int) -> bool:

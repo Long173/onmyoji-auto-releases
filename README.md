@@ -35,7 +35,7 @@
 
 `F1` tạm dừng tất cả · `F2` dừng tất cả · có bản mới tool tự báo.
 
-**Giả lập:** bật ADB trong cài đặt giả lập (BlueStacks: Cài đặt → Nâng cao), để màn hình 16:9 rồi quét như thường.
+**Giả lập:** bật ADB trong cài đặt giả lập (BlueStacks: Cài đặt → Nâng cao; LDPlayer: Cài đặt → Cài đặt khác → ADB debugging → Open local connection, rồi khởi động lại), để màn hình 16:9 rồi quét như thường.
 
 ## Game bản Nhật (thử nghiệm)
 

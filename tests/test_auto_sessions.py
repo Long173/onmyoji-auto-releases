@@ -196,7 +196,10 @@ def test_an_unanswerable_handle_is_not_called_minimised(monkeypatch):
      "Progman", "ApplicationFrameWindow",
      # A terminal open in the project folder is titled after it, and showed up
      # as a game window with a live preview of the console.
-     "CASCADIA_HOSTING_WINDOW_CLASS", "ConsoleWindowClass"],
+     "CASCADIA_HOSTING_WINDOW_CLASS", "ConsoleWindowClass",
+     # An instance named "Onmyoji - Khang" was driven as if it were the PC game:
+     # posted clicks do not reach the Android inside, so no attack ever started.
+     "LDPlayerMainFrame"],
 )
 def test_non_game_window_classes_are_excluded(class_name):
     from auto.window_scanner import is_excluded_class
@@ -204,7 +207,7 @@ def test_non_game_window_classes_are_excluded(class_name):
     assert is_excluded_class(class_name)
 
 
-@pytest.mark.parametrize("class_name", ["Win32Window", "UnityWndClass", "LDPlayerMainFrame"])
+@pytest.mark.parametrize("class_name", ["Win32Window", "UnityWndClass"])
 def test_game_window_classes_are_kept(class_name):
     from auto.window_scanner import is_excluded_class
 
@@ -319,6 +322,55 @@ def test_a_minimised_window_too_small_to_be_the_game_is_still_excluded(monkeypat
     one_window(monkeypatch, iconic=True, normal=(200, 150))
 
     assert scan() == []
+
+
+def ldplayer_window(monkeypatch, title, emulators=()):
+    from auto import window_scanner
+
+    one_window(monkeypatch, iconic=False, title=title,
+               class_name="LDPlayerMainFrame")
+    monkeypatch.setattr(window_scanner, "scan_emulators", lambda: list(emulators))
+    return window_scanner
+
+
+@pytest.mark.parametrize("title", ["Onmyoji - Khang", "LDPlayer"])
+def test_an_ldplayer_that_adb_cannot_reach_is_reported_not_driven(monkeypatch, title):
+    scanner = ldplayer_window(monkeypatch, title)
+
+    assert scanner.scan() == []
+    assert scanner.emulator_out_of_reach()
+
+
+def test_an_ldplayer_reached_over_adb_is_one_card_and_no_complaint(monkeypatch):
+    device = GameWindow(-1, "LDPlayer · 5555", 1600, 900, serial="127.0.0.1:5555")
+    scanner = ldplayer_window(monkeypatch, "Onmyoji - Khang", [device])
+
+    assert scanner.scan() == [device]
+    assert not scanner.emulator_out_of_reach()
+
+
+def test_an_ldplayer_closed_since_is_no_longer_reported(monkeypatch):
+    scanner = ldplayer_window(monkeypatch, "Onmyoji - Khang")
+    scanner.scan()
+    one_window(monkeypatch, iconic=False)
+
+    assert len(scanner.scan()) == 1
+    assert not scanner.emulator_out_of_reach()
+
+
+def test_an_ldplayer_out_of_reach_is_explained_on_the_page_and_when_scanning(
+        dashboard, quiet_dialogs, monkeypatch):
+    from auto import window_scanner
+
+    dashboard._on_scan_pressed()
+    assert quiet_dialogs == [] and not dashboard._home._empty.isVisible()
+
+    monkeypatch.setattr(window_scanner, "emulator_out_of_reach", lambda: True)
+    dashboard._on_scan_pressed()
+
+    (_title, text), = quiet_dialogs
+    assert "Open local connection" in text
+    assert dashboard._home._empty.text() == text and dashboard._home._empty.isVisible()
 
 
 # ── the task queue ──────────────────────────────────────────────────────────
