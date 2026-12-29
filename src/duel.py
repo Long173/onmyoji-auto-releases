@@ -38,6 +38,7 @@ import time
 from typing import Dict, Optional
 
 import geometry
+import stall
 import wanted_invite
 from duel_score import CELEBRITY, ScoreReader
 from game_control import CaptureError, GameControl
@@ -346,10 +347,14 @@ class DuelWorker(TaskWorker):
                 logger.info("Lobby score unreadable (%d/%d)",
                             self._unreadable_lobbies, UNREADABLE_LOBBY_LIMIT)
                 if self._unreadable_lobbies >= UNREADABLE_LOBBY_LIMIT:
+                    # Without the picture nobody can say why it would not read.
+                    saved = stall.save_shot(self._control.last_frame(), self.name)
                     self._finish_message = (
                         tr("Không đọc được điểm ở sảnh (có bảng che?). Dừng để "
                         "không đánh quá mục tiêu (đã đánh %d trận).")
-                        % self._completed)
+                        % self._completed
+                        + (tr(" Ảnh màn hình lúc kẹt nằm trong logs/ket.")
+                           if saved else ""))
                     return True
                 self._sleep(POLL_SECONDS)
                 return False

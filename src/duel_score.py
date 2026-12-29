@@ -44,6 +44,24 @@ A glyph is only compared with examples of about its own width. "1" is two
 pixels wide and the slash three, and stretched to the common size either looks
 like any vertical stroke. Width rules them out first.
 
+**One brightness split is not enough.** A player's run stopped at 2470 of 2700
+because the lobby would not read, on a machine where it had read minutes before.
+Redrawing the recorded lobbies the way other machines might (another client
+size, dimmer, brighter, a little soft, half a pixel over) showed how narrow the
+single split was: 38 variants of 21 lobbies came back 294 right, 445 unread and
+59 *wrong*, the wrong ones all a dropped leading "1" (1812 as 812), which at
+10% dimmer falls under the split and vanishes. So the strip is read many times,
+at every split in :data:`LIT_LEVELS` and in every rendering of
+:func:`renderings`, and the readings vote (:func:`elect`): the longest line
+wins, because a split loses thin glyphs and never invents one, and it has to be
+seen twice and hold most of the votes. The player's own picture came afterwards
+and bore it out: "2470/2700" with its ink at 161 where the live fixture has 225,
+so a split at 135 broke every digit into slivers. Softened copies of each example
+(:data:`SOFTENING`) took it from 52 to 71 of 72 ways of cropping that picture,
+none wrong. They are for faint strips only: on a bright one they let a digit with
+a bar across it pass for another. ``tests/test_duel.py`` keeps a cut-down
+version of all this.
+
 The reading is checked as a whole, and anything that does not hold up comes
 back as :data:`UNREADABLE` rather than as a number: a popup over the lobby, or a
 half-faded screen. The task treats "cannot read" as a reason to stop, because
@@ -62,7 +80,8 @@ import glob
 import logging
 import os
 import re
-from typing import Dict, List, Optional, Tuple, Union
+from collections import Counter
+from typing import Dict, Iterable, List, Optional, Tuple, Union
 
 import cv2
 import numpy as np
@@ -76,6 +95,21 @@ logger = logging.getLogger(__name__)
 # A column counts as lit above this. See the module docstring.
 LIT = 135
 LIT_JAPAN = 115
+# The splits a strip is read at; the examples keep the one they were cut with.
+LIT_LEVELS = tuple(range(90, 211, 15))
+# What a strip's backdrop and its brightest ink are brought to before reading.
+DARK, BRIGHT = 40, 245
+BACKDROP_PERCENTILE, INK_PERCENTILE = 20, 99.5
+# How hard a soft strip is sharpened, mild first.
+SHARPENING = (1.5, 3.0)
+# Each example is also kept blurred by these, for a strip whose brightest ink is
+# under FAINT_INK: 161 on the one real case, 225 on the live fixture. Blurred by
+# 1.0 as well, a "0" is so filled in that a plain grey block passes for it.
+SOFTENING = (0.6, 0.8)
+FAINT_INK = 195
+# The winning line must be read this often, and hold this share of the votes.
+MIN_VOTES = 2
+MIN_SHARE = 0.75
 # Runs narrower than this are fringing. "1", the narrowest glyph, is 2 px.
 MIN_GLYPH_WIDTH = 2
 # An example is tried only on glyphs within this many pixels of its width.
@@ -97,6 +131,8 @@ CHARACTERS = tuple("0123456789") + (SLASH,)
 Run = Tuple[int, int]
 Score = Tuple[int, int]
 Reading = Union[Score, str, None]
+# (width, normalised pixels) of every example, by character.
+Examples = Dict[str, List[Tuple[int, Optional[np.ndarray]]]]
 
 # "5/30": short of the four digits every tier score has.
 _STAR_COUNT = re.compile(r"\d{1,3}/\d{1,3}")
@@ -118,6 +154,41 @@ def glyph_runs(band: np.ndarray, lit: int = LIT) -> List[Run]:
     return [run for run in found if run[1] - run[0] >= MIN_GLYPH_WIDTH]
 
 
+def levelled(band: np.ndarray) -> np.ndarray:
+    """The strip with its backdrop at DARK and its ink at BRIGHT."""
+    pixels = band.astype(np.float32)
+    low, high = np.percentile(pixels, (BACKDROP_PERCENTILE, INK_PERCENTILE))
+    gain = (BRIGHT - DARK) / max(float(high - low), 1.0)
+    return np.clip((pixels - low) * gain + DARK, 0, 255).astype(np.uint8)
+
+
+def sharpened(band: np.ndarray, amount: float) -> np.ndarray:
+    pixels = band.astype(np.float32)
+    soft = cv2.GaussianBlur(pixels, (0, 0), 1.0)
+    return np.clip(pixels + amount * (pixels - soft), 0, 255).astype(np.uint8)
+
+
+def renderings(band: np.ndarray) -> List[np.ndarray]:
+    """The strip as it came, evened out, and evened out after sharpening."""
+    return [band, levelled(band)] + [levelled(sharpened(band, amount))
+                                     for amount in SHARPENING]
+
+
+def elect(texts: Iterable[str]) -> Optional[str]:
+    """The line most readings agree on, or None. See the module docstring."""
+    votes = Counter(texts)
+    if not votes:
+        return None
+    longest = max(len(text) for text in votes)
+    rivals = {text: count for text, count in votes.items()
+              if len(text) == longest}
+    text = max(rivals, key=lambda each: rivals[each])
+    count = rivals[text]
+    if count < MIN_VOTES or count < MIN_SHARE * sum(rivals.values()):
+        return None
+    return text
+
+
 def normalise(glyph: np.ndarray, lit: int = LIT) -> Optional[np.ndarray]:
     """The glyph cut to its ink, stretched to NORMAL_SIZE, zero mean, unit norm."""
     rows = np.where(glyph.max(axis=1) > lit)[0]
@@ -129,6 +200,13 @@ def normalise(glyph: np.ndarray, lit: int = LIT) -> Optional[np.ndarray]:
     out -= out.mean()
     norm = float(np.linalg.norm(out))
     return out / norm if norm else None
+
+
+def softened(glyph: np.ndarray) -> List[np.ndarray]:
+    """The example as it is, and as a softer screen would show it."""
+    return [glyph] + [cv2.GaussianBlur(glyph, (0, 0), sigma,
+                                       borderType=cv2.BORDER_REPLICATE)
+                      for sigma in SOFTENING]
 
 
 def similarity(a: np.ndarray, b: np.ndarray) -> float:
@@ -161,27 +239,31 @@ class ScoreReader:
     def __init__(self, examples: Optional[Dict[str, List[np.ndarray]]] = None,
                  client: str = game_client.GLOBAL) -> None:
         raw = examples if examples is not None else load_examples(client)
-        self._lit = LIT_JAPAN if client == game_client.JAPAN else LIT
+        cut_at = LIT_JAPAN if client == game_client.JAPAN else LIT
         # (width, normalised pixels) per example; normalised once, here.
         self._examples = {
-            character: [(image.shape[1], normalise(image, self._lit))
+            character: [(image.shape[1], normalise(image, cut_at))
                         for image in images]
+            for character, images in raw.items()
+        }
+        self._soft_examples = {
+            character: [(image.shape[1], normalise(version, cut_at))
+                        for image in images for version in softened(image)]
             for character, images in raw.items()
         }
 
     def read(self, frame: np.ndarray) -> Reading:
         """From a greyscale frame at template scale: (score, next tier's
         score), :data:`CELEBRITY`, or :data:`UNREADABLE`."""
-        for box in (geometry.DUEL_SCORE_BOX, geometry.DUEL_STARS_BOX):
-            text = self.read_text(geometry.cut(frame, box))
-            if text is None:
-                continue
-            score = parse(text)
-            if score is not None:
-                return score
-            if is_star_count(text):
-                logger.debug("Duel lobby shows %r: Danh sĩ", text)
-                return CELEBRITY
+        score = self.read_band(geometry.cut(frame, geometry.DUEL_SCORE_BOX))
+        if score is not None:
+            return score
+        # Only here: a score with a popup's corner over it can come out as
+        # "958/000", which is short of four digits without being stars.
+        text = self.read_text(geometry.cut(frame, geometry.DUEL_STARS_BOX))
+        if text is not None and is_star_count(text):
+            logger.debug("Duel lobby shows %r: Danh sĩ", text)
+            return CELEBRITY
         return UNREADABLE
 
     def read_band(self, band: np.ndarray) -> Optional[Score]:
@@ -190,26 +272,42 @@ class ScoreReader:
         return None if text is None else parse(text)
 
     def read_text(self, band: np.ndarray) -> Optional[str]:
-        """Every glyph in the strip, or None if any one will not classify."""
+        """The "N/M" line in the strip, or None when the readings of it do not
+        settle on one."""
+        text = self._read_with(self._examples, band)
+        if text is None and np.percentile(band, INK_PERCENTILE) < FAINT_INK:
+            text = self._read_with(self._soft_examples, band)
+        return text
+
+    def _read_with(self, examples: Examples, band: np.ndarray) -> Optional[str]:
+        texts = (self._read_once(examples, strip, lit)
+                 for strip in renderings(band) for lit in LIT_LEVELS)
+        return elect(text for text in texts
+                     if text and (parse(text) or is_star_count(text)))
+
+    def _read_once(self, examples: Examples, band: np.ndarray,
+                   lit: int) -> Optional[str]:
+        """Every glyph at one split, or None if any one will not classify."""
         # A run touching an edge of the box is something the box cut through.
-        runs = [run for run in glyph_runs(band, self._lit)
+        runs = [run for run in glyph_runs(band, lit)
                 if run[0] > 0 and run[1] < band.shape[1]]
         text = ""
         for start, end in runs:
-            character = self._classify(band[:, start:end])
+            character = self._classify(examples, band[:, start:end], lit)
             if character is None:
                 return None
             text += character
         return text or None
 
-    def _classify(self, glyph: np.ndarray) -> Optional[str]:
+    def _classify(self, examples: Examples, glyph: np.ndarray,
+                  lit: int) -> Optional[str]:
         width = glyph.shape[1]
-        shape = normalise(glyph, self._lit)
+        shape = normalise(glyph, lit)
         if shape is None:
             return None
         best: Dict[str, float] = {}
-        for character, examples in self._examples.items():
-            fits = [similarity(shape, pixels) for example_width, pixels in examples
+        for character, known in examples.items():
+            fits = [similarity(shape, pixels) for example_width, pixels in known
                     if pixels is not None
                     and abs(example_width - width) <= WIDTH_SLACK]
             if fits:
@@ -232,9 +330,12 @@ def parse(text: str) -> Optional[Score]:
     """"1958/2000" -> (1958, 2000). Anything else is unreadable."""
     left, slash, right = text.partition(SLASH)
     if not slash or not left.isdigit() or not right.isdigit():
-        logger.debug("Duel score: %r is not N/M", text)
         return UNREADABLE
     if not (3 <= len(left) <= 4 and 3 <= len(right) <= 4):
+        return UNREADABLE
+    if len(left) < len(right) or left.startswith("0"):
+        # A new account starts at 1000/1200, so "812/2000" lost a digit and
+        # "0470/2700" has something else in place of one.
         return UNREADABLE
     score, ceiling = int(left), int(right)
     if score > ceiling:

@@ -132,10 +132,26 @@ trên sảnh Grand Celebrity (ảnh người chơi gửi) nó đọc đúng "5/3
 ảnh, chữ hẹp chịu ảnh hưởng nhiều nhất. Các mẫu `*_live*` trong
 `screenshots/Duel/digits` cắt từ chính lần chụp đó.
 
+**Một ngưỡng sáng là không đủ.** Có người đặt mục tiêu 2700 mà tới 2470 tác vụ
+dừng vì không đọc được sảnh, dù vài phút trước vẫn đọc được trên chính máy đó.
+Vẽ lại 21 sảnh theo 38 kiểu máy khác nhau (cỡ cửa sổ khác, tối hơn, sáng hơn, hơi
+nhoè, lệch nửa điểm ảnh) thì cách đọc một ngưỡng chỉ đúng 294/798, và **sai** 59:
+tối đi 10% là số "1" mảnh ở đầu biến mất, 1812 thành 812. Nay mỗi dải được đọc ở 9
+ngưỡng × 4 cách xử lý (nguyên bản, cân sáng, cân sáng sau khi làm nét nhẹ và mạnh)
+rồi **bỏ phiếu**: dòng dài nhất thắng, vì ngưỡng sai chỉ làm rơi chữ chứ không đẻ
+thêm; phải thấy ít nhất hai lần và chiếm 75% phiếu. Chữ được cắt theo hàng bằng
+đúng ngưỡng đã tách cột. Kết quả: 797/798 đúng, không lần nào sai. Các bậc trên
+2000 chưa từng quay được nên thử bằng số ghép từ chữ thật: 1959/1980, không sai.
+Ảnh sảnh người đó gửi sau xác nhận đúng nguyên nhân: "2470/2700" mờ hẳn, mực sáng
+161 thay vì 225, nên ngưỡng 135 xé mỗi chữ thành nhiều mảnh. Mỗi mẫu chữ nay có
+thêm hai bản làm mềm, chỉ dùng khi dòng chữ mờ và mẫu thường không đọc được; nhờ đó
+ảnh này đọc đúng 71/72 cách cắt, không lần nào sai.
+
 Đọc không ra thì trả về *không đọc được*, không bao giờ là một con số đoán. Có
 mục tiêu mà sảnh không đọc được 6 lần liền thì tác vụ **dừng** — một bảng mờ dần
 qua sảnh chỉ tốn một hai lần. Thà dừng ở đó còn hơn đánh tiếp qua mục tiêu mà
-không thấy nó. Từ Danh sĩ trở lên có cấm thức thần, tác vụ không làm thay được.
+không thấy nó. Lúc dừng nó lưu ảnh sảnh vào `logs/ket/` để còn biết vì sao không
+đọc được. Từ Danh sĩ trở lên có cấm thức thần, tác vụ không làm thay được.
 
 ## Địa vực: nút độ khó ghi **ngược**
 

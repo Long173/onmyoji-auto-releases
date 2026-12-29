@@ -37,6 +37,7 @@ import pytest
 
 import duel
 import duel_score
+import stall
 import geometry
 from conftest import bare_control
 from duel import DuelWorker
@@ -187,6 +188,7 @@ def test_the_six_is_not_read_as_a_five(reader):
     ("2000/2000", (2000, 2000)),
     ("2001/2000", None),     # past the bar: a misread
     ("1958", None),          # no slash
+    ("812/2000", None),      # "1812" with its "1" lost
     ("19/2000", None),       # too short to be a Duel score
     ("1958/", None),
     ("/2000", None),
@@ -200,6 +202,146 @@ def test_a_smudge_among_the_digits_makes_it_unreadable(reader):
                                     np.uint8), cv2.IMREAD_GRAYSCALE).copy()
     band[3:16, 22:30] = 255          # the second digit, now a solid block
     assert reader.read_band(band) is None
+
+
+def redrawn(frame):
+    """The lobby as other machines might show it. Name, picture."""
+    def size(picture, width, height, how=cv2.INTER_LINEAR):
+        return cv2.resize(picture, (width, height), interpolation=how)
+
+    def gained(gain, offset=0):
+        return np.clip(frame.astype(np.float32) * gain + offset, 0, 255
+                       ).astype(np.uint8)
+
+    height, width = frame.shape
+    for other in ((1136, 640), (1166, 657), (1683, 950), (898, 507)):
+        yield "client %dx%d" % other, size(size(frame, *other), width, height,
+                                           cv2.INTER_AREA)
+    for gain in (0.6, 0.8, 0.9, 1.1, 1.2, 1.35):
+        yield "gain %.2f" % gain, gained(gain)
+    for offset in (-30, 40):
+        yield "offset %d" % offset, gained(1, offset)
+    for sigma in (0.6, 0.8, 1.0):
+        yield "blur %.1f" % sigma, cv2.GaussianBlur(frame, (0, 0), sigma)
+    for dx, dy in ((0.5, 0), (0, 0.5), (0.5, 0.5)):
+        yield "moved %s,%s" % (dx, dy), cv2.warpAffine(
+            frame, np.float32([[1, 0, dx], [0, 1, dy]]), (width, height))
+
+
+@pytest.mark.parametrize("screen, score", [
+    ("lobby_live", (1938, 2000)), ("lobby", (1958, 2000)),
+])
+def test_the_lobby_reads_however_the_machine_draws_it(reader, screen, score):
+    """A player's run stopped at 2470 of 2700 on a lobby that would not read."""
+    read = {name: reader.read(picture)
+            for name, picture in redrawn(load(screen))}
+    assert {name: got for name, got in read.items() if got != score} == {}
+
+
+def test_danh_si_is_seen_however_the_machine_draws_it(reader):
+    """The one Celebrity picture is a player's, already softened once; moved
+    half a pixel down as well it may go unread, but is never a number."""
+    read = [reader.read(picture)
+            for _name, picture in redrawn(load("lobby_celebrity"))]
+    assert set(read) <= {duel_score.CELEBRITY, None}
+    assert read.count(duel_score.CELEBRITY) >= 0.8 * len(read)
+
+
+def score_strip(name):
+    return cv2.imdecode(np.fromfile(
+        str(FIXTURES / "score" / (name + ".png")), np.uint8),
+        cv2.IMREAD_GRAYSCALE)
+
+
+def faint_strip():
+    """Off the screen of the player whose run stopped: ink at 161, where other
+    lobbies have 225."""
+    return cv2.imdecode(np.fromfile(
+        str(FIXTURES / "score_faint_2470-2700.png"), np.uint8),
+        cv2.IMREAD_GRAYSCALE)
+
+
+def test_the_faint_score_that_stopped_a_run_reads(reader):
+    assert reader.read_band(faint_strip()) == (2470, 2700)
+
+
+def composed(text):
+    """A strip saying ``text``, from the digits of the recorded ones. No lobby
+    past 2000 points was ever recorded."""
+    glyphs = {}
+    for name in SCORES:
+        strip = score_strip(name)
+        runs = [run for run in duel_score.glyph_runs(strip)
+                if run[0] > 0 and run[1] < strip.shape[1]]
+        for character, (start, end) in zip(name.replace("-", "/"), runs):
+            glyphs.setdefault(character, strip[:, start - 1:end + 1])
+    line = np.hstack([glyphs[character] for character in text])
+    strip = score_strip(SCORES[0]).copy()
+    first = duel_score.glyph_runs(strip)[0][0] - 1
+    strip[:, first:] = np.median(strip, axis=1, keepdims=True).astype(np.uint8)
+    strip[:, first:first + line.shape[1]] = line
+    return strip
+
+
+@pytest.mark.parametrize("text", ["2426/2700", "2470/2700", "2699/2700",
+                                  "2701/3000", "2547/2700", "2183/2400"])
+def test_the_tiers_nobody_recorded_read_too(reader, text):
+    score = tuple(int(part) for part in text.split("/"))
+    read = [reader.read_band(picture)
+            for _name, picture in redrawn(composed(text))]
+    assert set(read) <= {score, None}
+    assert read.count(score) >= 0.8 * len(read)
+
+
+@pytest.mark.parametrize("name", SCORES)
+def test_a_redrawn_score_is_never_read_wrong(reader, name):
+    """At 10% dimmer the single split read 1812 as 812, and 1000 as 0."""
+    score = tuple(int(part) for part in name.split("-"))
+    read = [reader.read_band(picture)
+            for _name, picture in redrawn(score_strip(name))]
+    assert set(read) <= {score, None}
+    assert read.count(score) >= 0.8 * len(read)
+
+
+@pytest.mark.parametrize("screen, score", [
+    ("lobby_live", (1938, 2000)), ("lobby", (1958, 2000)),
+])
+def test_a_partly_covered_score_is_no_other_answer(reader, screen, score):
+    """"1958/2000" with a corner over it once came out as "958/000" — short of
+    four digits, so Danh sĩ, and the run would have ended as a success."""
+    (x1, y1), (x2, y2) = geometry.DUEL_SCORE_BOX
+    whole = load(screen)
+    for shade in (0, 200):
+        for left in range(x1, x2 - 8, 6):
+            covered = whole.copy()
+            covered[y1:y2, left:left + 8] = shade
+            assert reader.read(covered) in (score, None), (shade, left - x1)
+
+
+def test_a_bar_over_a_faint_score_is_no_other_answer(reader):
+    """The softened examples forgive more, so they get the same treatment. Not
+    with a bar as dark as the backdrop: that leaves a "1" of a "7", which is
+    what anybody would read."""
+    faint = faint_strip()
+    for shade in (130, 160, 255):
+        for width in (4, 8):
+            for left in range(0, faint.shape[1] - width, 3):
+                covered = faint.copy()
+                covered[:, left:left + width] = shade
+                assert reader.read_band(covered) in ((2470, 2700), None), (
+                    shade, width, left)
+
+
+@pytest.mark.parametrize("texts, line", [
+    ([], None),
+    (["1812/2000"], None),                                      # seen once
+    (["1812/2000"] * 2, "1812/2000"),
+    (["812/2000"] * 9 + ["1812/2000"] * 2, "1812/2000"),        # lost a digit
+    (["1812/2000"] * 3 + ["1872/2000"] * 2, None),              # no agreement
+    (["1812/2000"] * 6 + ["1872/2000"], "1812/2000"),
+])
+def test_which_reading_the_votes_settle_on(texts, line):
+    assert duel_score.elect(texts) == line
 
 
 def test_missing_glyph_examples_fail_loudly(monkeypatch, tmp_path):
@@ -420,16 +562,21 @@ def test_reaching_danh_si_ends_the_run(worker):
     assert "Danh sĩ" in made._finish_message
 
 
-def test_a_lobby_that_will_not_read_stops_the_run(worker):
-    """Better to stop than to queue past a target the task cannot see."""
+def test_a_lobby_that_will_not_read_stops_the_run(worker, monkeypatch, tmp_path):
+    """Better to stop than to queue past a target the task cannot see. The
+    picture is kept: without one nobody could say why it would not read."""
+    monkeypatch.setattr(stall, "SHOT_DIR", tmp_path)
     frame = load("lobby").copy()
     (x1, y1), (x2, y2) = geometry.DUEL_SCORE_BOX
     frame[y1:y2, x1:x2] = 0
     made, control = worker(frame, target=3000)
+    control._last_frame = cv2.cvtColor(frame, cv2.COLOR_GRAY2BGR)
     results = [step(made) for _ in range(duel.UNREADABLE_LOBBY_LIMIT)]
     assert results[-1] is True and not any(results[:-1])
     assert control.clicks == []
     assert "Không đọc được" in made._finish_message
+    assert "logs/ket" in made._finish_message
+    assert len(list(tmp_path.glob("*.png"))) == 1
 
 
 def test_one_unreadable_glance_is_forgiven(worker):
