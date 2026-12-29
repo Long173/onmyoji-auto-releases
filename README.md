@@ -15,7 +15,7 @@
 | **[Thám hiểm chương](https://onmyojitool.id.vn/tac-vu/tham-hiem.html)** | Đánh quái và boss, xong vào lại chương | ✅ | ✅ | ✅ |
 | **[Phụ bản ngự hồn](https://onmyojitool.id.vn/tac-vu/ngu-hon.html)** | Chạy phòng co-op, tự bắt đầu và qua màn kết thúc | ✅ | ✅ |  |
 | **[Đấu PvP](https://onmyojitool.id.vn/tac-vu/dau-pvp.html)** | Tự vào trận tới khi đạt điểm mục tiêu | ✅ | ✅ |  |
-| **[Địa vực](https://onmyojitool.id.vn/tac-vu/dia-vuc.html)** | Đánh 3 Area Boss trong mục Add | ✅ |  |  |
+| **[Địa vực](https://onmyojitool.id.vn/tac-vu/dia-vuc.html)** | Đánh 3 Area Boss trong mục Add | ✅ |  | ✅ |
 | **[Khế linh](https://onmyojitool.id.vn/tac-vu/bat-khe-linh.html)** | Search đủ số con đã chọn rồi bắt hết | ✅ |  |  |
 | **[Phó bản bí mật](https://onmyojitool.id.vn/tac-vu/pho-ban-bi-mat.html)** | Đánh 10 tầng Secret Zone của tuần | ✅ |  |  |
 | **[Demon Duel](https://onmyojitool.id.vn/tac-vu/demon-duel.html)** | Đánh cờ tới khi đủ Itachi tuần | ✅ |  | ✅ |

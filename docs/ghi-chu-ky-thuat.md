@@ -274,13 +274,20 @@ Bản đại lục, gói `com.netease.onmyoji`, ảnh mẫu trong `screenshots/c
   trên giả lập dính vào hình đồng xu, phải thử vài ngưỡng sáng mới đọc được. Chưa gặp
   màn hộp huy hiệu, chọn huy hiệu và báo đầy tay nên thiếu `emblemUse`, `emblemFound`,
   `handFull`.
+- **Địa vực (29/12/2026):** bố cục như bản Global, chỉ chữ 挑战 trên bảng boss nằm cao hơn nên
+  `CHALLENGE_REGION` nới lên trên. Mẫu `scoreZero` chỉ cắt số 0 và khoảng trống hai bên:
+  kèm chữ 评分 thì bảng 100 điểm vẫn được 0,89, tool sẽ đánh mãi một con; cắt lại còn 0,61.
+  Lần đầu vào mỗi boss có bảng nhắc luật che màn chuẩn bị, bấm 准备 xuyên qua là tắt.
+  Acc mới chỉ mở một boss và một lượt mỗi ngày (lượt hai cần 2000 danh vọng). **Chưa có ảnh
+  nút đổi độ khó (极)**: nếu nút nằm đúng chỗ như bản Global thì tool
+  dừng, báo không đọc được độ khó; nằm chỗ khác thì tool tưởng acc chỉ có Normal. Chưa kiểm.
 - **Phụ bản ngự hồn, Đấu PvP** có vài ảnh nhưng chưa bật. Ngự hồn thiếu nút bắt đầu lúc
   sáng (cần người chơi cùng). Đấu PvP thiếu trống 战, nút 手动, nút tự chọn đội hình,
   bảng thành tựu và màn chạm-bỏ-qua; điểm số chỉ có một khung bị làm tối, đọc được ở
   ngưỡng sáng 90–95, nên phải đo lại trên sảnh lúc sáng.
 - **Chưa thấy màn hình nào:** lời mời Wanted Quest, câu báo cooldown kết giới hội
   (nút Attack màu xám thì đã nhận được), Bondling,
-  Địa vực quỷ vương, Secret Zone loại 10 tầng.
+  Secret Zone loại 10 tầng.
 
 ## Giới hạn
 

@@ -934,6 +934,7 @@ TASKS: Tuple[TaskSpec, ...] = (
         progress_label="boss đã hạ",
         fields=AREA_BOSS_FIELDS,
         build=build_area_boss,
+        on_chinese=True,
         video="https://youtu.be/_p09fMMLpxo",
     ),
     TaskSpec(
