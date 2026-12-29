@@ -4,6 +4,13 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.54
+
+- **Đấu PvP** không còn đứng ở màn thua hoặc màn "Best of All" sau trận.
+- **Đấu PvP** không còn đếm thừa một trận khi hộp quà hiện ra ở sảnh.
+
+---
+
 ## 3.53
 
 - **Đấu PvP** đọc được điểm cả khi chữ ở sảnh mờ hoặc tối, không còn dừng giữa
