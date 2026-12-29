@@ -100,6 +100,18 @@ thành tựu đó (ở trận thắng thứ 1, 3, 5 trong bản quay); "Wins Thi
 không cần bấm. Thắng hay thua đều ra cùng chữ "Tap to continue", nên tác vụ
 không cần biết.
 
+Chữ đó **nhấp nháy tới gần như mất hẳn**: có người gửi ảnh tác vụ đứng ở màn
+Defeat, lúc đó chữ chỉ khớp 0,41 (ngưỡng 0,85). Nên tác vụ nhìn thêm biểu tượng
+chia sẻ nhỏ dưới đội hình, cái này không nhấp nháy: 0,73 trở lên trên mọi màn kết
+quả của bản quay, chỗ khác cao nhất 0,46.
+
+Màn **"Best of All"** (thức thần hay nhất trận) hiện **trước** màn Victory và không
+có chữ nào, chỉ có nút **Share** lớn, nên nhận qua nút đó; chạm chỗ trống là qua (thử
+thật trên MuMu 29/12/2026). Mới có mẫu nút tiếng Anh; bản Nhật và Trung chưa có ảnh.
+
+Hộp quà thắng trận mở ra trên sảnh cũng ghi "Tap to continue". Chữ đó đi cùng trống
+Battle thì chỉ chạm qua, không đếm thành một trận.
+
 Bảng thành tựu và màn lên bậc vẽ **đè lên sảnh**, và trống Battle vẫn khớp xuyên
 qua chúng — nên chúng phải được xét trước Battle.
 

@@ -24,7 +24,10 @@ so every click is one that cannot be undone by clicking again:
   wins of the week pay out through the achievement popup; "Wins This" rewards
   are credited without a tap.
 
-Win or loss is never looked at — both results draw the same "Tap to continue".
+Win or loss is never looked at — both results draw the same "Tap to continue"
+and the same share icon. The prompt pulses down to nothing, so the icon, which
+does not, is looked for as well. A "Best of All" screen showing the match's best
+shikigami can come up before the result; it has no prompt, only a Share button.
 
 Two things end a run besides Stop. A target score (2400, 2700, Danh sĩ at 3000)
 is checked in the lobby before every queue, reading the score under the tier;
@@ -59,12 +62,18 @@ TPL_AUTO_DEPLOY = template("Duel", "autoDeploy.png")     # 0.99 / 0.57
 TPL_TAP_CONTINUE = template("Duel", "tapContinue.png")   # 0.87 / 0.77 (fading)
 TPL_TAP_SKIP = template("Duel", "tapSkip.png")           # 0.89 / 0.50
 TPL_ACHIEVEMENT = template("Duel", "achievement.png")    # 0.95 / 0.35
+# Cut from a player's own screenshots. The first is the small share icon under
+# the lineups, there on a win and a loss alike; the second the big Share button
+# of the "Best of All" screen and of a new tier.
+TPL_RESULT_SHARE = template("Duel", "resultShare.png")   # 0.73 / 0.46
+TPL_SHARE = template("Duel", "share.png")                # new tier 0.73 / 0.47
 
 DEFAULT_ACCURACY = 0.85
 # Higher for Ready: the pressed (grey) button reaches 0.84, and pressing it
 # again is the one click here whose effect is not known.
 READY_ACCURACY = 0.9
 MANUAL_ACCURACY = 0.8
+SHARE_ACCURACY = 0.6
 
 # --- Where each one is looked for (reference coordinates) ------------------
 BATTLE_REGION = ((960, 470), (1122, 633))     # also where "Prac." sits
@@ -73,6 +82,8 @@ MANUAL_REGION = ((0, 520), (170, 633))
 AUTO_DEPLOY_REGION = ((0, 60), (150, 200))
 PROMPT_REGION = ((380, 570), (760, 633))      # "Tap to continue" / "…to skip"
 ACHIEVEMENT_REGION = ((380, 440), (760, 600))
+RESULT_SHARE_REGION = ((1000, 470), (1122, 550))
+SHARE_REGION = ((940, 510), (1122, 633))
 
 # --- Targets ---------------------------------------------------------------
 DANH_SI_SCORE = 3000
@@ -139,6 +150,8 @@ class DuelWorker(TaskWorker):
         self._auto_deploy_region = g.region(AUTO_DEPLOY_REGION)
         self._prompt_region = g.region(PROMPT_REGION)
         self._achievement_region = g.region(ACHIEVEMENT_REGION)
+        self._result_share_region = g.region(RESULT_SHARE_REGION)
+        self._share_region = g.region(SHARE_REGION)
 
         self._completed = 0
         # A result is counted when it appears, and the count is re-armed only by
@@ -224,8 +237,9 @@ class DuelWorker(TaskWorker):
         # that comes and goes under the player's mouse still counts.
         holding = self._holding_for_the_cursor()
         invite = self._invite_target()
-        on_result = invite is None and self._find(
+        prompt = invite is None and self._find(
             TPL_TAP_CONTINUE, region=self._prompt_region) is not None
+        on_result = invite is None and self._on_result(prompt)
         if on_result:
             self._count_result()
         if holding:
@@ -240,7 +254,9 @@ class DuelWorker(TaskWorker):
         # matches straight through them.
         if (self._find(TPL_ACHIEVEMENT, region=self._achievement_region)
                 or self._find(TPL_TAP_SKIP, region=self._prompt_region)
-                or on_result):
+                or self._find(TPL_SHARE, accuracy=SHARE_ACCURACY,
+                              region=self._share_region)
+                or prompt or on_result):
             self._tap_away()
             return False
 
@@ -283,6 +299,20 @@ class DuelWorker(TaskWorker):
             threshold=self._accuracy if accuracy is None else accuracy,
             **kwargs,
         )
+
+    def _on_result(self, prompt: bool) -> bool:
+        """Whether a match's result is up, won or lost.
+
+        "Tap to continue" pulses, down to nothing: a player's run stood on a
+        Defeat screen whose prompt scored 0.41. The share icon does not fade.
+        The prompt alone still counts while the screen slides in, except over
+        the lobby, where a win's reward box says the same.
+        """
+        if self._find(TPL_RESULT_SHARE, accuracy=SHARE_ACCURACY,
+                      region=self._result_share_region) is not None:
+            return True
+        return prompt and self._find(
+            TPL_BATTLE, region=self._battle_region) is None
 
     def _invite_target(self):
         return wanted_invite.find_reply(

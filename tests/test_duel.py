@@ -16,6 +16,10 @@ that.
 reference) of a Grand Celebrity lobby outside PvP hours: stars, "5/30", where
 the tiers show a score, and the Prac. drum.
 
+``result_faded`` and ``best_of_all`` are a player's screenshots, sent with the
+report that a run stood still on both. ``lobby_reward`` is from a live run on an
+emulator, kept at half size and stretched back.
+
 Nothing here posts input. The control is a real GameControl, so the real
 matching runs, but its capture is a fixture and its clicks are a list.
 
@@ -366,6 +370,9 @@ LOOKS = {
     "tapSkip": (duel.TPL_TAP_SKIP, duel.PROMPT_REGION, duel.DEFAULT_ACCURACY),
     "achievement": (duel.TPL_ACHIEVEMENT, duel.ACHIEVEMENT_REGION,
                     duel.DEFAULT_ACCURACY),
+    "resultShare": (duel.TPL_RESULT_SHARE, duel.RESULT_SHARE_REGION,
+                    duel.SHARE_ACCURACY),
+    "share": (duel.TPL_SHARE, duel.SHARE_REGION, duel.SHARE_ACCURACY),
 }
 
 SEEN_ON = {
@@ -374,7 +381,8 @@ SEEN_ON = {
     "lobby_celebrity": {"prac"},
     "lobby_prac": {"prac"},
     "lobby_achievement": {"battle", "achievement"},
-    "tier_up": {"tapSkip"},
+    "lobby_reward": {"battle", "tapContinue"},
+    "tier_up": {"tapSkip"},        # its Share button has not come up yet
     "matching": set(),
     "pick_ready": {"ready"},
     "pick_readied": set(),          # Ready gone grey: pressed already
@@ -382,7 +390,9 @@ SEEN_ON = {
     "draft_auto_on": set(),         # reads "Cancel Auto"
     "battle_manual": {"manual"},
     "battle_auto": set(),
-    "result": {"tapContinue"},
+    "result": {"tapContinue", "resultShare"},
+    "result_faded": {"resultShare"},    # the prompt at the bottom of its pulse
+    "best_of_all": {"share"},           # has no prompt at all
 }
 
 
@@ -425,7 +435,9 @@ def test_a_switch_that_is_on_is_left_alone(worker, screen):
     assert control.clicks == []
 
 
-@pytest.mark.parametrize("screen", ["result", "tier_up", "lobby_achievement"])
+@pytest.mark.parametrize("screen", ["result", "result_faded", "best_of_all",
+                                    "tier_up", "lobby_achievement",
+                                    "lobby_reward"])
 def test_screens_in_the_way_are_tapped_at_the_bottom(worker, screen):
     """The achievement first, though the Battle drum shows through it."""
     made, control = worker(screen)
@@ -473,6 +485,36 @@ def test_a_result_screen_counts_once_however_long_it_stays(worker):
     step(made)
     show((made, control), "result")
     for _ in range(5):
+        step(made)
+    assert made.progress == 1
+
+
+def test_a_result_whose_prompt_has_faded_counts_too(worker):
+    made, control = worker("lobby")
+    step(made)
+    for screen in ("best_of_all", "best_of_all", "result_faded", "result",
+                   "result_faded"):
+        show((made, control), screen)
+        step(made)
+    assert made.progress == 1
+
+
+def test_a_reward_over_the_lobby_is_not_a_match(worker):
+    """Seen live: a win's reward box opens a moment after the lobby does."""
+    made, control = worker("lobby")
+    step(made)
+    for screen in ("best_of_all", "result", "lobby", "lobby_reward",
+                   "lobby_reward", "lobby"):
+        show((made, control), screen)
+        step(made)
+    assert made.progress == 1
+
+
+def test_best_of_all_after_the_result_is_the_same_match(worker):
+    made, control = worker("lobby")
+    step(made)
+    for screen in ("result_faded", "best_of_all", "lobby"):
+        show((made, control), screen)
         step(made)
     assert made.progress == 1
 
