@@ -629,7 +629,7 @@ def test_start_refuses_a_window_that_will_not_come_back(monkeypatch):
 @pytest.mark.parametrize("client, known", [
     ("", {s.id for s in tasks.TASKS if s.is_available}),
     ("jp", {"realm_raid", "beans", "event", "exploration", "souls", "duel"}),
-    ("cn", {"realm_raid", "beans", "event", "exploration", "demon_duel"}),
+    ("cn", {"realm_raid", "beans", "event", "exploration", "area_boss", "demon_duel"}),
 ])
 def test_which_tasks_know_each_servers_client(client, known):
     """Spelled out: a task without that client's pictures must not slip in."""
