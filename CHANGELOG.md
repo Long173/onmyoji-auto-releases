@@ -4,6 +4,17 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.53
+
+- **Đấu PvP** đọc được điểm cả khi chữ ở sảnh mờ hoặc tối, không còn dừng giữa
+  chừng vì "không đọc được điểm".
+- **Địa vực** chạy được với game bản Trung trên giả lập (thử nghiệm, cho acc chưa
+  mở mức 极).
+- **Tự cập nhật** chờ khi file còn bị giữ, và trả lại bản cũ nếu Windows chặn bản
+  mới.
+
+---
+
 ## 3.52
 
 - **Thử nghiệm: chạy được với game bản Trung trên giả lập.** Tool tự nhận ra. Có
