@@ -275,6 +275,9 @@ def staged_path() -> Path:
 
 # ── swapping ────────────────────────────────────────────────────────────────
 
+# Half a second apart, per entry, before a locked file ends the update.
+MOVE_TRIES = 20
+
 # PowerShell rather than a .bat: cmd's batch parser mangles non-ASCII paths,
 # and this app is routinely installed under folders like 陰陽師Onmyoji.
 #
@@ -302,6 +305,31 @@ $owner  = {pid}
 for ($i = 0; $i -lt 150; $i++) {{
     if (-not (Get-Process -Id $owner -ErrorAction SilentlyContinue)) {{ break }}
     Start-Sleep -Milliseconds 400
+}}
+
+# Files can stay locked for some seconds after their process is gone, by
+# antivirus mostly. A player's update was rolled back over exactly that.
+function Invoke-Patiently([scriptblock]$action) {{
+    for ($try = 1; $true; $try++) {{
+        try {{ & $action; return }} catch {{
+            if ($try -ge {move_tries}) {{ throw }}
+            Start-Sleep -Milliseconds 500
+        }}
+    }}
+}}
+
+# .NET rather than Move-Item, which moves a folder file by file once one of them
+# is locked: half of _internal stayed behind and no retry could finish it. This
+# is one rename, all or nothing.
+function Move-Whole([string]$from, [string]$folder) {{
+    $to = Join-Path $folder (Split-Path -Leaf $from)
+    Invoke-Patiently {{
+        if (Test-Path -LiteralPath $from -PathType Container) {{
+            [System.IO.Directory]::Move($from, $to)
+        }} else {{
+            [System.IO.File]::Move($from, $to)
+        }}
+    }}
 }}
 
 $stage  = Join-Path $appdir '.update-stage'
@@ -337,17 +365,21 @@ try {{
     foreach ($item in $items) {{
         $dest = Join-Path $appdir $item.Name
         if (Test-Path -LiteralPath $dest) {{
-            Move-Item -LiteralPath $dest -Destination $backup -Force
+            Move-Whole $dest $backup
         }}
     }}
     foreach ($item in $items) {{
-        Move-Item -LiteralPath $item.FullName -Destination $appdir -Force
+        Move-Whole $item.FullName $appdir
     }}
 
-    Remove-Item -LiteralPath $backup -Recurse -Force
-    Remove-Item -LiteralPath $stage -Recurse -Force
-    Remove-Item -LiteralPath $zip -Force
+    # Started before the backup goes: Windows Defender can refuse to run the new
+    # .exe, and then the old build is the only one that opens. Once it has
+    # started nothing here may fail, or the rollback would pull the files out
+    # from under a running app.
     Start-Process -FilePath $target
+    foreach ($done in @($backup, $stage, $zip)) {{
+        Remove-Item -LiteralPath $done -Recurse -Force -ErrorAction SilentlyContinue
+    }}
 }} catch {{
     # The app has already quit, so this file is the only place the reason can
     # go. Best effort: failing to write it must not stop the rollback below.
@@ -364,12 +396,20 @@ try {{
     if (Test-Path -LiteralPath $backup) {{
         foreach ($item in @(Get-ChildItem -LiteralPath $backup)) {{
             $dest = Join-Path $appdir $item.Name
-            if (Test-Path -LiteralPath $dest) {{
-                Remove-Item -LiteralPath $dest -Recurse -Force
-            }}
-            Move-Item -LiteralPath $item.FullName -Destination $appdir -Force
+            # One entry that will not go back must not keep the others out.
+            try {{
+                Invoke-Patiently {{
+                    if (Test-Path -LiteralPath $dest) {{
+                        Remove-Item -LiteralPath $dest -Recurse -Force
+                    }}
+                }}
+                Move-Whole $item.FullName $appdir
+            }} catch {{ }}
         }}
-        Remove-Item -LiteralPath $backup -Recurse -Force
+        # Anything still in it is the only copy left.
+        if (@(Get-ChildItem -LiteralPath $backup).Count -eq 0) {{
+            Remove-Item -LiteralPath $backup -Force
+        }}
     }}
     if (Test-Path -LiteralPath $stage) {{
         Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
@@ -401,6 +441,7 @@ def write_swap_script(target: Path, staged: Path, pid: int,
             staged=_quote(staged),
             pid=pid,
             error_log=_quote(Path(SWAP_ERROR_LOG)),
+            move_tries=MOVE_TRIES,
         ),
         encoding="utf-8-sig",  # PowerShell wants the BOM to read UTF-8 reliably
     )

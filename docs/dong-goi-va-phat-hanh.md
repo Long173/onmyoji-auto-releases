@@ -225,6 +225,12 @@ backup được trả về chỗ cũ và **bản cũ được mở lại**. Thay
 cách hỏng nửa chừng hơn hẳn đổi tên một file, mà app hỏng nửa chừng là app
 không bao giờ mở lại được.
 
+Hai lỗi gặp trên máy người dùng. File .exe còn bị giữ vài giây sau khi app đã
+thoát (thường là antivirus), nên mỗi mục được thử chuyển lại trong 10 giây rồi
+mới chịu thua. Và Windows Defender có thể **không cho chạy** bản mới; trước đây
+backup đã bị xoá trước lúc mở nên người dùng không còn bản nào mở được. Nay mở
+được bản mới rồi mới xoá backup, không mở được thì trả bản cũ về.
+
 Phần này có test chạy PowerShell thật trên một bản cài giả, gồm cả trường hợp
 hỏng giữa chừng (dùng một tiến trình giữ `_internal/` làm thư mục làm việc, đúng
 kiểu antivirus hay Explorer giữ file). Khẳng định quan trọng nhất: **sau khi

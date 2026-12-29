@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 import os
+import time
 import sys
 from pathlib import Path
 from typing import Optional
@@ -397,12 +398,13 @@ def build_zip(path: Path, exe: bytes = b"new exe", dll: bytes = b"new dll") -> P
 
 
 def run_swap(tmp_path: Path, appdir: Path, staged: Path, pid: int = DEAD_PID,
-             env: Optional[dict] = None):
+             env: Optional[dict] = None, refused: bytes = b""):
     """Run the helper, with the final relaunch stubbed out.
 
     A PowerShell *function* shadows the cmdlet of the same name, so dot-sourcing
     the real script under this wrapper records the relaunch instead of starting
-    a window we would then have to hunt down.
+    a window we would then have to hunt down. An .exe holding ``refused`` will
+    not start, the way Windows Defender stops one.
     """
     import subprocess
 
@@ -418,8 +420,10 @@ def run_swap(tmp_path: Path, appdir: Path, staged: Path, pid: int = DEAD_PID,
     wrapper.write_text(
         "$ErrorActionPreference = 'Stop'\n"
         "function Start-Process { param([string]$FilePath) "
+        "if ('%s' -and [IO.File]::ReadAllText($FilePath) -eq '%s') "
+        "{ throw 'the file contains a virus' }; "
         "Add-Content -LiteralPath '%s' -Value $FilePath }\n. '%s'\n"
-        % (marker, script),
+        % (refused.decode(), refused.decode(), marker, script),
         encoding="utf-8-sig",
     )
     done = subprocess.run(
@@ -584,4 +588,73 @@ def test_a_failure_partway_puts_the_old_build_back(tmp_path):
     )
     assert (appdir / "_internal" / "python312.dll").read_bytes() == b"old dll"
     assert not (appdir / ".update-backup").exists(), "backup left lying around"
+    assert launched.endswith("Onmyoji Tool.exe")
+
+
+@windows_only
+def test_a_new_build_that_may_not_start_gives_the_old_one_back(tmp_path):
+    """Defender refused the new .exe on a player's machine after the backup had
+    been thrown away, leaving an app that could not be opened at all."""
+    appdir = build_install(tmp_path)
+    staged = build_zip(appdir / updater.STAGED_NAME)
+
+    _done, launched = run_swap(tmp_path, appdir, staged, refused=b"new exe")
+
+    assert (appdir / "Onmyoji Tool.exe").read_bytes() == b"old exe"
+    assert (appdir / "_internal" / "python312.dll").read_bytes() == b"old dll"
+    assert launched.endswith("Onmyoji Tool.exe"), "the old build was not reopened"
+    log = (appdir / "logs" / updater.SWAP_ERROR_LOG).read_text(encoding="utf-8")
+    assert "virus" in log
+
+
+@windows_only
+@pytest.mark.parametrize("entry", ["Onmyoji Tool.exe", "_internal/m.dll"])
+def test_a_file_let_go_late_is_waited_for(tmp_path, entry):
+    """Another player's update failed because the .exe was still in use. Inside
+    a folder it was worse: Move-Item had moved the files before the locked one,
+    could not finish on a retry, and the rollback then lost the rest."""
+    import subprocess
+
+    appdir = build_install(tmp_path)
+    staged = build_zip(appdir / updater.STAGED_NAME)
+    for name in ("a.dll", "m.dll", "z.dll"):
+        (appdir / "_internal" / name).write_bytes(b"old " + name.encode())
+    exe, held = appdir / "Onmyoji Tool.exe", tmp_path / "held"
+    holder = subprocess.Popen(
+        ["powershell.exe", "-NoProfile", "-Command",
+         "$f = [IO.File]::Open('%s', 'Open', 'Read', 'None'); "
+         "New-Item '%s' | Out-Null; Start-Sleep -Seconds 4; $f.Close()"
+         % (appdir / entry, held)])
+    try:
+        for _ in range(100):
+            if held.exists():
+                break
+            time.sleep(0.1)
+        assert held.exists(), "the .exe was never locked"
+        done, _launched = run_swap(tmp_path, appdir, staged)
+    finally:
+        holder.kill()
+        holder.wait(timeout=30)
+
+    assert exe.read_bytes() == b"new exe", done.stderr
+    assert [p.name for p in (appdir / "_internal").iterdir()] == ["python312.dll"]
+
+
+@windows_only
+def test_a_file_never_let_go_costs_nothing(tmp_path, monkeypatch):
+    """The update fails, and every old file is still where it was."""
+    monkeypatch.setattr(updater, "MOVE_TRIES", 2)
+    appdir = build_install(tmp_path)
+    staged = build_zip(appdir / updater.STAGED_NAME)
+    names = ("a.dll", "m.dll", "z.dll")
+    for name in names:
+        (appdir / "_internal" / name).write_bytes(b"old " + name.encode())
+
+    with open(appdir / "_internal" / "m.dll", "rb"):
+        _done, launched = run_swap(tmp_path, appdir, staged)
+
+    for name in names:
+        assert (appdir / "_internal" / name).read_bytes() == b"old " + name.encode()
+    assert (appdir / "Onmyoji Tool.exe").read_bytes() == b"old exe"
+    assert not (appdir / ".update-backup").exists()
     assert launched.endswith("Onmyoji Tool.exe")
