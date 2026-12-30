@@ -4,6 +4,13 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.55
+
+- **Đấu PvP** không còn đứng ở màn "Best of All" và màn kết quả khi trận đánh trên
+  bản đồ nền sáng.
+
+---
+
 ## 3.54
 
 - **Đấu PvP** không còn đứng ở màn thua hoặc màn "Best of All" sau trận.
