@@ -64,16 +64,17 @@ TPL_TAP_SKIP = template("Duel", "tapSkip.png")           # 0.89 / 0.50
 TPL_ACHIEVEMENT = template("Duel", "achievement.png")    # 0.95 / 0.35
 # Cut from a player's own screenshots. The first is the small share icon under
 # the lineups, there on a win and a loss alike; the second the big Share button
-# of the "Best of All" screen and of a new tier.
-TPL_RESULT_SHARE = template("Duel", "resultShare.png")   # 0.73 / 0.46
-TPL_SHARE = template("Duel", "share.png")                # new tier 0.73 / 0.47
+# of the "Best of All" screen and of a new tier. Both are cut inside their own
+# diamond: with any of the scene around it, "Best of All" over snow scored 0.57.
+TPL_RESULT_SHARE = template("Duel", "resultShare.png")   # 0.76 / 0.60
+TPL_SHARE = template("Duel", "share.png")                # new tier 0.81 / 0.47
 
 DEFAULT_ACCURACY = 0.85
 # Higher for Ready: the pressed (grey) button reaches 0.84, and pressing it
 # again is the one click here whose effect is not known.
 READY_ACCURACY = 0.9
 MANUAL_ACCURACY = 0.8
-SHARE_ACCURACY = 0.6
+SHARE_ACCURACY = 0.7
 
 # --- Where each one is looked for (reference coordinates) ------------------
 BATTLE_REGION = ((960, 470), (1122, 633))     # also where "Prac." sits

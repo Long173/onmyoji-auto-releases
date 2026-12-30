@@ -393,6 +393,7 @@ SEEN_ON = {
     "result": {"tapContinue", "resultShare"},
     "result_faded": {"resultShare"},    # the prompt at the bottom of its pulse
     "best_of_all": {"share"},           # has no prompt at all
+    "best_of_all_white": {"share"},     # the button over bright ground
 }
 
 
@@ -402,6 +403,35 @@ def test_each_screen_shows_exactly_what_it_should(screen):
     found = {name for name, (path, region, accuracy) in LOOKS.items()
              if control.find(path, accuracy, region=region, delay=0) is not None}
     assert found == SEEN_ON[screen]
+
+
+def on_ground(screen, centre, reach, ground):
+    """A button of ``screen``, its diamond kept and all around it repainted."""
+    frame = load(screen)
+    (x, y), (across, up) = centre, reach
+    kept = np.zeros_like(frame)
+    cv2.fillConvexPoly(kept, np.array([(x, y - up), (x + across, y),
+                                       (x, y + up), (x - across, y)]), 255)
+    if ground is None:      # dark on the left, bright on the right
+        painted = np.zeros_like(frame)
+        painted[:, x:] = 255
+    else:
+        painted = np.full_like(frame, ground)
+    return np.where(kept > 0, frame, painted).astype(np.uint8)
+
+
+@pytest.mark.parametrize("ground", [0, 60, 128, 200, 255, None])
+@pytest.mark.parametrize("button, screen, centre, reach", [
+    ("share", "best_of_all", (1022, 568), (52, 47)),
+    ("resultShare", "result_faded", (1058, 507), (23, 21)),
+])
+def test_a_share_button_is_known_on_any_ground(button, screen, centre, reach,
+                                               ground):
+    """3.54 cut both with the ground around them, and a player's run then stood
+    on a "Best of All" over snow: 0.57 where the red one scored 1.0."""
+    control = control_showing(on_ground(screen, centre, reach, ground))
+    path, region, _ = LOOKS[button]
+    assert control.match(path, region, True, 0)[0] > 0.9
 
 
 # ── what the loop does on each screen ───────────────────────────────────────
@@ -436,7 +466,7 @@ def test_a_switch_that_is_on_is_left_alone(worker, screen):
 
 
 @pytest.mark.parametrize("screen", ["result", "result_faded", "best_of_all",
-                                    "tier_up", "lobby_achievement",
+                                    "best_of_all_white", "tier_up", "lobby_achievement",
                                     "lobby_reward"])
 def test_screens_in_the_way_are_tapped_at_the_bottom(worker, screen):
     """The achievement first, though the Battle drum shows through it."""
