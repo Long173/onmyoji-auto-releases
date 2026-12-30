@@ -4,6 +4,13 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.56
+
+- **Demon Duel** không còn đứng ở màn "Soul found": tool tự chọn một ngự hồn rồi
+  đánh tiếp.
+
+---
+
 ## 3.55
 
 - **Đấu PvP** không còn đứng ở màn "Best of All" và màn kết quả khi trận đánh trên
