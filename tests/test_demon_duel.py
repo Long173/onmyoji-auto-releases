@@ -365,10 +365,20 @@ def test_an_amulet_is_picked():
     assert window.clicks[0] in demon_duel.AMULETS
 
 
-def test_an_emblem_is_picked():
-    made, window = in_round("emblem_choice")
+@pytest.mark.parametrize("shown", ["emblem_choice", "soul_choice"])
+def test_one_of_the_three_found_is_picked(shown):
+    """"Soul found" was not known: it lay over the table and the run stood still
+    behind it, round after round."""
+    made, window = in_round(shown)
     step(made)
-    assert len(window.clicks) == 1 and window.clicks[0] in demon_duel.EMBLEMS
+    assert len(window.clicks) == 1 and window.clicks[0] in demon_duel.FOUND
+
+
+@pytest.mark.parametrize("name", sorted(
+    path.stem for path in FIXTURES.glob("*.webp") if not path.stem.endswith("_choice")))
+def test_no_other_screen_is_taken_for_a_choice_of_three(name):
+    made, _ = in_round(name)
+    assert not made._sees(demon_duel.TPL_FOUND_CHOICE)
 
 
 def test_an_emblem_card_is_opened_with_its_use_button():

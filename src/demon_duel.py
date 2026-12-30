@@ -76,8 +76,10 @@ TPL_FRONT, TPL_REAR = _tpl("front"), _tpl("rear")
 TPL_SELL = _tpl("sell")
 TPL_HAND_FULL = _tpl("handFull")
 TPL_BEST_FOR, TPL_SURVIVALIST = _tpl("bestFor"), _tpl("survivalist")
-TPL_EMBLEM_USE = _tpl("emblemUse")              # on an "Emblem found" card
-TPL_EMBLEM_CHOICE = _tpl("emblemFound")         # one of three, once used
+TPL_FOUND_USE = _tpl("emblemUse")               # on an "Emblem found" or "Soul found" card
+# "Please select any one to obtain", under the three it holds once used. The
+# title above them names what was found, so that one is not the thing to know.
+TPL_FOUND_CHOICE = _tpl("foundChoice")
 TPL_LEAVE = _tpl("leaveMatch")
 TPL_TAP_CONTINUE = _tpl("tapContinue")
 TPL_ANOTHER, TPL_TO_LOBBY = _tpl("another"), _tpl("toLobby")
@@ -103,8 +105,8 @@ REGIONS: Dict[str, Region] = {
     TPL_HAND_FULL: ((500, 425), (600, 460)),
     TPL_BEST_FOR: ((855, 72), (950, 112)),
     TPL_SURVIVALIST: ((915, 72), (1090, 112)),
-    TPL_EMBLEM_USE: ((900, 125), (1010, 168)),
-    TPL_EMBLEM_CHOICE: ((470, 38), (655, 80)),
+    TPL_FOUND_USE: ((900, 125), (1010, 168)),
+    TPL_FOUND_CHOICE: ((410, 320), (715, 372)),
     TPL_LEAVE: ((300, 500), (820, 580)),
     TPL_TAP_CONTINUE: ((460, 580), (660, 630)),
     TPL_ANOTHER: ((905, 565), (1122, 620)),
@@ -116,7 +118,7 @@ ACCURACY = 0.85
 REALMS: Tuple[Point, ...] = tuple(centre(p) for p in ((281, 250), (558, 250), (850, 250)))
 TUTORIALS_SKIP: Point = centre((462, 386))
 AMULETS: Tuple[Point, ...] = tuple(centre(p) for p in ((318, 300), (563, 300), (807, 300)))
-EMBLEMS: Tuple[Point, ...] = tuple(top(p) for p in ((372, 303), (562, 303), (752, 303)))
+FOUND: Tuple[Point, ...] = tuple(top(p) for p in ((372, 303), (562, 303), (752, 303)))
 LINEUP_BUTTON: Point = left(top((252, 28)))
 PRESETS_BACK: Point = left(top((37, 32)))
 COIN_BAG: Point = right(bottom((1045, 582)))                   # opens the shop, and closes it
@@ -372,8 +374,8 @@ class DemonDuelWorker(TaskWorker):
             return False
         if self._sees(TPL_AMULET):
             return self._on_amulet()
-        if self._sees(TPL_EMBLEM_CHOICE):
-            return self._on_emblem_choice()
+        if self._sees(TPL_FOUND_CHOICE):
+            return self._on_found_choice()
         if self._sees(TPL_PARADE):
             return self._on_parade()
         if self._prep_clock() is not None:
@@ -531,10 +533,11 @@ class DemonDuelWorker(TaskWorker):
             logger.info("Picked an amulet")
         return False
 
-    def _on_emblem_choice(self) -> bool:
-        if self._press("emblem", self._point(random.choice(EMBLEMS)),
+    def _on_found_choice(self) -> bool:
+        """Emblems or souls. It lies over the table until one is taken."""
+        if self._press("found", self._point(random.choice(FOUND)),
                        wait=AFTER_SCREEN_SECONDS):
-            logger.info("Picked an emblem")
+            logger.info("Picked one of the three found")
         return False
 
     def _on_parade(self) -> bool:
@@ -958,9 +961,9 @@ class DemonDuelWorker(TaskWorker):
 
     def _equip(self, soul: HandCard, hand: Tuple[HandCard, ...]) -> None:
         self._tap(self._hand_point(soul.x))
-        use = self._find(TPL_EMBLEM_USE)
+        use = self._find(TPL_FOUND_USE)
         if use is not None:                     # opens the choice of three
-            self._press("emblem box", use, wait=AFTER_SCREEN_SECONDS)
+            self._press("found box", use, wait=AFTER_SCREEN_SECONDS)
             self._round.soul_failures += 1      # in case the game ignores it
             return
         is_soul = self._sees(TPL_BEST_FOR)

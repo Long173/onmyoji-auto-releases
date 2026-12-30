@@ -272,7 +272,7 @@ Bản đại lục, gói `com.netease.onmyoji`, ảnh mẫu trong `screenshots/c
   mỗi cấp một ảnh trong `cn/DemonDuel/level/`; mới có tới cấp 8, cấp chưa có ảnh thì tool
   không mua EXP. Số Itachi tuần nằm lệch trái hơn bản Global nên có khung riêng. Giá thẻ
   trên giả lập dính vào hình đồng xu, phải thử vài ngưỡng sáng mới đọc được. Chưa gặp
-  màn hộp huy hiệu, chọn huy hiệu và báo đầy tay nên thiếu `emblemUse`, `emblemFound`,
+  màn hộp huy hiệu, chọn huy hiệu và báo đầy tay nên thiếu `emblemUse`, `foundChoice`,
   `handFull`.
 - **Địa vực (29/12/2026):** bố cục như bản Global, chỉ chữ 挑战 trên bảng boss nằm cao hơn nên
   `CHALLENGE_REGION` nới lên trên. Mẫu `scoreZero` chỉ cắt số 0 và khoảng trống hai bên:

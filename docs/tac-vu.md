@@ -389,8 +389,13 @@ hàng: mỗi cấp là một chỗ trên bàn, nên cấp đó vừa đủ chỗ
 dùng cấp 8.
 
 **Ấn** (emblem) kéo vào quân như ngự hồn. Con đã có hệ đó thì game từ chối, tác vụ thử
-con khác. Lá đỏ "Emblem found" phải bấm Use rồi chọn 1 trong 3 (chọn ngẫu nhiên). Tay
-cầm tối đa 10 lá.
+con khác. Tay cầm tối đa 10 lá.
+
+**Lá "Emblem found" và "Soul found"** phải bấm Use rồi chọn 1 trong 3 (chọn ngẫu nhiên). Bảng
+chọn che bàn cho tới khi chọn xong. Tới bản 3.55 tool chỉ biết tiêu đề "Emblem found" nên gặp
+"Soul found" thì đứng nhìn (log và ảnh user gửi 30/12/2026). Giờ nhận bằng dòng "Please select any
+one to obtain" ở dưới, vì bảng nào cũng có: 0,94 trở lên trên bảng chọn, 28.634 khung hình
+còn lại cao nhất 0,70 (khung đang trượt ra) rồi 0,51.
 
 **Thả bài lên quân đang đứng thì đổi chỗ**, kể cả khi bàn đầy (giây 583,9: bàn 5/5, con
 cũ về tay). Thả vào ô trống lúc bàn đầy thì game báo "Max shikigami deployed".
