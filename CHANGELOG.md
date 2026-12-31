@@ -4,6 +4,12 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.57
+
+- **Demon Duel** không còn tự dừng giữa chừng vì "không đọc được số Itachi tuần".
+
+---
+
 ## 3.56
 
 - **Demon Duel** không còn đứng ở màn "Soul found": tool tự chọn một ngự hồn rồi
