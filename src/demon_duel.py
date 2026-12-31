@@ -41,6 +41,7 @@ import demon_duel_plan as plan
 import demon_duel_screen as screen
 import demon_duel_view
 import geometry
+import stall
 import wanted_invite
 from demon_duel_plan import Board, Buy, BuyExp, Unit
 from demon_duel_screen import FRONT, REAR, SHIKIGAMI, SOUL, HandCard, Slot
@@ -397,10 +398,14 @@ class DemonDuelWorker(TaskWorker):
                 if self._itachi_passes < ITACHI_PASSES:
                     self._sleep(POLL_SECONDS)
                     return False
+                # Without the picture nobody can say why it would not read.
+                saved = stall.save_shot(self._control.last_frame(), self.name)
                 return self._finish(
                     tr("Không đọc được số Itachi tuần ở sảnh Demon Duel nên tác vụ "
                        "dừng. Muốn đánh tiếp thì bỏ tick \"Dừng khi đủ Itachi "
-                       "tuần\"."))
+                       "tuần\".")
+                    + (tr(" Ảnh màn hình lúc kẹt nằm trong logs/ket.")
+                       if saved else ""))
             self._itachi_passes = 0
             have, limit = itachi
             if have >= limit:

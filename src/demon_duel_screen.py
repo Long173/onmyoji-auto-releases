@@ -25,7 +25,7 @@ import itertools
 import os
 import re
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 import cv2
 import numpy as np
@@ -74,8 +74,8 @@ LEVEL_BOX: Region = ((126, 601), (148, 619))
 LEVEL_BOX_CHINA: Region = ((112, 597), (139, 625))
 LEVEL_ACCURACY, LEVEL_MARGIN = 0.90, 0.05
 LEVEL_SIGN_BOX: Region = ((129, 597), (160, 625))      # the character after it
-ITACHI_BOX: Region = ((380, 584), (456, 601))
-ITACHI_BOX_CHINA: Region = ((340, 584), (456, 601))     # the count starts further left
+# With the ticket in front of the count, which starts further left in China.
+ITACHI_BOX: Region = ((322, 584), (456, 601))
 WAITING_BOX: Region = ((420, 40), (700, 70))
 POT_BOX: Region = ((405, 222), (495, 280))
 
@@ -153,7 +153,15 @@ PARADE_BEAM = (470, 655)
 
 # --- Thresholds -------------------------------------------------------------
 DARK_TEXT_LIT = 140                 # coins: dark on cream, so read inverted
-LEVEL_LIT, ITACHI_LIT, HP_LIT = 120, 105, 185
+LEVEL_LIT, HP_LIT = 120, 185
+# The week's count: orange, then white, over a gold swirl that drifts by. In grey
+# the orange is hardly brighter than the swirl, in red as bright as the white.
+# No one level reads both halves while the swirl touches the last 0.
+ITACHI_LIT = 105
+ITACHI_GRAY_LITS, ITACHI_RED_LITS = (95, 85, 120, 135), (120, 130, 140, 150, 160)
+TICKET_WIDTH = (12, 18)             # 15 at every level; a digit has 10 at most
+TICKET_GAP = 12                     # to the count: 6, before a 1 up to 10
+WEEKLY_ITACHI = 600                 # of every client, for a limit with an unsure 6
 PRICE_LITS = (150, 130, 170, 190, 210)
 PRICES = ("1", "2", "3", "4", "5")
 MIN_GLYPH_WIDTH, MIN_GLYPH_HEIGHT = 2, 8
@@ -198,7 +206,14 @@ FIGURE_STEP, FIGURE_SHARE = 35, 0.3
 FIGURE_WIDTH = 25
 
 SLASH, UNSURE = "/", "?"
-_ITACHI_COUNT = re.compile(r"(?:^|\?)(\d{1,4})/(\d{1,2}00)(?:\?|$)")
+_ITACHI_HAVE = re.compile(r"\?(\d{1,4})/")
+_ITACHI_LIMIT = re.compile(r"/(\d{1,2}|\?)00(?:\?|$)")
+
+
+class Glyph(NamedTuple):
+    character: Optional[str]        # None for one not certain
+    start: int                      # columns of the box
+    end: int
 
 
 def _box(frame: np.ndarray, region: Region, dx: int = 0, dy: int = 0) -> np.ndarray:
@@ -348,6 +363,10 @@ class GlyphReader:
         """As ``characters``, with room for a part of a pixel."""
         return self._read(band, lit, self._loosely)
 
+    def phone_glyphs(self, band: np.ndarray, lit: int) -> List[Glyph]:
+        """As ``phone_characters``, with where each one lies."""
+        return self._glyphs(band, lit, self._loosely)
+
     def _phone_number(self, band: np.ndarray, lit: int) -> Optional[int]:
         """The number as a phone shows it, at several levels of light.
 
@@ -371,16 +390,20 @@ class GlyphReader:
                 return number
         return None
 
+    @classmethod
+    def _read(cls, band: np.ndarray, lit: int, classify) -> List[Optional[str]]:
+        return [glyph.character for glyph in cls._glyphs(band, lit, classify)]
+
     @staticmethod
-    def _read(band: np.ndarray, lit: int, classify) -> List[Optional[str]]:
-        found: List[Optional[str]] = []
+    def _glyphs(band: np.ndarray, lit: int, classify) -> List[Glyph]:
+        found: List[Glyph] = []
         for start, end in _runs(band.max(axis=0) > lit, MIN_GLYPH_WIDTH):
             glyph = band[:, start:end]
             rows = np.where(glyph.max(axis=1) > lit)[0]
             ink = glyph[rows[0]:rows[-1] + 1]
             whole = (start > 0 and end < band.shape[1]
                      and ink.shape[0] >= MIN_GLYPH_HEIGHT)
-            found.append(classify(ink) if whole else None)
+            found.append(Glyph(classify(ink) if whole else None, start, end))
         return found
 
     def _strictly(self, ink: np.ndarray) -> Optional[str]:
@@ -394,6 +417,24 @@ class GlyphReader:
         return self._moved.best([ink[top:height - bottom, left:width - right]
                                  for top, bottom, left, right
                                  in itertools.product((0, 1), repeat=4)])
+
+
+def _itachi_halves(glyphs: Sequence[Glyph]) -> Tuple[Optional[int], Optional[int]]:
+    """What one level of light shows of "150/600", either side of the slash."""
+    text = "".join(glyph.character or UNSURE for glyph in glyphs)
+    have, limit = _ITACHI_HAVE.search(text), _ITACHI_LIMIT.search(text)
+    if have is not None:
+        # Right after the ticket, or the first digit is missing: unsure, or still
+        # outside the box as the panel slides in. A 600 read as 00 plays on.
+        ticket, first = glyphs[have.start()], glyphs[have.start(1)]
+        if (not TICKET_WIDTH[0] <= ticket.end - ticket.start <= TICKET_WIDTH[1]
+                or first.start - ticket.end > TICKET_GAP):
+            have = None
+    full = None
+    if limit is not None:
+        full = (WEEKLY_ITACHI if limit.group(1) == UNSURE
+                else int(limit.group(1)) * 100)
+    return (int(have.group(1)) if have is not None else None), full
 
 
 def _as_number(text: Sequence[Optional[str]]) -> Optional[int]:
@@ -477,17 +518,24 @@ class TableReader:
     def itachi(self, frame: np.ndarray) -> Optional[Tuple[int, int]]:
         """The lobby's "150/600": this week's Itachi, and the week's limit.
 
-        The ticket on its left and the gold swirls behind it both leave marks in
-        the box. They never read as digits, so the count has to stand between
-        two of them.
+        Each half is taken from a level of light that shows it: the gold swirl
+        behind them often leaves none that shows both.
         """
-        box = ITACHI_BOX_CHINA if self._client == game_client.CHINA else ITACHI_BOX
-        text = self._text.phone_characters(_gray(_box(frame, box)), ITACHI_LIT)
-        found = _ITACHI_COUNT.search("".join(c or UNSURE for c in text))
-        if found is None:
-            return None
-        have, limit = int(found.group(1)), int(found.group(2))
-        return (have, limit) if have <= limit else None
+        colour = _box(frame, ITACHI_BOX)
+        gray, red = _gray(colour), colour[..., 2]
+        have: Optional[int] = None
+        limit: Optional[int] = None
+        for band, lit in ((gray, ITACHI_LIT),
+                          *((gray, lit) for lit in ITACHI_GRAY_LITS),
+                          *((red, lit) for lit in ITACHI_RED_LITS)):
+            left, right = _itachi_halves(self._text.phone_glyphs(band, lit))
+            if None not in (have, left) and have != left:
+                return None         # the levels disagree
+            have = left if have is None else have
+            limit = right if limit is None else limit
+            if have is not None and limit is not None:
+                return (have, limit) if have <= limit else None
+        return None
 
     def hp(self, frame: np.ndarray) -> Optional[int]:
         """The player's own HP, from the row whose picture has a gold ring.

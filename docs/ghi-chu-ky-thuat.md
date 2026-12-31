@@ -233,6 +233,13 @@ tiêu xu, đọc hụt máu thì không biết mình sắp thua. `GlyphReader` v
 mẫu dịch đi một phần điểm ảnh, ở vài mức sáng, và **chỉ khi chữ rõ nét**: nới lỏng cho
 mọi khung thì số 53 bị chiêu làm mờ đọc thành 3.
 
+**Số Itachi tuần ở sảnh Demon Duel** in cam rồi trắng ("420/600"), phía sau có vệt vàng
+trôi qua. Lúc vệt chạm số 0 cuối thì không mức sáng nào đọc được cả hai nửa: mức thấp thì
+số 0 dính vệt, mức cao thì số cam vỡ nét. 73 trên 398 khung sảnh đã ghi không đọc được vì
+vậy. `itachi()` lấy mỗi nửa ở mức sáng đọc được nó, thêm kênh đỏ vì ở đó số cam sáng bằng
+số trắng; còn 2 khung, đều lúc chuyển cảnh. Chỉ nhận số đứng ngay sau hình vé: lúc bảng còn
+trượt vào, "444" từng đọc thành 44, và "600" thành "00" thì tool đánh mãi.
+
 Tỉ lệ cao hơn 16:10 (4:3) và dài hơn 2688x1216 chưa đo nên APK từ chối.
 
 ## Game bản Nhật
@@ -270,7 +277,7 @@ Bản đại lục, gói `com.netease.onmyoji`, ảnh mẫu trong `screenshots/c
 - **Demon Duel (28/12/2026):** đánh trọn trận trong game thật. Dấu "Suggested" là ô cam
   chữ **荐**: 1,00 trên thẻ có dấu, thẻ khác cao nhất 0,48. Cấp viết bằng chữ (一阶, 二阶…) nên
   mỗi cấp một ảnh trong `cn/DemonDuel/level/`; mới có tới cấp 8, cấp chưa có ảnh thì tool
-  không mua EXP. Số Itachi tuần nằm lệch trái hơn bản Global nên có khung riêng. Giá thẻ
+  không mua EXP. Giá thẻ
   trên giả lập dính vào hình đồng xu, phải thử vài ngưỡng sáng mới đọc được. Chưa gặp
   màn hộp huy hiệu, chọn huy hiệu và báo đầy tay nên thiếu `emblemUse`, `foundChoice`,
   `handFull`.

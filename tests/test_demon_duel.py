@@ -137,6 +137,28 @@ def test_the_weeks_itachi():
     assert READER.itachi(load("battle")) is None
 
 
+@pytest.mark.parametrize("count, have", [
+    ("itachi_swirl", 150),
+    ("itachi_420", 420),        # rebuilt from a player's enlarged screenshot
+])
+def test_the_weeks_itachi_are_read_while_the_swirl_touches_the_last_0(count, have):
+    """At no single level of light do both halves of the count read."""
+    assert READER.itachi(load(count)) == (have, 600)
+
+
+def test_the_weeks_itachi_are_whole_while_the_panel_slides_in():
+    """Once read as 44, its first 4 being outside the box."""
+    assert READER.itachi(load("itachi_sliding")) == (444, 600)
+
+
+def test_a_count_without_its_first_digit_is_not_read():
+    """A 600 read as 00 would be played past for ever."""
+    frame = load("lobby_588")
+    left, top = screen.ITACHI_BOX[0]
+    frame[top:top + 17, 381:391] = frame[top, 380]
+    assert READER.itachi(frame) is None
+
+
 def test_digits_a_phone_draws_between_two_pixels_are_read():
     """Shrunk from 1600x900, the middle 0 of 600 has a faint line on three sides."""
     assert READER.itachi(load("lobby_phone")) == (0, 600)
@@ -264,14 +286,19 @@ def test_a_full_week_is_ignored_when_the_toggle_is_off(monkeypatch):
     assert len(window.clicks) == 1
 
 
-def test_an_unreadable_week_ends_the_run_instead_of_playing_on():
+def test_an_unreadable_week_ends_the_run_instead_of_playing_on(monkeypatch):
     frame = load("lobby")
     frame[584:601, 380:456] = 0
     made, window = build(frame)
+    kept = []
+    monkeypatch.setattr(demon_duel.stall, "save_shot",
+                        lambda shot, who: kept.append(who) or "shot.png")
     for _ in range(demon_duel.ITACHI_PASSES - 1):
         assert not step(made)
+    assert kept == []
     assert step(made)
-    assert window.clicks == []
+    assert window.clicks == [] and len(kept) == 1
+    assert "logs/ket" in made._finish_message
 
 
 def test_a_battle_button_that_does_nothing_ends_the_run():
