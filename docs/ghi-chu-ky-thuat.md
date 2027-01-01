@@ -233,6 +233,11 @@ tiêu xu, đọc hụt máu thì không biết mình sắp thua. `GlyphReader` v
 mẫu dịch đi một phần điểm ảnh, ở vài mức sáng, và **chỉ khi chữ rõ nét**: nới lỏng cho
 mọi khung thì số 53 bị chiêu làm mờ đọc thành 3.
 
+**Sảnh Demon Duel hiện thoáng qua giữa lúc rời trận và màn kết quả** (0,3 giây trên máy
+nhanh). Nút Battle ở sảnh và nút Share ở màn kết quả nằm đúng một chỗ, nên bấm Battle lúc đó
+là trúng Share. Vừa đánh xong mà chưa thấy bảng xếp hạng thì sảnh phải đứng yên
+`LOBBY_SETTLE_SECONDS` giây tool mới coi là sảnh thật.
+
 **Số Itachi tuần ở sảnh Demon Duel** in cam rồi trắng ("420/600"), phía sau có vệt vàng
 trôi qua. Lúc vệt chạm số 0 cuối thì không mức sáng nào đọc được cả hai nửa: mức thấp thì
 số 0 dính vệt, mức cao thì số cam vỡ nét. 73 trên 398 khung sảnh đã ghi không đọc được vì

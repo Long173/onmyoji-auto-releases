@@ -142,6 +142,8 @@ POLL_SECONDS = 1.0
 AFTER_CLICK_SECONDS = 0.7
 AFTER_DRAG_SECONDS = 1.0
 AFTER_SCREEN_SECONDS = 1.5
+# Leaving a match, the lobby shows for a moment before the result covers it.
+LOBBY_SETTLE_SECONDS = 8.0
 NEW_SHOP_SECONDS = 0.35
 NEW_SHOP_LOOKS = 8
 # With Prep unseen for this long it is a battle, not one frame that did not read.
@@ -281,6 +283,7 @@ class DemonDuelWorker(TaskWorker):
         self._round = _Round()
         self._rounds = 0
         self._clock: Optional[int] = None
+        self._lobby_since: Optional[float] = None
         self._prep_seen_at = float("-inf")
         self._turn_until = float("-inf")
 
@@ -366,7 +369,8 @@ class DemonDuelWorker(TaskWorker):
         if self._sees(TPL_WEEKLY_ITACHI):
             battle = self._find(TPL_BATTLE)
             if battle is not None:
-                return self._on_lobby(battle)
+                return self._lobby_stays() and self._on_lobby(battle)
+        self._lobby_since = None
         if self._sees(TPL_VOTE):
             return self._on_vote()
         if self._sees(TPL_PRESETS):
@@ -385,6 +389,19 @@ class DemonDuelWorker(TaskWorker):
         return self._on_battle()
 
     # ---------- between matches ----------
+
+    def _lobby_stays(self) -> bool:
+        """Not the lobby that passes by between a match and its result: there a
+        press on Battle lands on the result's Share, at the very same place."""
+        if not self._leaving and not self._rounds:
+            return True
+        now = time.monotonic()
+        if self._lobby_since is None:
+            self._lobby_since = now
+        if now - self._lobby_since >= LOBBY_SETTLE_SECONDS:
+            return True
+        self._sleep(POLL_SECONDS)
+        return False
 
     def _on_lobby(self, battle: Point) -> bool:
         self._leaving = self._result_counted = False

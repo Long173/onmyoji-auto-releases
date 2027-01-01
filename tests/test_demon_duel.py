@@ -309,6 +309,41 @@ def test_a_battle_button_that_does_nothing_ends_the_run():
     assert len(window.clicks) == demon_duel.BATTLE_LIMIT
 
 
+def test_the_lobby_shown_on_the_way_to_the_result_is_not_pressed():
+    """Its Battle lies where the result, half a second later, has Share."""
+    made, window = in_round("rank")
+    step(made)
+    window.clicks.clear()
+    window.show("lobby")
+    for _ in range(3):
+        assert not step(made)
+    assert window.clicks == []
+    window.show("result")
+    step(made)
+    assert window.clicks == [demon_duel.RESULT_TAP]
+    window.show("ranking")
+    step(made)
+    assert made._matches == 1
+
+
+def test_a_match_without_a_leave_button_does_not_press_the_passing_lobby_either():
+    made, window = in_round("lobby")
+    made._rounds = 20
+    step(made)
+    assert window.clicks == []
+
+
+def test_a_lobby_that_stays_after_a_match_is_played_from(monkeypatch):
+    made, window = in_round("rank")
+    step(made)
+    window.clicks.clear()
+    window.show("lobby")
+    step(made)
+    monkeypatch.setattr(demon_duel, "LOBBY_SETTLE_SECONDS", 0)
+    step(made)
+    assert len(window.clicks) == 1 and near(window.clicks[0], (1045, 557))
+
+
 def test_one_vote_is_cast():
     made, window = build("vote")
     for _ in range(4):
