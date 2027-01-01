@@ -4,6 +4,12 @@ Mọi thay đổi đáng kể của **Onmyoji Tool**. Bản mới nhất ở tr�
 
 ---
 
+## 3.58
+
+- **Demon Duel** không còn bấm nhầm nút Share rồi đứng im khi hết trận.
+
+---
+
 ## 3.57
 
 - **Demon Duel** không còn tự dừng giữa chừng vì "không đọc được số Itachi tuần".
